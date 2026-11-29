@@ -625,12 +625,53 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="text-[10px] font-bold uppercase tracking-widest px-2 py-1 bg-green-100 text-green-800 rounded">
-                                        Opérationnelle
+                                    <div class="flex items-center gap-2">
+                                        <div class="text-[10px] font-bold uppercase tracking-widest px-2 py-1 bg-green-100 text-green-800 rounded">
+                                            Opérationnelle
+                                        </div>
+                                        <button type="button" 
+                                            data-passkey-id="${pk.id}"
+                                            data-passkey-name="${encodeURIComponent(name)}"
+                                            class="delete-passkey-btn p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors flex items-center justify-center" 
+                                            title="Supprimer cette clé" 
+                                            aria-label="Supprimer cette clé">
+                                            <iconify-icon icon="solar:trash-bin-trash-bold" width="16"></iconify-icon>
+                                        </button>
                                     </div>
                                 </div>
                             `;
                         }).join('');
+
+                        passkeysListContainer.querySelectorAll('.delete-passkey-btn').forEach(btn => {
+                            btn.addEventListener('click', async (e) => {
+                                e.stopPropagation();
+                                const passkeyId = btn.getAttribute('data-passkey-id');
+                                const passkeyName = decodeURIComponent(btn.getAttribute('data-passkey-name') || 'cette clé d\'accès');
+                                if (!passkeyId) return;
+
+                                const confirmed = window.confirm(`Voulez-vous vraiment supprimer la clé d'accès « ${passkeyName} » ?`);
+                                if (!confirmed) return;
+
+                                const originalContent = btn.innerHTML;
+                                btn.disabled = true;
+                                btn.innerHTML = '<iconify-icon icon="line-md:loading-twotone-loop" width="16"></iconify-icon>';
+
+                                try {
+                                    if (!window.supabaseClient || !window.supabaseClient.auth.passkey) {
+                                        throw new Error("Client d'authentification indisponible.");
+                                    }
+                                    const { error } = await window.supabaseClient.auth.passkey.delete({ passkeyId });
+                                    if (error) throw error;
+                                    showInlineMessage('passkey-feedback', "Clé d'accès supprimée avec succès.", 'success');
+                                    if (this.loadSettingsPasskeys) this.loadSettingsPasskeys();
+                                } catch (delErr) {
+                                    console.error('Erreur suppression passkey:', delErr);
+                                    showInlineMessage('passkey-feedback', delErr?.message || "Impossible de supprimer la clé d'accès.", 'error');
+                                    btn.disabled = false;
+                                    btn.innerHTML = originalContent;
+                                }
+                            });
+                        });
                     };
 
                     this.loadSettingsPasskeys = () => {
@@ -862,12 +903,31 @@
                         if (this.loadSettingsPasskeys) this.loadSettingsPasskeys();
                     } catch (err) {
                         console.error('Passkey registration error:', err);
-                        const raw = (err?.message || '').toLowerCase();
-                        let msg = "Impossible de créer la clé d'accès pour le moment. Vérifiez que votre appareil est bien protégé par un code ou une empreinte.";
-                        if (raw.includes('cancelled') || raw.includes('cancel') || raw.includes('abort')) {
-                            msg = "Création annulée.";
-                        }
-                        showInlineMessage('passkey-feedback', msg, 'error');
+                        const formatError = (e) => {
+                            if (!e) return "Impossible de créer la clé d'accès pour le moment.";
+                            const name = String(e?.name || '').toLowerCase();
+                            const raw = String(e?.message || e || '').toLowerCase();
+                            if (name.includes('abort') || raw.includes('abort') || raw.includes('cancel') || raw.includes('cancelled') || raw.includes('not allowed by the user agent')) {
+                                return "Création annulée.";
+                            }
+                            if (name.includes('invalidstate') || raw.includes('already registered') || raw.includes('already exists') || raw.includes('previously registered') || raw.includes('excludecredentials') || raw.includes('authenticator was previously registered')) {
+                                return "Cette clé d'accès est déjà enregistrée sur cet appareil ou ce gestionnaire.";
+                            }
+                            if (name.includes('timeout') || raw.includes('timed out') || raw.includes('timeout')) {
+                                return "Délai dépassé. Rapprochez votre téléphone avec le Bluetooth activé et réessayez.";
+                            }
+                            if (name.includes('notsupported') || raw.includes('not supported') || raw.includes('insecure context')) {
+                                return "Votre appareil ou navigateur ne supporte pas les clés d'accès.";
+                            }
+                            if (name.includes('notallowed') || raw.includes('not allowed') || raw.includes('permission')) {
+                                return "Action non autorisée. Vérifiez que votre écran est déverrouillé et protégé par un code ou une empreinte.";
+                            }
+                            if (raw.includes('fetch') || raw.includes('network') || raw.includes('connexion') || raw.includes('offline')) {
+                                return "Problème de connexion réseau avec le serveur d'authentification.";
+                            }
+                            return e?.message || "Impossible de créer la clé d'accès pour le moment.";
+                        };
+                        showInlineMessage('passkey-feedback', formatError(err), 'error');
                     } finally {
                         if (window.LoaderManager) LoaderManager.hide();
                     }
