@@ -1,12 +1,15 @@
 import QRCode from 'qrcode';
 
 function buildInvoiceQrTargetUrl(order, qrReference) {
-    const baseUrl = window.location.origin;
+    const isNativeOrLocal = (window.Capacitor && (window.Capacitor.isNativePlatform?.() || window.Capacitor.isNative)) ||
+                            window.location.origin.includes('localhost') ||
+                            window.location.protocol === 'capacitor:';
+    const baseUrl = isNativeOrLocal ? 'https://newket.vercel.app' : window.location.origin;
     if (!order?.id) {
-        // Fallback si pas d'ID (ne devrait pas arriver)
-        return new URL('/invoice-verify', baseUrl).toString();
+        return new URL('/src/pages/invoice-verify.html', baseUrl).toString();
     }
-    const url = new URL(`/facture/${order.id}`, baseUrl);
+    const url = new URL('/src/pages/invoice-verify.html', baseUrl);
+    url.searchParams.set('order_id', order.id);
     if (qrReference) url.searchParams.set('invoice_ref', qrReference);
     return url.toString();
 }

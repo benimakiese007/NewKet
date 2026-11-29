@@ -4756,11 +4756,15 @@
                 return window.InvoiceQrService.buildInvoiceQrTargetUrl(order, qrReference);
             }
 
-            const baseUrl = window.location.origin;
+            const isNativeOrLocal = (window.Capacitor && (window.Capacitor.isNativePlatform?.() || window.Capacitor.isNative)) ||
+                                    window.location.origin.includes('localhost') ||
+                                    window.location.protocol === 'capacitor:';
+            const baseUrl = isNativeOrLocal ? 'https://newket.vercel.app' : window.location.origin;
             if (!order?.id) {
-                return new URL('/invoice-verify', baseUrl).toString();
+                return new URL('/src/pages/invoice-verify.html', baseUrl).toString();
             }
-            const url = new URL(`/facture/${order.id}`, baseUrl);
+            const url = new URL('/src/pages/invoice-verify.html', baseUrl);
+            url.searchParams.set('order_id', order.id);
             if (qrReference) url.searchParams.set('invoice_ref', qrReference);
             return url.toString();
         }
@@ -4891,6 +4895,10 @@
                     shareBtn.classList.remove('hidden');
                 }
 
+                // Store prepared invoice data globally for synchronous mobile actions
+                window._currentInvoiceUrl = qrTargetUrl;
+                window._currentInvoiceOrder = o;
+
                 // Open in-app invoice modal (mutually exclusive)
                 try {
                     const ord = document.getElementById('orderModal');
@@ -4912,49 +4920,47 @@
             }
         }
 
-        function closeInvoiceModal() {
-            console.log('[Facture] 🚪 Fermeture de la modale facture');
+        function closeInvoiceModal(returnToOrder = false) {
+            console.log('[Facture] 🚪 Fermeture de la modale facture (returnToOrder=' + returnToOrder + ')');
             const modal = document.getElementById('invoiceModal');
             if (modal) {
                 modal.classList.add('hidden');
                 modal.style.display = 'none';
             }
-            if (currentSelectedOrder) {
+            if (returnToOrder && currentSelectedOrder) {
                 const ord = document.getElementById('orderModal');
                 if (ord) {
                     ord.classList.remove('hidden');
                     ord.style.display = 'flex';
                     document.body.style.overflow = 'hidden';
+                    return;
                 }
             }
+            document.body.style.overflow = '';
         }
 
-        async function printInvoiceFromModal() {
-            console.log('[Facture] 🖨️ Déclenchement impression/export facture');
+        function printInvoiceFromModal() {
+            console.log('[Facture] 🖨️ Déclenchement synchrone impression/export facture');
+            const o = window._currentInvoiceOrder || currentSelectedOrder;
+            const targetUrl = window._currentInvoiceUrl || (o?.id ? `https://newket.vercel.app/src/pages/invoice-verify.html?order_id=${encodeURIComponent(o.id)}` : '');
             const isMobileDevice = window.innerWidth <= 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.location.protocol === 'capacitor:';
             
-            if (isMobileDevice && currentSelectedOrder) {
-                const o = currentSelectedOrder;
-                try {
-                    const amounts = getOrderAmounts(o);
-                    const qrReference = await buildInvoiceQrReference(o, amounts);
-                    const targetUrl = buildInvoiceQrTargetUrl(o, qrReference);
-                    if (navigator.share) {
-                        try {
-                            await navigator.share({
-                                title: `Facture NewKet #${o.id}`,
-                                text: `Facture NewKet commande #${o.id}`,
-                                url: targetUrl
-                            });
-                            return;
-                        } catch (shareErr) {
-                            if (shareErr.name === 'AbortError') return;
-                        }
-                    }
-                    window.open(targetUrl, '_blank');
-                } catch (_) {
-                    window.open(`/facture/${o.id}`, '_blank');
+            if (isMobileDevice && targetUrl) {
+                if (navigator.share) {
+                    try {
+                        navigator.share({
+                            title: `Facture NewKet #${o?.id || ''}`,
+                            text: `Facture officielle NewKet commande #${o?.id || ''}`,
+                            url: targetUrl
+                        }).catch((shareErr) => {
+                            if (shareErr.name !== 'AbortError') {
+                                window.open(targetUrl, '_blank');
+                            }
+                        });
+                        return;
+                    } catch (_) {}
                 }
+                window.open(targetUrl, '_blank');
                 return;
             }
 
@@ -4962,44 +4968,54 @@
                 window.print();
             } catch (e) {
                 console.error('[Facture] ❌ Erreur window.print():', e);
-                if (currentSelectedOrder?.id) {
-                    window.open(`/facture/${currentSelectedOrder.id}`, '_blank');
-                }
-            }
-        }
-
-        async function shareInvoiceFromModal() {
-            if (!currentSelectedOrder) return;
-            const o = currentSelectedOrder;
-            console.log(`[Facture] 📤 Partage de la facture #${o.id}`);
-            try {
-                const amounts = getOrderAmounts(o);
-                const qrReference = await buildInvoiceQrReference(o, amounts);
-                const targetUrl = buildInvoiceQrTargetUrl(o, qrReference);
-                if (navigator.share) {
-                    await navigator.share({
-                        title: `Facture NewKet #${o.id}`,
-                        text: `Facture NewKet commande #${o.id} - Montant: ${CurrencyManager.formatPrice(amounts.total)}`,
-                        url: targetUrl
-                    });
-                    console.log('[Facture] ✅ Partage réussi');
-                } else if (navigator.clipboard?.writeText) {
-                    await navigator.clipboard.writeText(targetUrl);
-                    if (window.showToast) window.showToast('Lien de la facture copié !', 'success');
-                    else alert('Lien de la facture copié dans le presse-papier !');
-                } else {
+                if (targetUrl) {
                     window.open(targetUrl, '_blank');
                 }
-            } catch (err) {
-                if (err.name !== 'AbortError') {
-                    console.warn('[Facture] Partage annulé ou non disponible:', err);
-                }
             }
         }
 
-        document.getElementById('invoiceModal')?.addEventListener('click', (e) => {
-            if (e.target.id === 'invoiceModal') closeInvoiceModal();
-        });
+        function shareInvoiceFromModal() {
+            const o = window._currentInvoiceOrder || currentSelectedOrder;
+            if (!o) return;
+            const targetUrl = window._currentInvoiceUrl || `https://newket.vercel.app/src/pages/invoice-verify.html?order_id=${encodeURIComponent(o.id)}`;
+            console.log(`[Facture] 📤 Partage synchrone facture #${o.id}`);
+            
+            if (navigator.share) {
+                try {
+                    navigator.share({
+                        title: `Facture NewKet #${o.id}`,
+                        text: `Facture NewKet commande #${o.id}`,
+                        url: targetUrl
+                    }).catch((err) => {
+                        if (err.name !== 'AbortError') {
+                            fallbackShareInvoice(targetUrl);
+                        }
+                    });
+                    return;
+                } catch (_) {}
+            }
+            fallbackShareInvoice(targetUrl);
+        }
+
+        function fallbackShareInvoice(targetUrl) {
+            if (navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(targetUrl).then(() => {
+                    if (window.showToast) window.showToast('Lien de la facture copié !', 'success');
+                    else alert('Lien de la facture copié dans le presse-papier !');
+                }).catch(() => {
+                    window.open(targetUrl, '_blank');
+                });
+            } else {
+                window.open(targetUrl, '_blank');
+            }
+        }
+
+        const invModalEl = document.getElementById('invoiceModal');
+        if (invModalEl) {
+            invModalEl.addEventListener('click', (e) => {
+                if (e.target.id === 'invoiceModal') closeInvoiceModal(false);
+            });
+        }
 
         function removeFavorite(id) {
             FavoritesManager.removeItem(id);
