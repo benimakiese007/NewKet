@@ -1084,49 +1084,24 @@
                 </div>
 
                 <!-- Actions -->
-                <div class="pt-4">
+                <div class="pt-4 flex flex-col sm:flex-row gap-3">
                     <button type="button" onclick="downloadInvoice()" data-action="download-invoice"
-                        class="w-full py-3.5 bg-gray-100 text-black rounded-xl font-bold hover:bg-gray-200 transition-colors flex items-center justify-center gap-2">
-                        <iconify-icon icon="solar:download-minimalistic-linear" width="20"></iconify-icon>
+                        class="flex-1 py-3.5 bg-gray-900 text-white hover:bg-black rounded-xl font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-sm">
+                        <iconify-icon icon="solar:document-text-bold" width="20"></iconify-icon>
                         Facture PDF
                     </button>
+                    <button type="button" onclick="shareInvoiceLink()" data-action="share-invoice"
+                        class="sm:w-auto px-5 py-3.5 bg-gray-100 text-gray-800 hover:bg-gray-200 rounded-xl font-bold transition-all active:scale-95 flex items-center justify-center gap-2">
+                        <iconify-icon icon="solar:share-bold" width="20"></iconify-icon>
+                        Partager
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 
 
-    <!-- Invoice Preview Modal (Universal across iOS, Android, Web, PWA) -->
-    <div id="invoiceModal" style="display: none;"
-        class="nk-modal-overlay fixed inset-0 z-[250] hidden flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-200">
-        <div class="nk-modal-card nk-modal-wide relative animate-in fade-in zoom-in duration-200" style="min-height: 380px; max-height: 85dvh;">
-            <!-- Modal Header -->
-            <div class="p-4 sm:p-5 border-b border-gray-100 flex justify-between items-center gap-3 bg-white flex-shrink-0">
-                <div class="min-w-0 flex-1">
-                    <div class="text-[10px] font-black uppercase tracking-widest text-emerald-600">Facture Officielle</div>
-                    <h2 class="text-base sm:text-lg font-bold text-gray-900 truncate" id="invoiceModalTitle">Facture Commande</h2>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" onclick="printInvoiceFromModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm shadow-emerald-600/30">
-                        <iconify-icon icon="solar:printer-bold" width="16"></iconify-icon>
-                        <span class="hidden sm:inline">Imprimer / </span>PDF
-                    </button>
-                    <button type="button" id="btnShareInvoice" onclick="shareInvoiceFromModal()" class="hidden px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-800 text-xs font-bold flex items-center gap-1.5 transition-all">
-                        <iconify-icon icon="solar:share-bold" width="16"></iconify-icon>
-                        <span class="hidden sm:inline">Partager</span>
-                    </button>
-                    <button type="button" onclick="closeInvoiceModal(true)" data-modal-close class="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 active:bg-gray-300 flex items-center justify-center transition-colors shadow-sm shrink-0" aria-label="Fermer la facture">
-                        <iconify-icon icon="solar:close-circle-bold" width="24" class="text-gray-700"></iconify-icon>
-                    </button>
-                </div>
-            </div>
 
-            <!-- Modal Body (The Invoice Sheet) -->
-            <div class="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 bg-gray-50/60" id="invoiceModalContent" style="min-height: 280px; flex: 1 1 auto;">
-                <!-- Rendered invoiceSheet injected dynamically -->
-            </div>
-        </div>
-    </div>
 
     <!-- Hidden Invoice Template (for printing) -->
     <div id="invoiceTemplate" class="hidden">
@@ -4885,245 +4860,89 @@
             ]);
         }
 
+        function getInvoiceUrl(order, autoPrint = false) {
+            const orderId = order?.id || '';
+            if (!orderId) return '';
+            const isNativeOrLocal = (window.Capacitor && (window.Capacitor.isNativePlatform?.() || window.Capacitor.isNative)) ||
+                                    window.location.origin.includes('localhost') ||
+                                    window.location.protocol === 'capacitor:';
+            const baseUrl = isNativeOrLocal ? 'https://newket.vercel.app' : window.location.origin;
+            const url = new URL('/src/pages/invoice-verify.html', baseUrl);
+            url.searchParams.set('order_id', orderId);
+            if (autoPrint) url.searchParams.set('print', '1');
+            return url.toString();
+        }
+
+        async function openInvoiceDirectly(url) {
+            if (!url) return;
+            if (window.Capacitor?.Plugins?.Browser?.open) {
+                try {
+                    await window.Capacitor.Plugins.Browser.open({ url });
+                    return;
+                } catch (e) {
+                    console.warn('[Facture] Capacitor Browser.open repli window.open:', e);
+                }
+            }
+            window.open(url, '_blank');
+        }
+
         async function downloadInvoice() {
             const o = window.currentSelectedOrder || (typeof currentSelectedOrder !== 'undefined' ? currentSelectedOrder : null);
-            if (!o) {
+            if (!o?.id) {
                 console.warn('[Facture] ⚠️ Aucune commande sélectionnée.');
-                return;
-            }
-
-            // 🛡️ Filtre Anti-Ghost Click iOS/iPad : Bloque les clics synthétiques survenant immédiatement après l'ouverture
-            const timeSinceOrderOpen = Date.now() - (window._orderModalOpenedAt || 0);
-            if (timeSinceOrderOpen < 650) {
-                console.warn(`[Facture] 🛡️ Clic absorbé (${timeSinceOrderOpen}ms après ouverture de la commande). Clic fantôme iOS évité.`);
-                return;
-            }
-
-            console.log(`[Facture] 📄 Préparation de la facture pour la commande #${o.id}`);
-
-            try {
-                const amounts = getOrderAmounts(o);
-                const qrReference = await buildInvoiceQrReference(o, amounts);
-                const qrTargetUrl = buildInvoiceQrTargetUrl(o, qrReference);
-                const qrImageSrc = await buildInvoiceQrImageSrc(o, qrReference);
-
-                document.getElementById('invId').textContent = '#' + o.id;
-                const _invRawDate = o?.date || o?.created_at || o?.createdAt || o?.timestamp || o?.updated_at;
-                const _invD = _invRawDate ? new Date(_invRawDate) : new Date();
-                document.getElementById('invDate').textContent = (isNaN(_invD.getTime()) ? new Date() : _invD).toLocaleDateString('fr-FR', {
-                    year: 'numeric', month: 'long', day: 'numeric'
-                });
-                document.getElementById('invClient').textContent = o.customer?.name || 'Client NewKet';
-                document.getElementById('invEmail').textContent = o.customer?.email || '';
-                document.getElementById('invVendor').textContent = getVendorDisplayName(o);
-                document.getElementById('invQrCode').textContent = qrReference;
-                document.getElementById('invQrImage').src = qrImageSrc;
-
-                const promoCode = String(o.promo_code || '').trim().toUpperCase();
-                const discountAmount = Number(amounts.discount || 0);
-                const discountRow = document.getElementById('invDiscountRow');
-                const discountValue = document.getElementById('invDiscount');
-                const promoCodeRow = document.getElementById('invPromoCodeRow');
-                const promoCodeValue = document.getElementById('invPromoCode');
-                const qrLinkEl = document.getElementById('invQrLink');
-
-                const invoiceLogo = document.getElementById('invLogo');
-                if (invoiceLogo) invoiceLogo.src = getNewketLogoUrl();
-                if (qrLinkEl) qrLinkEl.href = qrTargetUrl;
-
-                const invRate = parseFloat(o?.items?.[0]?.custom_exchange_rate || 0) || null;
-                const fmt = (v) => CurrencyManager.formatPrice(Number(v || 0), undefined, true, invRate);
-
-                const invItems = document.getElementById('invItems');
-                invItems.innerHTML = (o.items || []).map(item => `
-                    <tr style="border-bottom: 1px solid #eee;">
-                        <td style="padding: 10px 0;">${item.name || 'Article'}</td>
-                        <td style="padding: 10px 0; text-align: center;">${item.quantity || 1}</td>
-                        <td style="padding: 10px 0; text-align: right;">${fmt(item.price)}</td>
-                        <td style="padding: 10px 0; text-align: right;">${fmt(item.price * (item.quantity || 1))}</td>
-                    </tr>
-                `).join('');
-
-                document.getElementById('invSubtotal').textContent = fmt(amounts.subtotal);
-                if (discountRow && discountValue) {
-                    const hasDiscount = discountAmount > 0;
-                    hasDiscount ? discountRow.classList.remove('hidden') : discountRow.classList.add('hidden');
-                    discountValue.textContent = hasDiscount ? `- ${fmt(discountAmount)}` : '';
-                }
-                if (promoCodeRow && promoCodeValue) {
-                    const hasPromoCode = Boolean(promoCode);
-                    hasPromoCode ? promoCodeRow.classList.remove('hidden') : promoCodeRow.classList.add('hidden');
-                    promoCodeValue.textContent = promoCode;
-                }
-                document.getElementById('invDelivery').textContent = amounts.deliveryFee > 0
-                    ? fmt(amounts.deliveryFee)
-                    : 'Gratuit';
-
-                const payinRow = document.getElementById('invPayinRow');
-                const payinEl = document.getElementById('invPayin');
-                if (payinRow && payinEl) {
-                    let payinFee = amounts.payinFee;
-                    if (!(payinFee > 0)) {
-                        const inferred = amounts.total - amounts.subtotal - amounts.deliveryFee + amounts.discount;
-                        if (inferred > 0.01) payinFee = inferred;
-                    }
-                    const hasPayin = payinFee > 0;
-                    hasPayin ? payinRow.classList.remove('hidden') : payinRow.classList.add('hidden');
-                    payinEl.textContent = hasPayin ? fmt(payinFee) : '';
-                }
-                document.getElementById('invTotal').textContent = fmt(amounts.total);
-
-                // Inject into invoiceModalContent
-                const template = document.getElementById('invoiceTemplate');
-                const modalContent = document.getElementById('invoiceModalContent');
-                const modalTitle = document.getElementById('invoiceModalTitle');
-                if (modalTitle) modalTitle.textContent = `Facture #${o.id}`;
-                if (template && modalContent) {
-                    modalContent.innerHTML = template.innerHTML;
-                }
-
-                // Share button visibility (accessible everywhere)
-                const shareBtn = document.getElementById('btnShareInvoice');
-                if (shareBtn) {
-                    shareBtn.classList.remove('hidden');
-                }
-
-                // Store prepared invoice data globally for synchronous mobile actions
-                window._currentInvoiceUrl = qrTargetUrl;
-                window._currentInvoiceOrder = o;
-
-                // Open in-app invoice modal (mutually exclusive)
-                try {
-                    const ord = document.getElementById('orderModal');
-                    if (ord) { ord.classList.add('hidden'); ord.style.display = 'none'; }
-                    const disp = document.getElementById('disputeModal');
-                    if (disp) { disp.classList.add('hidden'); disp.style.display = 'none'; }
-                } catch (_) {}
-                const modal = document.getElementById('invoiceModal');
-                if (modal) {
-                    modal.classList.remove('hidden');
-                    modal.style.display = 'flex';
-                    console.log(`[Facture] ✅ Modale facture ouverte avec succès pour #${o.id}`);
-                }
-            } catch (err) {
-                console.error(`[Facture] ❌ Erreur lors de la préparation de la facture:`, err);
                 if (window.showInlineMessage) {
-                    showInlineMessage('client-modal-feedback', 'Impossible d\'ouvrir la facture.', 'error');
+                    showInlineMessage('client-modal-feedback', 'Aucune commande sélectionnée pour la facture.', 'error');
                 }
-            }
-        }
-
-        function closeInvoiceModal(returnToOrder = false) {
-            console.log('[Facture] 🚪 Fermeture de la modale facture (returnToOrder=' + returnToOrder + ')');
-            const modal = document.getElementById('invoiceModal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.style.display = 'none';
-            }
-            if (returnToOrder && currentSelectedOrder) {
-                const ord = document.getElementById('orderModal');
-                if (ord) {
-                    ord.classList.remove('hidden');
-                    ord.style.display = 'flex';
-                    document.body.style.overflow = 'hidden';
-                    return;
-                }
-            }
-            document.body.style.overflow = '';
-        }
-
-        function printInvoiceFromModal() {
-            console.log('[Facture] 🖨️ Déclenchement synchrone impression/export facture');
-            const o = window._currentInvoiceOrder || currentSelectedOrder;
-            const targetUrl = window._currentInvoiceUrl || (o?.id ? `https://newket.vercel.app/src/pages/invoice-verify.html?order_id=${encodeURIComponent(o.id)}` : '');
-            const isMobileDevice = window.innerWidth <= 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.location.protocol === 'capacitor:';
-            
-            if (isMobileDevice && targetUrl) {
-                if (navigator.share) {
-                    try {
-                        navigator.share({
-                            title: `Facture NewKet #${o?.id || ''}`,
-                            text: `Facture officielle NewKet commande #${o?.id || ''}`,
-                            url: targetUrl
-                        }).catch((shareErr) => {
-                            if (shareErr.name !== 'AbortError') {
-                                window.open(targetUrl, '_blank');
-                            }
-                        });
-                        return;
-                    } catch (_) {}
-                }
-                window.open(targetUrl, '_blank');
                 return;
             }
 
-            // Desktop (PC) : Débloquer temporairement l'overflow pour que Chrome / Firefox / Safari puissent paginer la facture
-            const prevBodyOverflow = document.body.style.overflow;
-            const prevHtmlOverflow = document.documentElement.style.overflow;
-            document.body.style.overflow = 'visible';
-            document.documentElement.style.overflow = 'visible';
+            console.log(`[Facture] 📄 Ouverture directe de la facture PDF pour #${o.id}`);
+            const invoiceUrl = getInvoiceUrl(o, true);
+            await openInvoiceDirectly(invoiceUrl);
+        }
 
-            const restoreOverflow = () => {
-                document.body.style.overflow = prevBodyOverflow || 'hidden';
-                document.documentElement.style.overflow = prevHtmlOverflow || '';
+        async function shareInvoiceLink() {
+            const o = window.currentSelectedOrder || (typeof currentSelectedOrder !== 'undefined' ? currentSelectedOrder : null);
+            if (!o?.id) {
+                console.warn('[Facture] ⚠️ Aucune commande sélectionnée pour partage.');
+                return;
+            }
+
+            const shareUrl = getInvoiceUrl(o, false);
+            console.log(`[Facture] 📤 Partage du lien facture #${o.id}:`, shareUrl);
+
+            const shareData = {
+                title: `Facture NewKet #${o.id}`,
+                text: `Consultez la facture officielle pour la commande #${o.id} sur NewKet.`,
+                url: shareUrl
             };
 
-            window.addEventListener('afterprint', restoreOverflow, { once: true });
-            setTimeout(restoreOverflow, 4000);
-
-            try {
-                window.print();
-            } catch (e) {
-                console.error('[Facture] ❌ Erreur window.print():', e);
-                restoreOverflow();
-                if (targetUrl) {
-                    window.open(targetUrl, '_blank');
-                }
-            }
-        }
-
-        function shareInvoiceFromModal() {
-            const o = window._currentInvoiceOrder || currentSelectedOrder;
-            if (!o) return;
-            const targetUrl = window._currentInvoiceUrl || `https://newket.vercel.app/src/pages/invoice-verify.html?order_id=${encodeURIComponent(o.id)}`;
-            console.log(`[Facture] 📤 Partage synchrone facture #${o.id}`);
-            
             if (navigator.share) {
                 try {
-                    navigator.share({
-                        title: `Facture NewKet #${o.id}`,
-                        text: `Facture NewKet commande #${o.id}`,
-                        url: targetUrl
-                    }).catch((err) => {
-                        if (err.name !== 'AbortError') {
-                            fallbackShareInvoice(targetUrl);
-                        }
-                    });
+                    await navigator.share(shareData);
+                    return;
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                    console.warn('[Facture] Partage natif échoué, repli presse-papier:', err);
+                }
+            }
+
+            if (navigator.clipboard?.writeText) {
+                try {
+                    await navigator.clipboard.writeText(shareUrl);
+                    if (window.showToast) window.showToast('Lien de la facture copié !', 'success');
+                    else alert('Lien de la facture copié dans le presse-papier !');
                     return;
                 } catch (_) {}
             }
-            fallbackShareInvoice(targetUrl);
+            prompt('Copiez le lien de la facture :', shareUrl);
         }
 
-        function fallbackShareInvoice(targetUrl) {
-            if (navigator.clipboard?.writeText) {
-                navigator.clipboard.writeText(targetUrl).then(() => {
-                    if (window.showToast) window.showToast('Lien de la facture copié !', 'success');
-                    else alert('Lien de la facture copié dans le presse-papier !');
-                }).catch(() => {
-                    window.open(targetUrl, '_blank');
-                });
-            } else {
-                window.open(targetUrl, '_blank');
-            }
-        }
+        // Compatibilité ascendante
+        function closeInvoiceModal() {}
+        function printInvoiceFromModal() { downloadInvoice(); }
+        function shareInvoiceFromModal() { shareInvoiceLink(); }
 
-        const invModalEl = document.getElementById('invoiceModal');
-        if (invModalEl) {
-            invModalEl.addEventListener('click', (e) => {
-                if (e.target.id === 'invoiceModal') closeInvoiceModal(true);
-            });
-        }
 
         function removeFavorite(id) {
             FavoritesManager.removeItem(id);
