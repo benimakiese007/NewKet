@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <script type="module" src="/src/services/app.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" sizes="512x512" href="/Images/Logo NewKet PNG.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <meta name="theme-color" content="#2e2e2e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="NewKet">
+    <title>Simulateur de Commission — NewKet</title>
+    <meta name="description" content="Simulateur financier et calcul de commissions pour NewKet et FlexPay.">
+    <link rel="canonical" href="https://newket.market/simulateur">
+
+    <link rel="stylesheet" href="/src/assets/css/input.css">
+    <script src="/vendor/iconify-preload.js"></script>
+    <script src="/vendor/iconify-icon.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/assets/css/style.css">
+</head>
+
+<body class="bg-gray-50 text-gray-900 font-sans min-h-screen pb-24">
+    <div id="header-placeholder"></div>
+
+    <main class="max-w-xl mx-auto px-4 pt-6 sm:pt-10">
+        <!-- En-tête -->
+        <div class="mb-6 text-center sm:text-left">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black text-white text-[11px] font-black uppercase tracking-wider mb-2">
+                <iconify-icon icon="solar:calculator-minimalistic-bold" width="14"></iconify-icon>
+                <span>Outil Interne Fondateurs</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">Simulateur de Commission</h1>
+            <p class="text-gray-500 text-xs sm:text-sm mt-1">Ajustez les pourcentages en direct pour simuler et tester le modèle financier.</p>
+        </div>
+
+        <div class="space-y-4">
+            <!-- 1. Paramètres de la commande -->
+            <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
+                <div class="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-gray-400">
+                    <iconify-icon icon="solar:bag-3-bold" width="16" class="text-gray-900"></iconify-icon>
+                    <span>1. Données de la Commande</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Prix de l'article (FC)</label>
+                        <input id="prix" type="number" value="45000" step="1000" inputmode="numeric"
+                            class="w-full bg-transparent text-xl font-black text-gray-900 outline-none border-b-2 border-gray-200 focus:border-black transition-colors pb-1">
+                    </div>
+                    <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Livraison (FC)</label>
+                        <input id="livraison" type="number" value="5000" step="500" inputmode="numeric"
+                            class="w-full bg-transparent text-xl font-black text-gray-900 outline-none border-b-2 border-gray-200 focus:border-black transition-colors pb-1">
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Réduction code promo (%)</label>
+                        <span id="promoVal" class="text-xs font-black bg-black text-white px-2 py-0.5 rounded-full">12%</span>
+                    </div>
+                    <input id="promo" type="range" min="0" max="50" value="12" step="1"
+                        class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-black">
+                </div>
+            </section>
+
+            <!-- 2. Paramètres des commissions -->
+            <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-gray-400">
+                        <iconify-icon icon="solar:settings-bold" width="16" class="text-gray-900"></iconify-icon>
+                        <span>2. Commissions & Frais</span>
+                    </div>
+                    <!-- Bouton Défaut FlexPay -->
+                    <button id="btnDefaultFlexpay" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-50 text-red-700 hover:bg-red-100 text-[11px] font-black transition-colors border border-red-200">
+                        <iconify-icon icon="solar:restart-bold" width="13"></iconify-icon>
+                        <span>Taux officiels FlexPay</span>
+                    </button>
+                </div>
+
+                <div class="p-3 bg-red-50/60 rounded-2xl border border-red-100 text-[11px] text-red-900 flex items-start gap-2">
+                    <iconify-icon icon="solar:info-circle-bold" width="16" class="text-red-600 mt-0.5 shrink-0"></iconify-icon>
+                    <div>
+                        <strong>Grille officielle FlexPay RDC :</strong> Pay-in acheteur <strong>2.5%</strong> • Payout vendeur <strong>2.0%</strong>. Tu peux modifier ces valeurs ou cliquer sur le bouton ci-dessus pour les rétablir.
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <!-- Commission NewKet (Non définie, libre au choix du testeur) -->
+                    <div class="bg-blue-50/50 rounded-2xl p-4 border border-blue-100">
+                        <div class="flex justify-between items-center mb-1">
+                            <div>
+                                <div class="text-xs font-black text-blue-950 flex items-center gap-1.5">
+                                    <span>Commission NewKet (À tester)</span>
+                                    <span class="text-[9px] bg-blue-200 text-blue-900 px-1.5 py-0.5 rounded font-black uppercase">Libre</span>
+                                </div>
+                                <div class="text-[10px] text-blue-700">Non fixée définitivement — Ajuste pour tester la rentabilité</div>
+                            </div>
+                            <span id="commNewketVal" class="text-xs font-black bg-blue-600 text-white px-2.5 py-1 rounded-full font-mono">2.0%</span>
+                        </div>
+                        <input id="commNewket" type="range" min="0" max="10" value="2" step="0.5"
+                            class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer accent-blue-600 mt-2">
+                        
+                        <!-- Presets rapides pour NewKet -->
+                        <div class="flex items-center gap-1.5 mt-2.5">
+                            <span class="text-[10px] text-gray-400 font-bold">Presets :</span>
+                            <button type="button" onclick="setNewketRate(0)" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-gray-200 hover:border-black transition-colors">0% (Lancement gratuit)</button>
+                            <button type="button" onclick="setNewketRate(1.5)" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-gray-200 hover:border-black transition-colors">1.5%</button>
+                            <button type="button" onclick="setNewketRate(2)" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-gray-200 hover:border-black transition-colors">2%</button>
+                            <button type="button" onclick="setNewketRate(3)" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-gray-200 hover:border-black transition-colors">3%</button>
+                            <button type="button" onclick="setNewketRate(5)" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-gray-200 hover:border-black transition-colors">5%</button>
+                        </div>
+                    </div>
+
+                    <!-- FlexPay Pay-in -->
+                    <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                        <div class="flex justify-between items-center mb-2">
+                            <div>
+                                <div class="text-xs font-black text-gray-900">FlexPay Pay-in (Entrée)</div>
+                                <div class="text-[10px] text-gray-400">Prélèvement Mobile Money acheteur (Défaut : 2.5%)</div>
+                            </div>
+                            <span id="payinVal" class="text-xs font-black bg-red-600 text-white px-2 py-0.5 rounded-full font-mono">2.5%</span>
+                        </div>
+                        <input id="payin" type="range" min="0" max="10" value="2.5" step="0.5"
+                            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-red-600">
+                    </div>
+
+                    <!-- FlexPay Payout -->
+                    <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                        <div class="flex justify-between items-center mb-2">
+                            <div>
+                                <div class="text-xs font-black text-gray-900">FlexPay Payout (Sortie)</div>
+                                <div class="text-[10px] text-gray-400">Frais de virement vers le vendeur (Défaut : 2.0%)</div>
+                            </div>
+                            <span id="payoutVal" class="text-xs font-black bg-red-600 text-white px-2 py-0.5 rounded-full font-mono">2.0%</span>
+                        </div>
+                        <input id="payout" type="range" min="0" max="10" value="2" step="0.5"
+                            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-red-600">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Résultats & Répartition -->
+            <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
+                <div class="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-gray-400">
+                    <iconify-icon icon="solar:chart-2-bold" width="16" class="text-gray-900"></iconify-icon>
+                    <span>3. Décomposition Financière</span>
+                </div>
+
+                <div class="space-y-2 text-xs divide-y divide-gray-100">
+                    <div class="flex justify-between py-1.5 text-gray-600">
+                        <span>Articles</span>
+                        <strong id="r_prix" class="font-mono text-gray-900">45 000 FC</strong>
+                    </div>
+                    <div class="flex justify-between py-1.5 text-gray-600">
+                        <span>+ Livraison</span>
+                        <strong id="r_liv" class="font-mono text-gray-900">+5 000 FC</strong>
+                    </div>
+                    <div class="flex justify-between py-1.5 text-emerald-600">
+                        <span>− Réduction promo vendeur</span>
+                        <strong id="r_promo" class="font-mono">−5 400 FC</strong>
+                    </div>
+                    <div class="flex justify-between py-1.5 font-bold text-gray-900 bg-gray-50 px-3 rounded-xl">
+                        <span>= Net dû au vendeur</span>
+                        <strong id="r_netVendeur" class="font-mono text-sm">44 600 FC</strong>
+                    </div>
+                    <div class="flex justify-between py-1.5 text-amber-700">
+                        <span>+ Frais de service & protection</span>
+                        <strong id="r_frais" class="font-mono">+2 871 FC</strong>
+                    </div>
+                </div>
+
+                <!-- Carte Total Acheteur -->
+                <div class="bg-black text-white rounded-2xl p-4 flex justify-between items-center shadow-lg">
+                    <div>
+                        <div class="text-[10px] font-black uppercase tracking-widest text-gray-400">Total payé par l'acheteur</div>
+                        <div class="text-xs text-gray-300">Débité sur son M-Pesa</div>
+                    </div>
+                    <div id="r_total" class="text-2xl font-black font-mono">47 471 FC</div>
+                </div>
+
+                <!-- 3 Blocs de répartition -->
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-red-50 border border-red-100 rounded-2xl p-2.5">
+                        <div class="text-[9px] font-black uppercase tracking-widest text-red-700">FlexPay In</div>
+                        <div id="r_fp_in" class="text-sm font-black text-red-900 mt-1 font-mono">1 187 FC</div>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-100 rounded-2xl p-2.5">
+                        <div class="text-[9px] font-black uppercase tracking-widest text-blue-700">NewKet (<span id="r_newket_pct">2%</span>)</div>
+                        <div id="r_newket" class="text-sm font-black text-blue-900 mt-1 font-mono">792 FC</div>
+                    </div>
+                    <div class="bg-red-50 border border-red-100 rounded-2xl p-2.5">
+                        <div class="text-[9px] font-black uppercase tracking-widest text-red-700">FlexPay Out</div>
+                        <div id="r_fp_out" class="text-sm font-black text-red-900 mt-1 font-mono">892 FC</div>
+                    </div>
+                </div>
+
+                <!-- Carte Net Vendeur -->
+                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+                            <iconify-icon icon="solar:wallet-money-bold" width="20"></iconify-icon>
+                        </div>
+                        <div>
+                            <div class="text-[10px] font-black uppercase tracking-widest text-emerald-800">Net Reçu Vendeur</div>
+                            <div class="text-xs text-emerald-600 font-semibold">100% garanti sur son Mobile Money</div>
+                        </div>
+                    </div>
+                    <div id="r_vendeur" class="text-2xl font-black text-emerald-700 font-mono">44 600 FC</div>
+                </div>
+
+                <!-- Vérification mathématique -->
+                <div id="verif" class="text-center text-[10px] text-gray-400 font-semibold pt-1"></div>
+            </section>
+        </div>
+    </main>
+
+    <div id="footer-placeholder"></div>
+    <div id="mobile-nav-placeholder"></div>
+
+    <script>
+        function fmt(n) {
+            return Math.round(n).toLocaleString('fr-FR') + ' FC';
+        }
+
+        function setNewketRate(rate) {
+            const el = document.getElementById('commNewket');
+            if (el) {
+                el.value = rate;
+                calc();
+            }
+        }
+        window.setNewketRate = setNewketRate;
+
+        function resetFlexpayDefaults() {
+            const payinEl = document.getElementById('payin');
+            const payoutEl = document.getElementById('payout');
+            if (payinEl) payinEl.value = 2.5;
+            if (payoutEl) payoutEl.value = 2.0;
+            calc();
+        }
+
+        document.getElementById('btnDefaultFlexpay')?.addEventListener('click', resetFlexpayDefaults);
+
+        function calc() {
+            const prix = parseFloat(document.getElementById('prix').value) || 0;
+            const livraison = parseFloat(document.getElementById('livraison').value) || 0;
+            const promoRate = parseFloat(document.getElementById('promo').value) / 100;
+            const nkRate = parseFloat(document.getElementById('commNewket').value) / 100;
+            const payinRate = parseFloat(document.getElementById('payin').value) / 100;
+            const payoutRate = parseFloat(document.getElementById('payout').value) / 100;
+
+            document.getElementById('promoVal').textContent = (promoRate * 100).toFixed(0) + '%';
+            document.getElementById('commNewketVal').textContent = (nkRate * 100).toFixed(1) + '%';
+            document.getElementById('r_newket_pct').textContent = (nkRate * 100).toFixed(1) + '%';
+            document.getElementById('payinVal').textContent = (payinRate * 100).toFixed(1) + '%';
+            document.getElementById('payoutVal').textContent = (payoutRate * 100).toFixed(1) + '%';
+
+            const promoAmt = prix * promoRate;
+            const articlesNets = Math.max(0, prix - promoAmt);
+            const netVendeur = articlesNets + livraison;
+
+            const commNewket = articlesNets * nkRate;
+            const payoutFee = netVendeur * payoutRate;
+            const baseAvant = netVendeur + commNewket + payoutFee;
+
+            const totalAcheteur = payinRate < 1 ? baseAvant / (1 - payinRate) : baseAvant;
+            const payinFee = totalAcheteur - baseAvant;
+            const fraisService = payinFee + commNewket + payoutFee;
+
+            document.getElementById('r_prix').textContent = fmt(prix);
+            document.getElementById('r_liv').textContent = '+' + fmt(livraison);
+            document.getElementById('r_promo').textContent = '−' + fmt(promoAmt);
+            document.getElementById('r_netVendeur').textContent = fmt(netVendeur);
+            document.getElementById('r_frais').textContent = '+' + fmt(fraisService);
+            document.getElementById('r_total').textContent = fmt(totalAcheteur);
+            document.getElementById('r_fp_in').textContent = fmt(payinFee);
+            document.getElementById('r_newket').textContent = fmt(commNewket);
+            document.getElementById('r_fp_out').textContent = fmt(payoutFee);
+            document.getElementById('r_vendeur').textContent = fmt(netVendeur);
+
+            const verifTotal = payinFee + commNewket + payoutFee + netVendeur;
+            const diff = Math.abs(verifTotal - totalAcheteur);
+            document.getElementById('verif').textContent = diff < 1
+                ? '✅ Équilibre parfait : FlexPay In (' + fmt(payinFee) + ') + NewKet (' + fmt(commNewket) + ') + FlexPay Out (' + fmt(payoutFee) + ') + Vendeur (' + fmt(netVendeur) + ') = ' + fmt(totalAcheteur)
+                : '⚠️ Écart : ' + diff.toFixed(2) + ' FC';
+        }
+
+        ['prix', 'livraison', 'promo', 'commNewket', 'payin', 'payout'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', calc);
+        });
+
+        calc();
+    </script>
+</body>
+
+</html>

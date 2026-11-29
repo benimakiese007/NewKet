@@ -4048,6 +4048,7 @@
 
             if (order) {
                 currentSelectedOrder = order;
+                window.currentSelectedOrder = order;
                 renderOrderModalDetails(order);
                 if (order.status === 'IN_DELIVERY' || order.status === 'SHIPPED') {
                     window.switchCustomerOrderTab('delivery');
@@ -4082,10 +4083,12 @@
                         const isModalVisible = modalEl && !modalEl.classList.contains('hidden') && modalEl.style.display !== 'none';
                         if (isModalVisible && currentSelectedOrder && currentSelectedOrder.id === id) {
                             currentSelectedOrder = fresh;
+                            window.currentSelectedOrder = fresh;
                             renderOrderModalDetails(fresh);
                         } else if (!order) {
                             // Cas où l'élément n'était pas dans le cache mémoire initial
                             currentSelectedOrder = fresh;
+                            window.currentSelectedOrder = fresh;
                             renderOrderModalDetails(fresh);
                             document.getElementById('orderModal').classList.remove('hidden');
                             document.getElementById('orderModal').style.display = 'flex';
@@ -4883,19 +4886,19 @@
         }
 
         async function downloadInvoice() {
-            if (!currentSelectedOrder) {
+            const o = window.currentSelectedOrder || (typeof currentSelectedOrder !== 'undefined' ? currentSelectedOrder : null);
+            if (!o) {
                 console.warn('[Facture] ⚠️ Aucune commande sélectionnée.');
                 return;
             }
 
             // 🛡️ Filtre Anti-Ghost Click iOS/iPad : Bloque les clics synthétiques survenant immédiatement après l'ouverture
             const timeSinceOrderOpen = Date.now() - (window._orderModalOpenedAt || 0);
-            if (timeSinceOrderOpen < 800) {
+            if (timeSinceOrderOpen < 650) {
                 console.warn(`[Facture] 🛡️ Clic absorbé (${timeSinceOrderOpen}ms après ouverture de la commande). Clic fantôme iOS évité.`);
                 return;
             }
 
-            const o = currentSelectedOrder;
             console.log(`[Facture] 📄 Préparation de la facture pour la commande #${o.id}`);
 
             try {

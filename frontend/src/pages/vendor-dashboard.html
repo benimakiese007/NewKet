@@ -9098,7 +9098,8 @@ async function openOrderModal(id) {
         }
 
         async function downloadInvoice() {
-            if (!currentSelectedOrder) {
+            const o = window.currentSelectedOrder || (typeof currentSelectedOrder !== 'undefined' ? currentSelectedOrder : null);
+            if (!o) {
                 console.warn('[Facture] ⚠️ Aucune commande sélectionnée.');
                 return;
             }
@@ -9110,7 +9111,6 @@ async function openOrderModal(id) {
                 return;
             }
 
-            const o = currentSelectedOrder;
             console.log(`[Facture] 📄 Préparation de la facture pour la commande #${o.id}`);
 
             try {
