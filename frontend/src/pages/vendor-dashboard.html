@@ -8192,11 +8192,16 @@ window.addEventListener('profileUpdated', () => {
 });
 
 
+let currentSelectedOrder = null;
+let currentSelectedDispute = null;
+let releaseCountdownTimer = null;
+
 async function openOrderModal(id) {
             window._orderModalOpenedAt = Date.now();
             let order = OrderManager.getOrders().find(o => o.id === id);
             if (!order) return;
             currentSelectedOrder = order;
+            window.currentSelectedOrder = order;
             if (window.releaseCountdownTimer) {
                 clearInterval(window.releaseCountdownTimer);
                 window.releaseCountdownTimer = null;
@@ -8208,6 +8213,7 @@ async function openOrderModal(id) {
                     if (fresh && fresh.id) {
                         order = fresh;
                         currentSelectedOrder = fresh;
+                        window.currentSelectedOrder = fresh;
                         // Mettre à jour le cache mémoire
                         const idx = OrderManager.data?.findIndex?.(o => o.id === id);
                         if (idx !== undefined && idx !== -1) OrderManager.data[idx] = fresh;

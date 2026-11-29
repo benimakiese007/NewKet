@@ -4060,11 +4060,11 @@
                 document.body.style.overflow = 'hidden';
 
                 // 🛡️ Protection Anti-Ghost Click Tactile (WebKit / iOS)
-                // Bloque les interactions tactiles pendant 500ms pour absorber le clic fantôme différé
+                // Bloque les interactions tactiles pendant 750ms pour absorber le clic fantôme différé
                 const modalCard = modalEl.querySelector('.nk-modal-card');
                 if (modalCard) {
                     modalCard.style.pointerEvents = 'none';
-                    setTimeout(() => { if (modalCard) modalCard.style.pointerEvents = ''; }, 500);
+                    setTimeout(() => { if (modalCard) modalCard.style.pointerEvents = ''; }, 750);
                 }
             }
 
@@ -4093,7 +4093,7 @@
                             const fallbackCard = modalEl?.querySelector('.nk-modal-card');
                             if (fallbackCard) {
                                 fallbackCard.style.pointerEvents = 'none';
-                                setTimeout(() => { if (fallbackCard) fallbackCard.style.pointerEvents = ''; }, 500);
+                                setTimeout(() => { if (fallbackCard) fallbackCard.style.pointerEvents = ''; }, 750);
                             }
                         }
                     }
@@ -4890,7 +4890,7 @@
 
             // 🛡️ Filtre Anti-Ghost Click iOS/iPad : Bloque les clics synthétiques survenant immédiatement après l'ouverture
             const timeSinceOrderOpen = Date.now() - (window._orderModalOpenedAt || 0);
-            if (timeSinceOrderOpen < 650) {
+            if (timeSinceOrderOpen < 800) {
                 console.warn(`[Facture] 🛡️ Clic absorbé (${timeSinceOrderOpen}ms après ouverture de la commande). Clic fantôme iOS évité.`);
                 return;
             }
