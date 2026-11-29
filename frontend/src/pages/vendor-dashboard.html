@@ -5169,6 +5169,9 @@
                 window.openOrderDetailModal = async function(orderId) {
                     const order = OrderManager.getOrderById(orderId);
                     if (!order) return;
+                    window.currentSelectedOrder = order;
+                    if (typeof currentSelectedOrder !== 'undefined') currentSelectedOrder = order;
+                    window._orderModalOpenedAt = Date.now();
 
                     // Header Info
                     document.getElementById('vModalOrderId').textContent = `Commande #${order.id.substring(0, 8)}`;
@@ -5465,7 +5468,15 @@
                     if (modal) {
                         modal.classList.remove('hidden');
                         modal.classList.add('flex');
+                        modal.style.display = 'flex';
                         document.documentElement.classList.add('overflow-hidden');
+
+                        // 🛡️ Protection Anti-Ghost Click Tactile (WebKit / iOS)
+                        const modalCard = modal.querySelector('.nk-modal-card');
+                        if (modalCard) {
+                            modalCard.style.pointerEvents = 'none';
+                            setTimeout(() => { if (modalCard) modalCard.style.pointerEvents = ''; }, 750);
+                        }
                     }
                 };
 
@@ -9106,7 +9117,7 @@ async function openOrderModal(id) {
 
             // 🛡️ Filtre Anti-Ghost Click iOS/iPad : Bloque les clics synthétiques survenant immédiatement après l'ouverture
             const timeSinceOrderOpen = Date.now() - (window._orderModalOpenedAt || 0);
-            if (timeSinceOrderOpen < 650) {
+            if (timeSinceOrderOpen < 800) {
                 console.warn(`[Facture] 🛡️ Clic absorbé (${timeSinceOrderOpen}ms après ouverture commande). Clic fantôme iOS évité.`);
                 return;
             }
@@ -9191,6 +9202,16 @@ async function openOrderModal(id) {
                 window._currentInvoiceUrl = qrTargetUrl;
                 window._currentInvoiceOrder = o;
 
+                // Masquer la modale de commande parente pour éviter les conflits d'affichage
+                try {
+                    const ord = document.getElementById('orderDetailModal') || document.getElementById('orderModal');
+                    if (ord) {
+                        ord.classList.add('hidden');
+                        ord.classList.remove('flex');
+                        ord.style.display = 'none';
+                    }
+                } catch (_) {}
+
                 // Open in-app invoice modal
                 const modal = document.getElementById('invoiceModal');
                 if (modal) {
@@ -9213,15 +9234,18 @@ async function openOrderModal(id) {
                 modal.classList.add('hidden');
                 modal.style.display = 'none';
             }
-            if (returnToOrder && currentSelectedOrder) {
-                const ord = document.getElementById('orderModal');
+            const o = window.currentSelectedOrder || (typeof currentSelectedOrder !== 'undefined' ? currentSelectedOrder : null);
+            if (returnToOrder && o) {
+                const ord = document.getElementById('orderDetailModal') || document.getElementById('orderModal');
                 if (ord) {
                     ord.classList.remove('hidden');
+                    ord.classList.add('flex');
                     ord.style.display = 'flex';
-                    document.body.style.overflow = 'hidden';
+                    document.documentElement.classList.add('overflow-hidden');
                     return;
                 }
             }
+            document.documentElement.classList.remove('overflow-hidden');
             document.body.style.overflow = '';
         }
 
