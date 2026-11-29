@@ -1099,7 +1099,7 @@
     <!-- Invoice Preview Modal (Universal across iOS, Android, Web, PWA) -->
     <div id="invoiceModal" style="display: none;"
         class="nk-modal-overlay fixed inset-0 z-[250] hidden flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-200">
-        <div class="nk-modal-card nk-modal-wide relative animate-in fade-in zoom-in duration-200">
+        <div class="nk-modal-card nk-modal-wide relative animate-in fade-in zoom-in duration-200" style="min-height: 380px; max-height: 85dvh;">
             <!-- Modal Header -->
             <div class="p-4 sm:p-5 border-b border-gray-100 flex justify-between items-center gap-3 bg-white flex-shrink-0">
                 <div class="min-w-0 flex-1">
@@ -1122,7 +1122,7 @@
             </div>
 
             <!-- Modal Body (The Invoice Sheet) -->
-            <div class="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 bg-gray-50/60" id="invoiceModalContent">
+            <div class="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 bg-gray-50/60" id="invoiceModalContent" style="min-height: 280px; flex: 1 1 auto;">
                 <!-- Rendered invoiceSheet injected dynamically -->
             </div>
         </div>
@@ -2968,7 +2968,7 @@
                         || null;
 
                     return `
-                        <div class="glass-panel p-3 sm:p-4 cursor-pointer hover:border-black transition-all group${isCustomerTurn ? ' border-green-200' : ''}" onclick="openOrderModal('${order.id}')">
+                        <div class="glass-panel p-3 sm:p-4 cursor-pointer hover:border-black transition-all group${isCustomerTurn ? ' border-green-200' : ''}" style="touch-action: manipulation;" onclick="event.stopPropagation(); openOrderModal('${order.id}')">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-gray-100">
                                 <div>
                                     <div class="text-[10px] font-bold text-gray-400 uppercase tracking-[0.14em]">Demande #${order.id}</div>
@@ -3648,7 +3648,7 @@
                         const fallbackImg = window.resolvePath ? window.resolvePath('https://res.cloudinary.com/dzhnphyp3/image/upload/f_auto,q_auto/v1782572380/newket_assets/frontend/src/assets/Images/default.jpg') : 'https://res.cloudinary.com/dzhnphyp3/image/upload/f_auto,q_auto/v1782572380/newket_assets/frontend/src/assets/Images/default.jpg';
                         const statusBadge = getPurchaseStatusBadge(o);
                         return `
-                            <div class="group relative overflow-hidden bg-white border border-gray-100 p-5 rounded-[2rem] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 hover:shadow-2xl hover:shadow-gray-200/50 transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 duration-700 cursor-pointer" style="animation-delay: ${index * 100}ms" onclick="openOrderModal('${o.id}')">
+                            <div class="group relative overflow-hidden bg-white border border-gray-100 p-5 rounded-[2rem] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 hover:shadow-2xl hover:shadow-gray-200/50 transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 duration-700 cursor-pointer" style="animation-delay: ${index * 100}ms; touch-action: manipulation;" onclick="event.stopPropagation(); openOrderModal('${o.id}')">
                                 <div class="flex items-center gap-5">
                                     <div class="w-14 h-14 rounded-2xl bg-white flex items-center justify-center overflow-hidden shrink-0 border border-gray-100 transition-colors">
                                         <img src="${img}" class="w-full h-full object-contain p-2" onerror="this.src='${fallbackImg}'">
@@ -4053,9 +4053,18 @@
                 } else {
                     window.switchCustomerOrderTab('items');
                 }
-                document.getElementById('orderModal').classList.remove('hidden');
-                document.getElementById('orderModal').style.display = 'flex';
+                const modalEl = document.getElementById('orderModal');
+                modalEl.classList.remove('hidden');
+                modalEl.style.display = 'flex';
                 document.body.style.overflow = 'hidden';
+
+                // 🛡️ Protection Anti-Ghost Click Tactile (WebKit / iOS)
+                // Bloque les interactions tactiles pendant 350ms pour absorber le clic fantôme différé
+                const modalCard = modalEl.querySelector('.nk-modal-card');
+                if (modalCard) {
+                    modalCard.style.pointerEvents = 'none';
+                    setTimeout(() => { modalCard.style.pointerEvents = ''; }, 350);
+                }
             }
 
             // 2. Recharger les données fraîches depuis le backend en arrière-plan sans bloquer l'interface
@@ -4080,6 +4089,11 @@
                             document.getElementById('orderModal').classList.remove('hidden');
                             document.getElementById('orderModal').style.display = 'flex';
                             document.body.style.overflow = 'hidden';
+                            const fallbackCard = modalEl?.querySelector('.nk-modal-card');
+                            if (fallbackCard) {
+                                fallbackCard.style.pointerEvents = 'none';
+                                setTimeout(() => { fallbackCard.style.pointerEvents = ''; }, 350);
+                            }
                         }
                     }
                 }
@@ -4334,7 +4348,12 @@
 
         function showDisputeModal() {
             if (!currentSelectedOrder) return;
-            console.trace('showDisputeModal called');
+            const btnDispute = document.getElementById('btnOpenDispute');
+            if (btnDispute && (btnDispute.classList.contains('hidden') || btnDispute.style.display === 'none')) {
+                console.warn('[Dispute] ⚠️ Clic ignoré car le bouton de litige est masqué pour cette commande (status=' + currentSelectedOrder?.status + ').');
+                return;
+            }
+            console.log('[Dispute] ⚠️ Ouverture de la modale de litige pour la commande #' + currentSelectedOrder.id);
             document.getElementById('disputeOrderId').textContent = currentSelectedOrder.id;
             document.getElementById('disputeReason').value = '';
             document.getElementById('disputeDescription').value = '';

@@ -11250,7 +11250,7 @@ script, style, template, head, link, meta {
 #disputeModal > *:not(.absolute) > *:first-child,
 #disputeModal > *:not(.absolute) > *:last-child,
 .nk-modal-overlay > *:not(.absolute) > *:first-child,
-.nk-modal-overlay > *:not(.absolute) > *:last-child {
+.nk-modal-overlay > *:not(.absolute) > *:last-child:not([class*="overflow-y-auto"]):not([id*="Content"]) {
   flex-shrink: 0 !important;
 }
 
@@ -11260,6 +11260,7 @@ script, style, template, head, link, meta {
 #orderDetailModal > *:not(.absolute) > [class*="overflow-y-auto"],
 #orderModal > *:not(.absolute) > [class*="overflow-y-auto"],
 .nk-modal-overlay > *:not(.absolute) > [class*="overflow-y-auto"],
+#invoiceModalContent,
 #disputeModal > *:not(.absolute) > .p-6.overflow-y-auto {
   flex: 1 1 auto !important;
   min-height: 0 !important;
