@@ -538,8 +538,11 @@ const ComponentLoader = {
         const isDashboardPage = currentPath.includes('-dashboard');
         const isHomePage = currentPath === '/' || currentPath.endsWith('/index.html');
         const isAchatPage = currentPath.includes('/achat');
+        const isSimulateurPage = currentPath.includes('/simulateur');
 
-        if (isDashboardPage || isAdminPage) {
+        if (isDashboardPage || isAdminPage || isSimulateurPage) {
+            document.getElementById('mobile-nav-placeholder')?.remove();
+            document.getElementById('footer-placeholder')?.remove();
             document.getElementById('header-placeholder')?.remove();
             document.documentElement.classList.add('is-dashboard');
             document.getElementById('mobileBottomNav')?.remove();
@@ -547,7 +550,7 @@ const ComponentLoader = {
 
         // The role-choice flow is intentionally isolated: while a role is
         // pending, no navigation must give access to the rest of the app.
-        if (!isAdminPage && !isRoleChoicePage && !isAchatPage && !isDashboardPage) {
+        if (!isAdminPage && !isRoleChoicePage && !isAchatPage && !isDashboardPage && !isSimulateurPage) {
             this.ensurePlaceholder('header-placeholder', 'start');
         }
 

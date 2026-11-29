@@ -59,6 +59,7 @@ export default defineConfig({
       transformIndexHtml(html, ctx) {
         const path = ctx.path || '';
         const filename = ctx.filename || '';
+        const isSimulateurPage = path.includes('/simulateur') || filename.includes('simulateur');
         const isMinimalPage = path.includes('/login') || path.includes('/choose-role') || path.includes('/reset-password') || path.includes('/seller-onboarding') || path.includes('/lens');
         const isAdminPage = path.includes('/admin/') || path.endsWith('/admin') || path.includes('/pages/admin/') || filename.includes('/admin/') || filename.includes('\\admin\\');
         const isDashboardPage = path.includes('-dashboard') || path.includes('/customer-dashboard') || path.includes('/vendor-dashboard');
@@ -88,7 +89,7 @@ export default defineConfig({
         let newHtml = html;
         let rootPath = '/';
         
-        if (!isAdminPage) {
+        if (!isAdminPage && !isSimulateurPage) {
           if (isMinimalPage) {
             let minimalHtml = readFileSync(resolve(__dirname, 'src/partials/header-minimal.html'), 'utf8');
             minimalHtml = minimalHtml.replace(/\{\{ROOT\}\}/g, rootPath);

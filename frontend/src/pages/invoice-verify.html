@@ -45,13 +45,61 @@
         @media (max-width: 640px) {
             .invoice-grid { grid-template-columns: 1fr; }
         }
+
+        @media print {
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print,
+            .fixed,
+            nav,
+            header,
+            footer {
+                display: none !important;
+            }
+            main {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .invoice-card {
+                border: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen bg-[#f8fafc] text-gray-900 antialiased flex flex-col justify-center items-center p-3 sm:p-6 py-6 sm:py-10">
     <div class="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-gray-100 via-transparent to-transparent opacity-80 pointer-events-none"></div>
 
     <main class="w-full max-w-2xl my-auto">
-        <div class="bg-white border border-gray-100/80 rounded-3xl sm:rounded-[32px] shadow-xl shadow-gray-200/50 overflow-hidden">
+        <!-- Barre d'action supérieure (no-print) -->
+        <div class="no-print w-full mb-3 flex items-center justify-between gap-2 px-1">
+            <button type="button" onclick="handleGoBack()" class="px-3 py-2 rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 active:scale-95 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm">
+                <iconify-icon icon="solar:arrow-left-linear" width="16"></iconify-icon>
+                <span>Retour</span>
+            </button>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="handleShareInvoice()" class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 active:scale-95 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm">
+                    <iconify-icon icon="solar:share-bold" width="16" class="text-gray-600"></iconify-icon>
+                    <span>Partager</span>
+                </button>
+                <button type="button" onclick="handlePrintInvoice()" class="px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm shadow-emerald-600/30">
+                    <iconify-icon icon="solar:printer-bold" width="16"></iconify-icon>
+                    <span><span class="hidden sm:inline">Télécharger </span>PDF</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="invoice-card bg-white border border-gray-100/80 rounded-3xl sm:rounded-[32px] shadow-xl shadow-gray-200/50 overflow-hidden">
             
             <!-- En-tête épuré et minimaliste (sans bandeau) -->
             <div class="p-5 sm:p-6 pb-4 border-b border-gray-100 flex items-center justify-between gap-3">
@@ -258,6 +306,59 @@
 
             if (dashboardLink && data.order?.id) {
                 dashboardLink.href = `${window.resolvePath ? window.resolvePath('customer-dashboard') : '/customer-dashboard'}#achat?order_id=${encodeURIComponent(data.order.id)}`;
+            }
+
+            if (params.get('print') === '1' || params.get('download') === '1') {
+                setTimeout(() => {
+                    try { window.print(); } catch (_) {}
+                }, 600);
+            }
+        }
+
+        window.handleGoBack = function() {
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                try { window.close(); } catch (_) {}
+                setTimeout(() => {
+                    window.location.href = window.resolvePath ? window.resolvePath('customer-dashboard') : '/customer-dashboard';
+                }, 300);
+            }
+        };
+
+        window.handlePrintInvoice = function() {
+            try { window.print(); } catch (_) {}
+        };
+
+        window.handleShareInvoice = function() {
+            const shareUrl = window.location.href.replace(/[?&]print=1/g, '').replace(/[?&]download=1/g, '');
+            const shareData = {
+                title: `Facture NewKet #${orderId || ''}`,
+                text: `Consultez la facture officielle vérifiée pour la commande #${orderId || ''} sur NewKet.`,
+                url: shareUrl
+            };
+
+            if (navigator.share) {
+                navigator.share(shareData).catch((err) => {
+                    if (err.name !== 'AbortError') {
+                        copyInvoiceLink(shareUrl);
+                    }
+                });
+            } else {
+                copyInvoiceLink(shareUrl);
+            }
+        };
+
+        function copyInvoiceLink(url) {
+            if (navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(url).then(() => {
+                    if (window.showToast) window.showToast('Lien de la facture copié !', 'success');
+                    else alert('Lien de la facture copié dans le presse-papier !');
+                }).catch(() => {
+                    prompt('Copiez le lien de la facture :', url);
+                });
+            } else {
+                prompt('Copiez le lien de la facture :', url);
             }
         }
 
