@@ -1115,7 +1115,7 @@
                         <iconify-icon icon="solar:share-bold" width="16"></iconify-icon>
                         <span class="hidden sm:inline">Partager</span>
                     </button>
-                    <button type="button" onclick="closeInvoiceModal()" data-modal-close class="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 active:bg-gray-300 flex items-center justify-center transition-colors shadow-sm shrink-0" aria-label="Fermer la facture">
+                    <button type="button" onclick="closeInvoiceModal(true)" data-modal-close class="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 active:bg-gray-300 flex items-center justify-center transition-colors shadow-sm shrink-0" aria-label="Fermer la facture">
                         <iconify-icon icon="solar:close-circle-bold" width="24" class="text-gray-700"></iconify-icon>
                     </button>
                 </div>
@@ -1375,7 +1375,7 @@
                 showClientDisputeFallback('Action indisponible. Actualisation en cours...', 'warning');
                 setTimeout(() => window.location.reload(), 2000);
             });
-            document.querySelector('[data-action="download-invoice"]')?.addEventListener('click', downloadInvoice);
+            // Action download-invoice is bound via inline onclick="downloadInvoice()" to prevent dual-triggering
             document.addEventListener('DOMContentLoaded', () => {
                 document.querySelectorAll('[data-action="close-dispute-modal"]').forEach((button) => {
                     if (button.dataset.bound === 'true') return;
@@ -4030,6 +4030,7 @@
         }
 
         async function openOrderModal(id) {
+            window._orderModalOpenedAt = Date.now();
             // Close any other open modals to prevent overlap
             try {
                 const inv = document.getElementById('invoiceModal');
@@ -4059,11 +4060,11 @@
                 document.body.style.overflow = 'hidden';
 
                 // 🛡️ Protection Anti-Ghost Click Tactile (WebKit / iOS)
-                // Bloque les interactions tactiles pendant 350ms pour absorber le clic fantôme différé
+                // Bloque les interactions tactiles pendant 500ms pour absorber le clic fantôme différé
                 const modalCard = modalEl.querySelector('.nk-modal-card');
                 if (modalCard) {
                     modalCard.style.pointerEvents = 'none';
-                    setTimeout(() => { modalCard.style.pointerEvents = ''; }, 350);
+                    setTimeout(() => { if (modalCard) modalCard.style.pointerEvents = ''; }, 500);
                 }
             }
 
@@ -4092,7 +4093,7 @@
                             const fallbackCard = modalEl?.querySelector('.nk-modal-card');
                             if (fallbackCard) {
                                 fallbackCard.style.pointerEvents = 'none';
-                                setTimeout(() => { fallbackCard.style.pointerEvents = ''; }, 350);
+                                setTimeout(() => { if (fallbackCard) fallbackCard.style.pointerEvents = ''; }, 500);
                             }
                         }
                     }
@@ -4887,6 +4888,13 @@
                 return;
             }
 
+            // 🛡️ Filtre Anti-Ghost Click iOS/iPad : Bloque les clics synthétiques survenant immédiatement après l'ouverture
+            const timeSinceOrderOpen = Date.now() - (window._orderModalOpenedAt || 0);
+            if (timeSinceOrderOpen < 650) {
+                console.warn(`[Facture] 🛡️ Clic absorbé (${timeSinceOrderOpen}ms après ouverture de la commande). Clic fantôme iOS évité.`);
+                return;
+            }
+
             const o = currentSelectedOrder;
             console.log(`[Facture] 📄 Préparation de la facture pour la commande #${o.id}`);
 
@@ -5046,10 +5054,25 @@
                 return;
             }
 
+            // Desktop (PC) : Débloquer temporairement l'overflow pour que Chrome / Firefox / Safari puissent paginer la facture
+            const prevBodyOverflow = document.body.style.overflow;
+            const prevHtmlOverflow = document.documentElement.style.overflow;
+            document.body.style.overflow = 'visible';
+            document.documentElement.style.overflow = 'visible';
+
+            const restoreOverflow = () => {
+                document.body.style.overflow = prevBodyOverflow || 'hidden';
+                document.documentElement.style.overflow = prevHtmlOverflow || '';
+            };
+
+            window.addEventListener('afterprint', restoreOverflow, { once: true });
+            setTimeout(restoreOverflow, 4000);
+
             try {
                 window.print();
             } catch (e) {
                 console.error('[Facture] ❌ Erreur window.print():', e);
+                restoreOverflow();
                 if (targetUrl) {
                     window.open(targetUrl, '_blank');
                 }
@@ -5095,7 +5118,7 @@
         const invModalEl = document.getElementById('invoiceModal');
         if (invModalEl) {
             invModalEl.addEventListener('click', (e) => {
-                if (e.target.id === 'invoiceModal') closeInvoiceModal(false);
+                if (e.target.id === 'invoiceModal') closeInvoiceModal(true);
             });
         }
 

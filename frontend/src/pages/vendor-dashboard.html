@@ -8193,6 +8193,7 @@ window.addEventListener('profileUpdated', () => {
 
 
 async function openOrderModal(id) {
+            window._orderModalOpenedAt = Date.now();
             let order = OrderManager.getOrders().find(o => o.id === id);
             if (!order) return;
             currentSelectedOrder = order;
@@ -8389,9 +8390,17 @@ async function openOrderModal(id) {
                 document.getElementById('modalDisputeChatSection').classList.add('hidden');
             }
 
-            document.getElementById('orderModal').classList.remove('hidden');
-            document.getElementById('orderModal').style.display = 'flex';
+            const modalEl = document.getElementById('orderModal');
+            modalEl.classList.remove('hidden');
+            modalEl.style.display = 'flex';
             document.body.style.overflow = 'hidden';
+
+            // 🛡️ Protection Anti-Ghost Click Tactile (WebKit / iOS)
+            const modalCard = modalEl.querySelector('.nk-modal-card');
+            if (modalCard) {
+                modalCard.style.pointerEvents = 'none';
+                setTimeout(() => { if (modalCard) modalCard.style.pointerEvents = ''; }, 500);
+            }
         }
 
         function buildCustomerOrderTimelineHTML(order) {
@@ -9088,6 +9097,13 @@ async function openOrderModal(id) {
                 return;
             }
 
+            // 🛡️ Filtre Anti-Ghost Click iOS/iPad : Bloque les clics synthétiques survenant immédiatement après l'ouverture
+            const timeSinceOrderOpen = Date.now() - (window._orderModalOpenedAt || 0);
+            if (timeSinceOrderOpen < 650) {
+                console.warn(`[Facture] 🛡️ Clic absorbé (${timeSinceOrderOpen}ms après ouverture commande). Clic fantôme iOS évité.`);
+                return;
+            }
+
             const o = currentSelectedOrder;
             console.log(`[Facture] 📄 Préparation de la facture pour la commande #${o.id}`);
 
@@ -9184,12 +9200,21 @@ async function openOrderModal(id) {
             }
         }
 
-        function closeInvoiceModal() {
-            console.log('[Facture] 🚪 Fermeture de la modale facture');
+        function closeInvoiceModal(returnToOrder = false) {
+            console.log('[Facture] 🚪 Fermeture de la modale facture (returnToOrder=' + returnToOrder + ')');
             const modal = document.getElementById('invoiceModal');
             if (modal) {
                 modal.classList.add('hidden');
                 modal.style.display = 'none';
+            }
+            if (returnToOrder && currentSelectedOrder) {
+                const ord = document.getElementById('orderModal');
+                if (ord) {
+                    ord.classList.remove('hidden');
+                    ord.style.display = 'flex';
+                    document.body.style.overflow = 'hidden';
+                    return;
+                }
             }
             document.body.style.overflow = '';
         }
@@ -9219,10 +9244,25 @@ async function openOrderModal(id) {
                 return;
             }
 
+            // Desktop (PC) : Débloquer temporairement l'overflow pour que Chrome / Firefox / Safari puissent paginer la facture
+            const prevBodyOverflow = document.body.style.overflow;
+            const prevHtmlOverflow = document.documentElement.style.overflow;
+            document.body.style.overflow = 'visible';
+            document.documentElement.style.overflow = 'visible';
+
+            const restoreOverflow = () => {
+                document.body.style.overflow = prevBodyOverflow || 'hidden';
+                document.documentElement.style.overflow = prevHtmlOverflow || '';
+            };
+
+            window.addEventListener('afterprint', restoreOverflow, { once: true });
+            setTimeout(restoreOverflow, 4000);
+
             try {
                 window.print();
             } catch (e) {
                 console.error('[Facture] ❌ Erreur window.print():', e);
+                restoreOverflow();
                 if (targetUrl) {
                     window.open(targetUrl, '_blank');
                 }
@@ -9268,7 +9308,7 @@ async function openOrderModal(id) {
         const vendorInvModalEl = document.getElementById('invoiceModal');
         if (vendorInvModalEl) {
             vendorInvModalEl.addEventListener('click', (e) => {
-                if (e.target.id === 'invoiceModal') closeInvoiceModal();
+                if (e.target.id === 'invoiceModal') closeInvoiceModal(true);
             });
         }
 
@@ -9849,7 +9889,7 @@ async function openOrderModal(id) {
     <!-- Invoice Preview Modal (Universal across iOS, Android, Web, PWA) -->
     <div id="invoiceModal" style="display: none;"
         class="nk-modal-overlay fixed inset-0 z-[250] hidden flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-200">
-        <div class="nk-modal-card nk-modal-wide relative animate-in fade-in zoom-in duration-200">
+        <div class="nk-modal-card nk-modal-wide relative animate-in fade-in zoom-in duration-200" style="min-height: 380px; max-height: 85dvh;">
             <!-- Modal Header -->
             <div class="p-4 sm:p-5 border-b border-gray-100 flex justify-between items-center gap-3 bg-white flex-shrink-0">
                 <div class="min-w-0 flex-1">
@@ -9865,14 +9905,14 @@ async function openOrderModal(id) {
                         <iconify-icon icon="solar:share-bold" width="16"></iconify-icon>
                         <span class="hidden sm:inline">Partager</span>
                     </button>
-                    <button type="button" onclick="closeInvoiceModal()" data-modal-close class="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 active:bg-gray-300 flex items-center justify-center transition-colors shadow-sm shrink-0" aria-label="Fermer la facture">
+                    <button type="button" onclick="closeInvoiceModal(true)" data-modal-close class="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 active:bg-gray-300 flex items-center justify-center transition-colors shadow-sm shrink-0" aria-label="Fermer la facture">
                         <iconify-icon icon="solar:close-circle-bold" width="24" class="text-gray-700"></iconify-icon>
                     </button>
                 </div>
             </div>
 
             <!-- Modal Body (The Invoice Sheet) -->
-            <div class="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 bg-gray-50/60" id="invoiceModalContent">
+            <div class="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 bg-gray-50/60" id="invoiceModalContent" style="min-height: 280px; flex: 1 1 auto;">
                 <!-- Rendered invoiceSheet injected dynamically -->
             </div>
         </div>

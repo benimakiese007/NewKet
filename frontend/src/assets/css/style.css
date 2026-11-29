@@ -27439,6 +27439,12 @@ html.dark .standard-bottom-nav .nav-item.active span {
    Print Stylesheet for Official Invoices (Universal)
    ========================================================================== */
 @media print {
+  html, body {
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 100% !important;
+    background: #ffffff !important;
+  }
   body * {
     visibility: hidden !important;
   }
@@ -27447,16 +27453,19 @@ html.dark .standard-bottom-nav .nav-item.active span {
     visibility: visible !important;
   }
   #invoiceModal {
-    position: absolute !important;
+    position: static !important;
     left: 0 !important;
     top: 0 !important;
     width: 100% !important;
+    max-width: 100% !important;
     height: auto !important;
+    max-height: none !important;
     background: #ffffff !important;
     padding: 0 !important;
     margin: 0 !important;
     display: block !important;
     z-index: 999999 !important;
+    overflow: visible !important;
   }
   #invoiceModal > div {
     max-width: 100% !important;
@@ -27465,6 +27474,7 @@ html.dark .standard-bottom-nav .nav-item.active span {
     border: none !important;
     border-radius: 0 !important;
     background: #ffffff !important;
+    overflow: visible !important;
   }
   #invoiceModal .border-b,
   #invoiceModal button,
@@ -27476,6 +27486,8 @@ html.dark .standard-bottom-nav .nav-item.active span {
     background: #ffffff !important;
     padding: 0 !important;
     overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
   }
   .invoice-sheet {
     box-shadow: none !important;
