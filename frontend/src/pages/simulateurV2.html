@@ -13,9 +13,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="NewKet">
-    <title>Simulateur V2 — Flux Séquestre & Litiges NewKet</title>
-    <meta name="description" content="Simulateur avancé de tous les scénarios de commandes, transactions, séquestre (escrow) et litiges pour l'équipe NewKet.">
-    <link rel="canonical" href="https://newket.market/simulateurV2">
+    <title>Simulateur V2 — Audit Flux & Litiges NewKet</title>
+    <meta name="description" content="Audit complet des 33 situations de désagrément sur NewKet, par phase de transaction. Simulateur financier interactif inclus.">
 
     <link rel="stylesheet" href="/src/assets/css/input.css">
     <script src="/vendor/iconify-preload.js"></script>
@@ -24,641 +23,837 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/src/assets/css/style.css">
     <style>
+        /* Hide header & tabbar on this page */
         #mobileBottomNav, #header-placeholder, #mobile-nav-placeholder, #footer-placeholder, .standard-bottom-nav {
-            display: none !important;
-            visibility: hidden !important;
-            pointer-events: none !important;
-            height: 0 !important;
-            min-height: 0 !important;
-            margin: 0 !important;
-            padding: 0 !important;
+            display: none !important; visibility: hidden !important;
+            pointer-events: none !important; height: 0 !important;
+            min-height: 0 !important; margin: 0 !important; padding: 0 !important;
         }
-        .tab-btn.active {
-            background-color: #111827;
-            color: #ffffff;
-            border-color: #111827;
+
+        /* Phase tabs */
+        .phase-tab { transition: all .2s; }
+        .phase-tab.active { background: #111827; color: #fff; border-color: #111827; }
+        .phase-tab:not(.active) { background: #fff; color: #6b7280; }
+
+        /* Status badges */
+        .badge-gere  { background:#d1fae5; color:#065f46; }
+        .badge-definir { background:#fef9c3; color:#854d0e; }
+        .badge-risque  { background:#fee2e2; color:#991b1b; }
+        .badge-arbitrage { background:#ede9fe; color:#5b21b6; }
+
+        /* Situation card */
+        .cas-card { transition: box-shadow .15s; }
+        .cas-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+
+        /* Accordion arrow */
+        .acc-arrow { transition: transform .2s; }
+        .acc-arrow.open { transform: rotate(180deg); }
+
+        /* Phase nav scroll */
+        #phaseNav { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+        #phaseNav::-webkit-scrollbar { display: none; }
+
+        /* Filter chips */
+        .filter-chip { transition: all .15s; cursor: pointer; }
+        .filter-chip.active { background: #111827; color: #fff; border-color: #111827; }
+
+        /* Timeline step */
+        .tl-step { position: relative; padding-left: 1.5rem; }
+        .tl-step::before {
+            content: ''; position: absolute; left: 0.35rem; top: 1.5rem;
+            width: 2px; height: calc(100% - 0.5rem);
+            background: #e5e7eb;
         }
+        .tl-step:last-child::before { display: none; }
+        .tl-dot {
+            position: absolute; left: 0; top: 0.35rem;
+            width: 0.75rem; height: 0.75rem;
+            border-radius: 50%; border: 2px solid;
+        }
+
+        /* Simulateur financier */
+        input[type=range] { accent-color: #111827; }
+        .kpi-card { background: linear-gradient(135deg,#f8fafc,#f1f5f9); }
+
+        /* Arbitrage highlight */
+        .arb-card { border-left: 4px solid #7c3aed; }
     </style>
 </head>
 
-<body class="bg-[#f8fafc] text-gray-900 font-sans min-h-screen pb-16">
-    <main class="max-w-2xl mx-auto px-4 pt-4 sm:pt-8">
-        
-        <!-- Navigation supérieure -->
-        <div class="flex items-center justify-between pb-4 border-b border-gray-200/70 mb-5">
-            <div class="flex items-center gap-2">
-                <a href="/" class="inline-flex items-center gap-1.5 text-xs font-black text-gray-500 hover:text-black transition-colors bg-white px-3 py-1.5 rounded-full border border-gray-200 shadow-sm">
-                    <iconify-icon icon="solar:arrow-left-linear" width="15"></iconify-icon>
-                    <span>Accueil</span>
-                </a>
-                <a href="/simulateur" class="inline-flex items-center gap-1 text-[11px] font-bold text-gray-500 hover:text-black bg-white px-2.5 py-1.5 rounded-full border border-gray-200 shadow-sm">
-                    <span>Simulateur V1</span>
-                </a>
-            </div>
-            <div class="flex items-center gap-2">
-                <span class="text-[10px] font-black uppercase tracking-widest bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md">V2 Scénarios & Litiges</span>
-                <img src="/Images/Logo NewKet PNG.png" alt="NewKet" class="h-6 w-auto object-contain">
+<body class="bg-[#f8fafc] text-gray-900 font-sans min-h-screen">
+<main class="max-w-2xl mx-auto px-4 pt-4 sm:pt-8 pb-20">
+
+    <!-- Top nav -->
+    <div class="flex items-center justify-between pb-4 border-b border-gray-200/70 mb-5">
+        <div class="flex items-center gap-2">
+            <a href="/" class="inline-flex items-center gap-1.5 text-xs font-black text-gray-500 hover:text-black bg-white px-3 py-1.5 rounded-full border border-gray-200 shadow-sm">
+                <iconify-icon icon="solar:arrow-left-linear" width="15"></iconify-icon>
+                <span>Accueil</span>
+            </a>
+            <a href="/simulateur" class="inline-flex items-center gap-1 text-[11px] font-bold text-gray-500 hover:text-black bg-white px-2.5 py-1.5 rounded-full border border-gray-200 shadow-sm">
+                <span>V1</span>
+            </a>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-[10px] font-black uppercase tracking-widest bg-purple-100 text-purple-800 px-2 py-0.5 rounded-md">Audit Litiges</span>
+            <img src="/Images/Logo NewKet PNG.png" alt="NewKet" class="h-6 w-auto object-contain">
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="mb-5">
+        <h1 class="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight flex items-center gap-2 flex-wrap">
+            <span>Audit Flux de Transaction</span>
+            <span class="text-xs bg-black text-white font-black px-2 py-0.5 rounded-lg">V2</span>
+        </h1>
+        <p class="text-gray-500 text-xs sm:text-sm mt-1">
+            33 situations identifiées sur 5 phases — de la commande à la résolution financière.
+        </p>
+        <!-- Compteurs globaux -->
+        <div class="flex gap-2 mt-3 flex-wrap">
+            <span class="text-[11px] font-black px-2.5 py-1 rounded-full badge-gere">✅ <span id="cnt-gere">0</span> Géré</span>
+            <span class="text-[11px] font-black px-2.5 py-1 rounded-full badge-definir">⚠️ <span id="cnt-definir">0</span> À Définir</span>
+            <span class="text-[11px] font-black px-2.5 py-1 rounded-full badge-risque">🔴 <span id="cnt-risque">0</span> Risque</span>
+            <span class="text-[11px] font-black px-2.5 py-1 rounded-full badge-arbitrage">🏛️ 3 Arbitrages</span>
+        </div>
+    </div>
+
+    <!-- Main view tabs -->
+    <div class="flex items-center gap-2 mb-5 overflow-x-auto pb-1 text-xs font-black" id="mainTabs">
+        <button onclick="showMain('audit')" id="mainTab-audit" class="phase-tab active px-4 py-2.5 rounded-2xl border border-gray-200 shadow-sm flex items-center gap-2 shrink-0">
+            <iconify-icon icon="solar:clipboard-list-bold" width="16"></iconify-icon>
+            <span>Audit Complet</span>
+        </button>
+        <button onclick="showMain('simulateur')" id="mainTab-simulateur" class="phase-tab px-4 py-2.5 rounded-2xl border border-gray-200 shadow-sm flex items-center gap-2 shrink-0">
+            <iconify-icon icon="solar:calculator-bold" width="16"></iconify-icon>
+            <span>Simulateur Financier</span>
+        </button>
+        <button onclick="showMain('arbitrage')" id="mainTab-arbitrage" class="phase-tab px-4 py-2.5 rounded-2xl border border-gray-200 shadow-sm flex items-center gap-2 shrink-0">
+            <iconify-icon icon="solar:scale-bold" width="16"></iconify-icon>
+            <span>Points d'Arbitrage</span>
+        </button>
+    </div>
+
+    <!-- ===== VUE AUDIT ===== -->
+    <div id="view-audit">
+
+        <!-- Filter bar -->
+        <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm mb-4">
+            <p class="text-[10px] font-black uppercase text-gray-400 mb-2">Filtrer par statut</p>
+            <div class="flex gap-2 flex-wrap">
+                <button onclick="toggleFilter('all')" id="filter-all" class="filter-chip active text-[11px] font-black px-3 py-1.5 rounded-full border border-gray-200">Tous</button>
+                <button onclick="toggleFilter('gere')" id="filter-gere" class="filter-chip text-[11px] font-black px-3 py-1.5 rounded-full border border-gray-200">✅ Géré</button>
+                <button onclick="toggleFilter('definir')" id="filter-definir" class="filter-chip text-[11px] font-black px-3 py-1.5 rounded-full border border-gray-200">⚠️ À Définir</button>
+                <button onclick="toggleFilter('risque')" id="filter-risque" class="filter-chip text-[11px] font-black px-3 py-1.5 rounded-full border border-gray-200">🔴 Risque</button>
             </div>
         </div>
 
-        <!-- En-tête -->
-        <div class="mb-5">
-            <h1 class="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight flex items-center gap-2">
-                <span>Simulateur de Flux & Litiges</span>
-                <span class="text-xs bg-black text-white font-black px-2 py-0.5 rounded-lg">V2</span>
-            </h1>
-            <p class="text-gray-500 text-xs sm:text-sm mt-1">
-                Visualisez chaque étape de commande, du séquestre (escrow) et des litiges pour décider des règles financières de NewKet.
+        <!-- Phase navigation -->
+        <div id="phaseNav" class="flex gap-2 mb-4 pb-1">
+            <button onclick="showPhase(0)" id="pTab-0" class="phase-tab active text-[11px] font-black px-3 py-2 rounded-xl border border-gray-200 shrink-0">Phase 1<br><span class="font-normal opacity-70">Avant paiement</span></button>
+            <button onclick="showPhase(1)" id="pTab-1" class="phase-tab text-[11px] font-black px-3 py-2 rounded-xl border border-gray-200 shrink-0">Phase 2<br><span class="font-normal opacity-70">Paiement</span></button>
+            <button onclick="showPhase(2)" id="pTab-2" class="phase-tab text-[11px] font-black px-3 py-2 rounded-xl border border-gray-200 shrink-0">Phase 3<br><span class="font-normal opacity-70">Livraison</span></button>
+            <button onclick="showPhase(3)" id="pTab-3" class="phase-tab text-[11px] font-black px-3 py-2 rounded-xl border border-gray-200 shrink-0">Phase 4<br><span class="font-normal opacity-70">Après livraison</span></button>
+            <button onclick="showPhase(4)" id="pTab-4" class="phase-tab text-[11px] font-black px-3 py-2 rounded-xl border border-gray-200 shrink-0">Phase 5<br><span class="font-normal opacity-70">Résolution</span></button>
+        </div>
+
+        <!-- Phase content -->
+        <div id="phases-container" class="space-y-3"></div>
+
+    </div>
+
+    <!-- ===== VUE SIMULATEUR FINANCIER ===== -->
+    <div id="view-simulateur" class="hidden space-y-4">
+
+        <!-- Scénario select -->
+        <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-3">
+            <div class="flex items-center justify-between">
+                <label class="text-xs font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                    <iconify-icon icon="solar:transfer-horizontal-bold" width="16" class="text-gray-900"></iconify-icon>
+                    <span>Scénario à simuler</span>
+                </label>
+                <span id="scenarioBadge" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Succès</span>
+            </div>
+            <select id="scenarioSelect" onchange="onScenarioChange()" class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm font-bold text-gray-900 outline-none focus:border-black transition-colors cursor-pointer">
+                <option value="SUCCESS">🟢 Succès Nominal — Livraison & Validation OTP</option>
+                <option value="AUTO_RELEASE">⚡ Auto-Release 24h — Client Silencieux</option>
+                <option value="CANCEL_BUYER">🚫 Annulation Acheteur (avant expédition)</option>
+                <option value="CANCEL_VENDOR">🚫 Annulation Vendeur (rupture stock)</option>
+                <option value="REFUS_ABUSIF">⛔ Refus de livraison abusif (Cas 19) — OTP retenu</option>
+                <option value="OTP_EXTORSION">🥷 Extorsion OTP (Cas 21) — Client prend le colis sans payer</option>
+                <option value="NOT_RECEIVED">❌ Colis Non Reçu (Cas 16) — Vendeur ne livre pas</option>
+                <option value="PRODUIT_ENDOMMAGE">💥 Produit Endommagé (Cas 22)</option>
+                <option value="NON_CONFORME">📦 Non Conforme à la description (Cas 23)</option>
+                <option value="ACCESSOIRE_MANQUANT">🔩 Accessoire manquant (Cas 24)</option>
+                <option value="MAUVAISE_REF">🔀 Mauvaise référence reçue (Cas 25)</option>
+                <option value="PARTIAL_REFUND">🤝 Accord Amiable — Remboursement partiel</option>
+                <option value="COUNTERFEIT">🚨 Contrefaçon / Fraude — Escalade admin</option>
+                <option value="REMB_TECHNIQUE_FAIL">⚠️ Remboursement technique échoué (Cas 31)</option>
+            </select>
+            <p id="scenarioDescription" class="text-xs text-gray-600 bg-gray-50 rounded-2xl p-3 border border-gray-100 leading-relaxed"></p>
+        </section>
+
+        <!-- Paramètres financiers -->
+        <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="text-xs font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                    <iconify-icon icon="solar:wallet-money-bold" width="16" class="text-gray-900"></iconify-icon>
+                    <span>Paramètres Financiers</span>
+                </div>
+                <button type="button" onclick="resetFlexpayDefaults()" class="text-[11px] font-black px-3 py-1 rounded-full bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors">
+                    ↺ Taux FlexPay
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Prix article (FC)</label>
+                    <input id="prix" type="number" value="45000" step="1000" inputmode="numeric"
+                        class="w-full bg-transparent text-lg font-black text-gray-900 outline-none border-b-2 border-gray-200 focus:border-black transition-colors pb-1">
+                </div>
+                <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Livraison (FC)</label>
+                    <input id="livraison" type="number" value="5000" step="500" inputmode="numeric"
+                        class="w-full bg-transparent text-lg font-black text-gray-900 outline-none border-b-2 border-gray-200 focus:border-black transition-colors pb-1">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Promo (%)</label>
+                        <span id="promoVal" class="text-xs font-black bg-black text-white px-2 py-0.5 rounded-full font-mono">12%</span>
+                    </div>
+                    <input id="promo" type="range" min="0" max="50" value="12" step="1" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                        oninput="document.getElementById('promoVal').textContent=this.value+'%'">
+                </div>
+                <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Comm. NewKet (%)</label>
+                        <span id="nkVal" class="text-xs font-black bg-black text-white px-2 py-0.5 rounded-full font-mono">2%</span>
+                    </div>
+                    <input id="commNewket" type="range" min="0" max="10" value="2" step="0.5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                        oninput="document.getElementById('nkVal').textContent=this.value+'%'">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Pay-in FlexPay (%)</label>
+                    <input id="payin" type="number" value="2.5" step="0.1" inputmode="decimal"
+                        class="w-full bg-transparent text-lg font-black text-gray-900 outline-none border-b-2 border-gray-200 focus:border-black transition-colors pb-1">
+                </div>
+                <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Pay-out FlexPay (%)</label>
+                    <input id="payout" type="number" value="2" step="0.1" inputmode="decimal"
+                        class="w-full bg-transparent text-lg font-black text-gray-900 outline-none border-b-2 border-gray-200 focus:border-black transition-colors pb-1">
+                </div>
+            </div>
+        </section>
+
+        <!-- Contrôles spéciaux selon scénario -->
+        <div id="specialControls" class="hidden"></div>
+
+        <!-- Résultat financier -->
+        <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="text-xs font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                    <iconify-icon icon="solar:chart-bold" width="16" class="text-gray-900"></iconify-icon>
+                    <span>Bilan par acteur</span>
+                </div>
+                <span id="badgeOutcome" class="text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">—</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="kpi-card rounded-2xl p-3.5 border border-gray-100">
+                    <p class="text-[10px] font-black uppercase text-gray-400 mb-0.5">Acheteur paie / reçoit</p>
+                    <p id="m_acheteur_net" class="text-base font-black font-mono mt-1 text-gray-900">—</p>
+                </div>
+                <div class="kpi-card rounded-2xl p-3.5 border border-gray-100">
+                    <p class="text-[10px] font-black uppercase text-gray-400 mb-0.5">Vendeur reçoit</p>
+                    <p id="m_vendeur_net" class="text-base font-black font-mono mt-1 text-emerald-700">—</p>
+                </div>
+                <div class="kpi-card rounded-2xl p-3.5 border border-gray-100">
+                    <p class="text-[10px] font-black uppercase text-gray-400 mb-0.5">FlexPay encaisse</p>
+                    <p id="m_flexpay_total" class="text-base font-black font-mono mt-1 text-gray-500">—</p>
+                </div>
+                <div class="kpi-card rounded-2xl p-3.5 border border-gray-100">
+                    <p class="text-[10px] font-black uppercase text-gray-400 mb-0.5">NewKet marge nette</p>
+                    <p id="m_newket_marge" class="text-base font-black font-mono mt-1 text-blue-700">—</p>
+                </div>
+            </div>
+
+            <!-- Timeline statuts -->
+            <div>
+                <p class="text-[10px] font-black uppercase text-gray-400 mb-2">Flux des statuts</p>
+                <div id="statusTimeline" class="space-y-2 text-xs"></div>
+            </div>
+
+            <!-- Explication -->
+            <div id="financialExplanation" class="text-xs text-gray-600 bg-gray-50 rounded-2xl p-3 border border-gray-100 leading-relaxed space-y-1"></div>
+        </section>
+
+    </div>
+
+    <!-- ===== VUE ARBITRAGE ===== -->
+    <div id="view-arbitrage" class="hidden space-y-4">
+
+        <div class="bg-purple-50 rounded-3xl p-5 border border-purple-100">
+            <p class="text-xs font-black uppercase text-purple-700 mb-1">🏛️ Points d'arbitrage urgents</p>
+            <p class="text-xs text-purple-600">Ces 3 décisions sont non résolues dans le code actuel. L'équipe fondatrice doit les trancher.</p>
+        </div>
+
+        <!-- Arbitrage 1 -->
+        <div class="arb-card bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
+            <div class="flex items-start justify-between mb-3">
+                <div>
+                    <span class="text-[10px] font-black uppercase badge-arbitrage px-2 py-0.5 rounded-full">Cas 19 — Arbitrage #1</span>
+                    <h3 class="text-sm font-black mt-2">Refus de livraison sur place</h3>
+                </div>
+                <span class="text-2xl">⛔</span>
+            </div>
+            <p class="text-xs text-gray-600 mb-3 leading-relaxed">
+                Le client inspecte le produit avec le livreur, constate un défaut et <strong>refuse de donner l'OTP</strong>. Problème : le litige standard s'ouvre seulement après validation de l'OTP. L'argent reste bloqué indéfiniment.
             </p>
+            <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100 mb-3">
+                <p class="text-[10px] font-black uppercase text-gray-400 mb-1">Question pour l'équipe</p>
+                <p class="text-xs font-bold text-gray-700">Faut-il un bouton <span class="bg-red-100 text-red-700 px-1 rounded">"Refuser la livraison"</span> pour que le livreur puisse annuler la commande sur place et déclencher un remboursement immédiat ?</p>
+            </div>
+            <div class="border-t border-gray-100 pt-3">
+                <p class="text-[10px] font-black uppercase text-gray-400 mb-1">Modélisation financière (refus abusif sans défaut)</p>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div class="bg-red-50 rounded-xl p-2 text-red-700 font-bold">Acheteur : −16,85 $ (pénalité)</div>
+                    <div class="bg-emerald-50 rounded-xl p-2 text-emerald-700 font-bold">Vendeur : +10 $ (livraison remb.)</div>
+                    <div class="bg-blue-50 rounded-xl p-2 text-blue-700 font-bold">NewKet : +2,20 $ (commission)</div>
+                    <div class="bg-gray-50 rounded-xl p-2 text-gray-700 font-bold">FlexPay : +4,65 $ (fees)</div>
+                </div>
+                <p class="text-[11px] text-gray-500 mt-2 italic">Base : 100 $ article + 10 $ livraison. La commission NewKet est toujours prélevée car il y a eu mouvement financier.</p>
+            </div>
         </div>
 
-        <!-- Onglets principaux -->
-        <div class="flex items-center gap-2 mb-5 overflow-x-auto pb-1 text-xs font-black">
-            <button id="tabSimulation" onclick="switchView('simulation')" class="tab-btn active px-4 py-2.5 rounded-2xl border border-gray-200 bg-white transition-all shadow-sm flex items-center gap-2 shrink-0">
-                <iconify-icon icon="solar:play-circle-bold" width="16"></iconify-icon>
-                <span>Simulateur Interactif</span>
+        <!-- Arbitrage 2 -->
+        <div class="arb-card bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
+            <div class="flex items-start justify-between mb-3">
+                <div>
+                    <span class="text-[10px] font-black uppercase badge-arbitrage px-2 py-0.5 rounded-full">Cas 21 — Arbitrage #2</span>
+                    <h3 class="text-sm font-black mt-2">Extorsion / Vol d'OTP</h3>
+                </div>
+                <span class="text-2xl">🥷</span>
+            </div>
+            <p class="text-xs text-gray-600 mb-3 leading-relaxed">
+                Le client <strong>reçoit physiquement le colis</strong> mais refuse de donner l'OTP au vendeur. Le vendeur perd sa marchandise et ne peut pas prouver la livraison. L'argent reste gelé sous séquestre.
+            </p>
+            <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                <p class="text-[10px] font-black uppercase text-gray-400 mb-1">Question pour l'équipe</p>
+                <p class="text-xs font-bold text-gray-700">Comment le vendeur remonte-t-il cette urgence ? Faut-il un <span class="bg-purple-100 text-purple-700 px-1 rounded">bouton d'urgence</span> avec géolocalisation ou signature du livreur comme preuve alternative ?</p>
+            </div>
+        </div>
+
+        <!-- Arbitrage 3 -->
+        <div class="arb-card bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
+            <div class="flex items-start justify-between mb-3">
+                <div>
+                    <span class="text-[10px] font-black uppercase badge-arbitrage px-2 py-0.5 rounded-full">Cas 31 — Arbitrage #3</span>
+                    <h3 class="text-sm font-black mt-2">Remboursement technique échoué</h3>
+                </div>
+                <span class="text-2xl">⚠️</span>
+            </div>
+            <p class="text-xs text-gray-600 mb-3 leading-relaxed">
+                Le statut passe à <code class="bg-gray-100 px-1 rounded">REFUNDED</code> dans la base de données, mais <strong>le transfert Mobile Money échoue</strong> côté opérateur. Le client n'a pas reçu son argent mais le système considère la transaction comme résolue.
+            </p>
+            <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                <p class="text-[10px] font-black uppercase text-gray-400 mb-1">Question pour l'équipe</p>
+                <p class="text-xs font-bold text-gray-700">Quel est le <span class="bg-yellow-100 text-yellow-700 px-1 rounded">processus comptable manuel</span> de l'équipe financière pour détecter et corriger ces cas ? Faut-il une file d'attente de remboursements en échec ?</p>
+            </div>
+        </div>
+
+    </div>
+
+</main>
+
+<script>
+// =====================================================
+// DATA — 33 situations from the audit PDF
+// =====================================================
+const PHASES = [
+    {
+        id: 0,
+        title: 'Phase 1 — Avant Paiement',
+        icon: 'solar:cart-bold',
+        subtitle: 'De la commande au moment du paiement',
+        cas: [
+            { id:1, titre:'Produit en rupture de stock', partie:'Client', statut:'gere', detail:'Bloqué avec le message "Stock insuffisant". Aucun paiement n\'est prélevé.' },
+            { id:2, titre:'Variante épuisée (taille / couleur)', partie:'Client', statut:'gere', detail:'Bloqué avec le message "Stock insuffisant pour cette variante". Le client peut choisir une autre variante.' },
+            { id:3, titre:'Vendeur ne répond pas au devis de livraison', partie:'Client', statut:'definir', detail:'[À DÉFINIR] Le client est bloqué indéfiniment. Aucun délai maximum d\'expiration n\'est fixé. Risque d\'abandon de commande élevé.' },
+            { id:4, titre:'Client refuse le devis de livraison', partie:'Vendeur', statut:'gere', detail:'Annulation propre. Le stock est automatiquement restauré côté vendeur.' },
+            { id:5, titre:'Vendeur rejette la commande avant le paiement', partie:'Client', statut:'gere', detail:'Annulation propre. Le stock est automatiquement restauré.' },
+            { id:6, titre:'Le devis expire sans réponse du client', partie:'Vendeur', statut:'gere', detail:'Annulation automatique de la commande après expiration du délai de devis.' },
+        ]
+    },
+    {
+        id: 1,
+        title: 'Phase 2 — Pendant le Paiement',
+        icon: 'solar:card-bold',
+        subtitle: 'Mobile Money / Carte / FlexPay',
+        cas: [
+            { id:7, titre:'Double-clic sur le bouton "Payer"', partie:'Client', statut:'gere', detail:'Bloqué par un verrou anti-double-clic de 10 secondes. Impossible de lancer 2 transactions simultanées.' },
+            { id:8, titre:'Paiement refusé par l\'opérateur', partie:'Client', statut:'gere', detail:'Échec de la transaction (solde insuffisant, service indisponible…). Retour au statut précédent, le client peut réessayer.' },
+            { id:9, titre:'Paiement expiré (client ne valide pas)', partie:'Client', statut:'gere', detail:'Retour automatique au statut précédent. La commande n\'est pas annulée — le client peut relancer le paiement.' },
+            { id:10, titre:'Paiement annulé par le client sur son téléphone', partie:'Client', statut:'gere', detail:'Retour automatique au statut précédent. Aucune somme prélevée.' },
+            { id:11, titre:'Panne totale de FlexPay', partie:'Plateforme', statut:'risque', detail:'[RISQUE ACCEPTÉ] Erreur retournée au client. Les ventes sont bloquées jusqu\'au rétablissement du service par l\'opérateur. Aucune alternative automatique.' },
+            { id:12, titre:'Webhook de paiement non reçu par le serveur', partie:'Client', statut:'gere', detail:'Un système de vérification active (fallback) interroge FlexPay directement pour valider la transaction. Aucune perte de paiement.' },
+            { id:13, titre:'Montant reçu dans le webhook incorrect', partie:'Plateforme', statut:'gere', detail:'Vérification stricte de l\'intégrité du montant côté serveur. Transaction rejetée si montant ne correspond pas.' },
+            { id:14, titre:'Signature webhook invalide (fraude externe)', partie:'Plateforme', statut:'gere', detail:'Rejet immédiat de la requête. Aucun état de commande n\'est modifié.' },
+            { id:15, titre:'Paiement bloqué sur plantage (verrou fantôme)', partie:'Client', statut:'gere', detail:'Libération automatique du verrou après 10 minutes. Le client peut réessayer sans intervention manuelle.' },
+        ]
+    },
+    {
+        id: 2,
+        title: 'Phase 3 — Pendant la Livraison',
+        icon: 'solar:delivery-bold',
+        subtitle: 'Avant validation du code OTP',
+        note: 'L\'OTP est détenu uniquement par le client. Le vendeur ne peut pas valider la livraison sans ce code.',
+        cas: [
+            { id:16, titre:'Le vendeur ne livre jamais le produit', partie:'Client', statut:'definir', detail:'[À DÉFINIR] L\'argent reste bloqué sous séquestre. Le client garde son OTP. Il manque un délai maximum (timer) pour annuler et rembourser automatiquement.' },
+            { id:17, titre:'Le client est absent au lieu de rendez-vous', partie:'Vendeur', statut:'gere', detail:'Le vendeur peut annuler la commande pour motif d\'absence du client. Le stock est restauré, l\'argent remboursé.' },
+            { id:18, titre:'Le vendeur tente de deviner l\'OTP', partie:'Vendeur', statut:'gere', detail:'Le compte vendeur est bloqué sur cette commande après 5 tentatives erronées. Alerte admin générée.' },
+            { id:19, titre:'Client constate un défaut et refuse de donner l\'OTP', partie:'Les deux', statut:'definir', detail:'[À DÉFINIR — ARBITRAGE #1] Le litige standard ne s\'ouvre qu\'après validation OTP. L\'argent reste bloqué. Il faut une procédure de "Refus de livraison" sur place.', isArbitrage:true },
+            { id:20, titre:'Client donne l\'OTP sans vérifier le contenu', partie:'Client', statut:'risque', detail:'[RISQUE] Erreur humaine non corrigible. La livraison est considérée comme validée. Le client devra prouver sa bonne foi lors d\'un litige ultérieur.' },
+            { id:21, titre:'Client prend le colis mais refuse de donner l\'OTP', partie:'Vendeur', statut:'definir', detail:'[À DÉFINIR — ARBITRAGE #2] Le vendeur perd sa marchandise et ne peut pas prouver la livraison. Il faut une procédure d\'urgence pour signaler cette fraude.', isArbitrage:true },
+        ]
+    },
+    {
+        id: 3,
+        title: 'Phase 4 — Après Livraison',
+        icon: 'solar:box-bold',
+        subtitle: 'OTP validé, fenêtre de litige ouverte (ex. 72h)',
+        cas: [
+            { id:22, titre:'Produit endommagé ou cassé', partie:'Client', statut:'gere', detail:'Ouverture d\'un litige. Négociation pour remboursement partiel ou total selon l\'état du produit.' },
+            { id:23, titre:'Produit non conforme à la description', partie:'Client', statut:'gere', detail:'Ouverture d\'un litige. Négociation classique entre acheteur et vendeur via la messagerie interne.' },
+            { id:24, titre:'Accessoire ou article manquant', partie:'Client', statut:'gere', detail:'Ouverture d\'un litige. Remboursement partiel au prorata négocié entre les deux parties.' },
+            { id:25, titre:'Mauvaise référence reçue (erreur de préparation)', partie:'Client', statut:'gere', detail:'Ouverture d\'un litige. Retour obligatoire du produit à la charge du vendeur. OTP de retour généré.' },
+            { id:26, titre:'Produit contrefait reçu', partie:'Client', statut:'gere', detail:'Escalade directe à l\'administration. Aucun accord amiable possible. Boutique vendeur gelée.' },
+            { id:27, titre:'Client oublie de confirmer la réception', partie:'Vendeur', statut:'gere', detail:'À l\'expiration du délai d\'escrow (24h), l\'argent est libéré automatiquement au vendeur (AUTO_RELEASED).' },
+            { id:28, titre:'Vendeur silencieux face à un litige (24h)', partie:'Vendeur', statut:'gere', detail:'Le client obtient gain de cause automatiquement. Remboursement déclenché sans intervention admin.' },
+            { id:29, titre:'Désaccord total vendeur ↔ client sur un litige', partie:'Les deux', statut:'gere', detail:'Escalade à l\'administration de la plateforme qui tranche. Le séquestre reste gelé pendant l\'arbitrage.' },
+            { id:30, titre:'L\'admin ne tranche pas dans les 72h', partie:'Les deux', statut:'definir', detail:'[À DÉFINIR] Une alerte est générée mais aucune décision automatique n\'est prise. L\'argent reste gelé indéfiniment.' },
+        ]
+    },
+    {
+        id: 4,
+        title: 'Phase 5 — Résolution & Après-Transaction',
+        icon: 'solar:check-circle-bold',
+        subtitle: 'Clôture financière et protection long terme',
+        cas: [
+            { id:31, titre:'Remboursement technique échoué (API opérateur)', partie:'Client', statut:'definir', detail:'[À DÉFINIR — ARBITRAGE #3] Le statut passe à REFUNDED dans la base, mais le transfert Mobile Money échoue. Le client n\'a pas reçu son argent. Procédure manuelle nécessaire.', isArbitrage:true },
+            { id:32, titre:'Client abuse du système (5+ litiges en 30 jours)', partie:'Vendeurs', statut:'gere', detail:'Le système détecte l\'abus et impose une vérification administrative directe sur ses futures plaintes.' },
+            { id:33, titre:'Vendeur cumule trop de litiges perdus ou retards', partie:'Clients', statut:'definir', detail:'[À DÉFINIR] Aucun système automatique de suspension de compte vendeur ou de score de fiabilité n\'est en place.' },
+        ]
+    }
+];
+
+// Scenario descriptions for financial simulator
+const SCENARIO_INFO = {
+    SUCCESS: { desc:'Flux idéal : le client commande, le vendeur expédie, l\'OTP est validé et les fonds sont libérés immédiatement au vendeur.', badge:'✅ Flux nominal', timeline:['PENDING → PAID_HELD','IN_DELIVERY → DELIVERED','COMPLETED (OTP validé)','ESCROW: RELEASED'] },
+    AUTO_RELEASE: { desc:'Le livreur dépose le colis. Le client oublie ou tarde à valider. Après 24h, les fonds sont automatiquement libérés au vendeur.', badge:'⚡ Auto-Release', timeline:['PAID_HELD → IN_DELIVERY','DELIVERED (timer 24h)','COMPLETED auto','ESCROW: AUTO_RELEASED'] },
+    CANCEL_BUYER: { desc:'L\'acheteur annule avant l\'expédition. Les frais de pay-in FlexPay (2,5%) sont non remboursables par l\'opérateur.', badge:'🚫 Annulation', timeline:['PAID_HELD','CANCELLED (demande acheteur)','ESCROW: REFUNDED (partiel)'] },
+    CANCEL_VENDOR: { desc:'Le vendeur signale une rupture de stock ou annule. L\'acheteur est remboursé, mais les frais pay-in sont perdus.', badge:'🚫 Annulation vendeur', timeline:['PAID_HELD','CANCELLED (vendeur)','ESCROW: REFUNDED'] },
+    REFUS_ABUSIF: { desc:'Le client réceptionne le colis avec le livreur, refuse de donner l\'OTP sans motif valable. La commission NewKet est prélevée. Le vendeur récupère ses frais de livraison. Le client est pénalisé.', badge:'⛔ Refus abusif', timeline:['PAID_HELD → IN_DELIVERY','REFUS OTP sur place','DISPUTE_OPEN → FROZEN','RESOLVED: vendeur + frais livraison'] },
+    OTP_EXTORSION: { desc:'Le client prend physiquement le colis mais refuse de donner l\'OTP au livreur. L\'argent reste gelé. Procédure d\'urgence à définir.', badge:'🥷 Extorsion OTP', timeline:['DELIVERED (physique)','OTP retenu par client','FROZEN (séquestre bloqué)','[EN ATTENTE — procédure manuelle]'] },
+    NOT_RECEIVED: { desc:'Le vendeur ne livre pas. Le client n\'a jamais reçu le colis. Le séquestre est gelé. Sans preuve de livraison sous 24h, remboursement automatique au client.', badge:'❌ Non reçu', timeline:['PAID_HELD → PROCESSING','Délai dépassé','DISPUTE_OPEN → FROZEN','REFUNDED (client)'] },
+    PRODUIT_ENDOMMAGE: { desc:'Le produit arrive endommagé. Après OTP validé, litige ouvert. Négociation pour remboursement partiel ou total.', badge:'💥 Endommagé', timeline:['COMPLETED (OTP)','DISPUTE_OPEN → FROZEN','SELLER_PENDING (24h réponse)','PARTIAL ou FULL REFUND'] },
+    NON_CONFORME: { desc:'L\'article reçu ne correspond pas à la description. Litige ouvert, accord amiable ou retour.', badge:'📦 Non conforme', timeline:['COMPLETED (OTP)','DISPUTE_OPEN','Négociation','RESOLVED ou AWAITING_RETURN'] },
+    ACCESSOIRE_MANQUANT: { desc:'Un accessoire manque (ceinture, chargeur…). Remboursement partiel au prorata négocié. L\'acheteur conserve l\'article principal.', badge:'🔩 Accessoire manquant', timeline:['COMPLETED (OTP)','DISPUTE_OPEN','PARTIAL_REFUND accordé','RESOLVED'] },
+    MAUVAISE_REF: { desc:'Le vendeur a envoyé le mauvais article. Retour obligatoire à la charge du vendeur. OTP de retour généré.', badge:'🔀 Mauvaise référence', timeline:['COMPLETED (OTP)','DISPUTE_OPEN','AWAITING_RETURN (OTP retour)','REFUNDED + frais retour vendeur'] },
+    PARTIAL_REFUND: { desc:'Accord amiable trouvé : l\'acheteur conserve l\'article et reçoit un dédommagement. Le séquestre est divisé entre les deux parties.', badge:'🤝 Accord amiable', timeline:['DISPUTE_OPEN → FROZEN','SELLER_PENDING','Accord partiel','RESOLVED (séquestre divisé)'] },
+    COUNTERFEIT: { desc:'Contrefaçon ou fraude avérée. Escalade admin immédiate. Remboursement 100% acheteur. Boutique vendeur gelée. Pénalité financière.', badge:'🚨 Fraude', timeline:['DISPUTE_OPEN → UNDER_REVIEW','Boutique gelée','FULL_REFUND acheteur','Pénalité vendeur'] },
+    REMB_TECHNIQUE_FAIL: { desc:'Le statut REFUNDED est enregistré en base, mais l\'API Mobile Money échoue à effectuer le virement. Procédure manuelle requise.', badge:'⚠️ Échec technique', timeline:['RESOLVED en base','API Mobile Money : ÉCHEC','Statut : REFUNDED (fictif)','[QUEUE MANUELLE NÉCESSAIRE]'] },
+};
+
+// =====================================================
+// STATE
+// =====================================================
+let currentPhase = 0;
+let currentFilter = 'all';
+let currentMain = 'audit';
+
+// =====================================================
+// RENDER HELPERS
+// =====================================================
+function fmt(n){
+    return new Intl.NumberFormat('fr-CD',{style:'currency',currency:'CDF',maximumFractionDigits:0}).format(Math.abs(n));
+}
+
+function statusClass(s){
+    if(s==='gere') return 'badge-gere';
+    if(s==='definir') return 'badge-definir';
+    if(s==='risque') return 'badge-risque';
+    return '';
+}
+function statusLabel(s){
+    if(s==='gere') return '✅ Géré';
+    if(s==='definir') return '⚠️ À Définir';
+    if(s==='risque') return '🔴 Risque';
+    return s;
+}
+
+function tlDotColor(i, total){
+    const colors=['bg-emerald-500','bg-blue-500','bg-amber-500','bg-purple-500','bg-red-500'];
+    return colors[i % colors.length];
+}
+
+// =====================================================
+// RENDER AUDIT PHASE
+// =====================================================
+function renderPhase(){
+    const phase = PHASES[currentPhase];
+    const container = document.getElementById('phases-container');
+
+    const filtered = phase.cas.filter(c => {
+        if(currentFilter === 'all') return true;
+        return c.statut === currentFilter;
+    });
+
+    if(filtered.length === 0){
+        container.innerHTML = `<div class="text-center py-10 text-gray-400 text-sm font-bold">Aucun cas avec ce filtre pour cette phase.</div>`;
+        return;
+    }
+
+    // Phase header
+    let html = ``;
+    if(phase.note){
+        html += `<div class="bg-amber-50 border border-amber-100 rounded-2xl p-3 text-xs text-amber-800 font-bold mb-1">
+            <iconify-icon icon="solar:info-circle-bold" width="14" class="inline mr-1"></iconify-icon>
+            ${phase.note}
+        </div>`;
+    }
+
+    filtered.forEach((c, idx) => {
+        const sc = statusClass(c.statut);
+        const sl = statusLabel(c.statut);
+        const isArb = c.isArbitrage ? `<a onclick="showMain('arbitrage')" class="inline-flex items-center gap-1 text-[10px] font-black badge-arbitrage px-2 py-0.5 rounded-full cursor-pointer ml-1">🏛️ Voir arbitrage</a>` : '';
+
+        html += `
+        <div class="cas-card bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden" data-statut="${c.statut}">
+            <button onclick="toggleCard('card-${c.id}')" class="w-full text-left p-4 flex items-start justify-between gap-3">
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap mb-1">
+                        <span class="text-[10px] font-black text-gray-400">N°${c.id}</span>
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${sc}">${sl}</span>
+                        <span class="text-[10px] text-gray-400 font-bold">${c.partie}</span>
+                        ${isArb}
+                    </div>
+                    <p class="text-sm font-black text-gray-900 leading-snug">${c.titre}</p>
+                </div>
+                <iconify-icon icon="solar:alt-arrow-down-linear" width="18" class="acc-arrow text-gray-400 shrink-0 mt-1" id="arrow-${c.id}"></iconify-icon>
             </button>
-            <button id="tabGuide" onclick="switchView('guide')" class="tab-btn px-4 py-2.5 rounded-2xl border border-gray-200 bg-white text-gray-600 hover:text-black transition-all shadow-sm flex items-center gap-2 shrink-0">
-                <iconify-icon icon="solar:book-bookmark-bold" width="16"></iconify-icon>
-                <span>Règles & Décisions Équipe</span>
-            </button>
-        </div>
+            <div id="card-${c.id}" class="hidden px-4 pb-4">
+                <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 text-xs text-gray-600 leading-relaxed">${c.detail}</div>
+            </div>
+        </div>`;
+    });
 
-        <!-- VUE 1 : SIMULATEUR INTERACTIF -->
-        <div id="viewSimulation" class="space-y-4">
+    container.innerHTML = html;
+}
 
-            <!-- Sélection du Scénario -->
-            <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-3">
-                <div class="flex items-center justify-between">
-                    <label for="scenarioSelect" class="text-xs font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                        <iconify-icon icon="solar:transfer-horizontal-bold" width="16" class="text-gray-900"></iconify-icon>
-                        <span>Choisir un scénario à simuler</span>
-                    </label>
-                    <span id="scenarioBadge" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                        Flux nominal
-                    </span>
-                </div>
+function toggleCard(id){
+    const el = document.getElementById(id);
+    const casId = id.replace('card-','');
+    const arrow = document.getElementById('arrow-'+casId);
+    if(el.classList.contains('hidden')){
+        el.classList.remove('hidden');
+        arrow.classList.add('open');
+    } else {
+        el.classList.add('hidden');
+        arrow.classList.remove('open');
+    }
+}
 
-                <select id="scenarioSelect" onchange="onScenarioChange()" class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm font-bold text-gray-900 outline-none focus:border-black transition-colors cursor-pointer">
-                    <option value="SUCCESS">🟢 1. Succès Nominal — Livraison & Validation client</option>
-                    <option value="AUTO_RELEASE">⚡ 2. Client Silencieux — Auto-Release 24h après livraison</option>
-                    <option value="CANCELLATION_PRE_SHIP">🚫 3. Annulation Avant Expédition — Rupture ou désistement</option>
-                    <option value="NOT_RECEIVED">❌ 4. Litige Non Reçu — Colis égaré / Perte transporteur</option>
-                    <option value="RETURN_DEFECTIVE">🔄 5. Litige Retour Produit — Article abîmé ou non conforme (OTP)</option>
-                    <option value="PARTIAL_REFUND">🤝 6. Accord Amiable — Remboursement partiel (article manquant)</option>
-                    <option value="COUNTERFEIT_FRAUD">🚨 7. Alerte Fraude / Contrefaçon — Escalade admin directe</option>
-                </select>
+// =====================================================
+// PHASE TABS
+// =====================================================
+function showPhase(idx){
+    currentPhase = idx;
+    document.querySelectorAll('[id^="pTab-"]').forEach((b,i)=>{
+        b.classList.toggle('active', i===idx);
+    });
+    renderPhase();
+}
 
-                <p id="scenarioDescription" class="text-xs text-gray-600 bg-gray-50 rounded-2xl p-3 border border-gray-100 leading-relaxed"></p>
-            </section>
+// =====================================================
+// FILTER
+// =====================================================
+function toggleFilter(f){
+    currentFilter = f;
+    document.querySelectorAll('.filter-chip').forEach(el=>{
+        const id = el.id.replace('filter-','');
+        el.classList.toggle('active', id===f);
+    });
+    renderPhase();
+}
 
-            <!-- Paramètres de base de la commande -->
-            <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
-                <div class="flex items-center justify-between">
-                    <div class="text-xs font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                        <iconify-icon icon="solar:wallet-money-bold" width="16" class="text-gray-900"></iconify-icon>
-                        <span>Paramètres Financiers</span>
-                    </div>
-                    <button type="button" onclick="resetFlexpayDefaults()" class="text-[11px] font-black px-3 py-1 rounded-full bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors">
-                        ↺ Taux officiels FlexPay
-                    </button>
-                </div>
+// =====================================================
+// MAIN VIEW SWITCH
+// =====================================================
+function showMain(view){
+    currentMain = view;
+    ['audit','simulateur','arbitrage'].forEach(v=>{
+        document.getElementById('view-'+v).classList.toggle('hidden', v!==view);
+        document.getElementById('mainTab-'+v).classList.toggle('active', v===view);
+    });
+}
 
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
-                        <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Prix article (FC)</label>
-                        <input id="prix" type="number" value="45000" step="1000" inputmode="numeric"
-                            class="w-full bg-transparent text-lg font-black text-gray-900 outline-none border-b-2 border-gray-200 focus:border-black transition-colors pb-1">
-                    </div>
-                    <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
-                        <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Livraison (FC)</label>
-                        <input id="livraison" type="number" value="5000" step="500" inputmode="numeric"
-                            class="w-full bg-transparent text-lg font-black text-gray-900 outline-none border-b-2 border-gray-200 focus:border-black transition-colors pb-1">
-                    </div>
-                </div>
+// =====================================================
+// FINANCIAL SIMULATOR
+// =====================================================
+function resetFlexpayDefaults(){
+    document.getElementById('payin').value = 2.5;
+    document.getElementById('payout').value = 2;
+    calc();
+}
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <!-- Code Promo -->
-                    <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
-                        <div class="flex justify-between items-center mb-1">
-                            <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Code promo (%)</label>
-                            <span id="promoVal" class="text-xs font-black bg-black text-white px-2 py-0.5 rounded-full font-mono">12%</span>
-                        </div>
-                        <input id="promo" type="range" min="0" max="50" value="12" step="1"
-                            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-black">
-                    </div>
+function onScenarioChange(){
+    const sc = document.getElementById('scenarioSelect').value;
+    const info = SCENARIO_INFO[sc];
+    document.getElementById('scenarioDescription').textContent = info?.desc || '';
+    document.getElementById('scenarioBadge').textContent = info?.badge || sc;
 
-                    <!-- Commission NewKet -->
-                    <div class="bg-blue-50/60 rounded-2xl p-3 border border-blue-100">
-                        <div class="flex justify-between items-center mb-1">
-                            <label class="text-[10px] font-black uppercase tracking-widest text-blue-900">Commission NewKet (%)</label>
-                            <span id="commNewketVal" class="text-xs font-black bg-blue-600 text-white px-2 py-0.5 rounded-full font-mono">2.0%</span>
-                        </div>
-                        <input id="commNewket" type="range" min="0" max="10" value="2" step="0.5"
-                            class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
-                    </div>
-                </div>
+    // Special controls
+    const ctrl = document.getElementById('specialControls');
+    if(sc === 'PARTIAL_REFUND'){
+        ctrl.classList.remove('hidden');
+        ctrl.innerHTML = `
+        <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
+            <div class="flex justify-between items-center mb-2">
+                <label class="text-xs font-black uppercase text-gray-400">Dédommagement partiel (FC)</label>
+                <span id="partialAmtLabel" class="text-xs font-black bg-black text-white px-2 py-0.5 rounded-full font-mono">15 000 FC</span>
+            </div>
+            <input id="partialRefundInput" type="range" min="0" max="40000" value="15000" step="500"
+                oninput="document.getElementById('partialAmtLabel').textContent=parseInt(this.value).toLocaleString('fr')+' FC'; calc();"
+                class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+        </section>`;
+    } else if(sc === 'MAUVAISE_REF' || sc === 'PRODUIT_ENDOMMAGE'){
+        ctrl.classList.remove('hidden');
+        ctrl.innerHTML = `
+        <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
+            <label class="text-xs font-black uppercase text-gray-400 mb-2 block">Qui paie les frais de retour motard ?</label>
+            <select id="returnDeliveryPayer" onchange="calc()" class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm font-bold outline-none focus:border-black">
+                <option value="VENDOR_FAULT">Faute du vendeur → Frais imputés au vendeur</option>
+                <option value="BUYER_PAYS">Accord amiable → Frais partagés / acheteur</option>
+            </select>
+        </section>`;
+    } else {
+        ctrl.classList.add('hidden');
+        ctrl.innerHTML = '';
+    }
 
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
-                        <div class="flex justify-between items-center mb-1">
-                            <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Pay-in FlexPay</label>
-                            <span id="payinVal" class="text-xs font-black text-red-600 font-mono">2.5%</span>
-                        </div>
-                        <input id="payin" type="range" min="0" max="10" value="2.5" step="0.5"
-                            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-red-600">
-                    </div>
+    // Render timeline
+    renderTimeline(info?.timeline || []);
+    calc();
+}
 
-                    <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
-                        <div class="flex justify-between items-center mb-1">
-                            <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Payout FlexPay</label>
-                            <span id="payoutVal" class="text-xs font-black text-red-600 font-mono">2.0%</span>
-                        </div>
-                        <input id="payout" type="range" min="0" max="10" value="2" step="0.5"
-                            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-red-600">
-                    </div>
-                </div>
+function renderTimeline(steps){
+    const tl = document.getElementById('statusTimeline');
+    if(!steps || steps.length === 0){ tl.innerHTML = ''; return; }
+    const colors = ['border-emerald-500 bg-emerald-500','border-blue-500 bg-blue-500','border-amber-500 bg-amber-500','border-purple-500 bg-purple-500','border-red-500 bg-red-500'];
+    tl.innerHTML = steps.map((s,i) => `
+        <div class="tl-step text-xs text-gray-700 font-bold pb-3">
+            <div class="tl-dot ${colors[i % colors.length]}"></div>
+            ${s}
+        </div>`).join('');
+}
 
-                <!-- Paramètres spécifiques au scénario choisi (conditionnel) -->
-                <div id="scenarioCustomControls" class="pt-3 border-t border-gray-100 space-y-3">
-                    <!-- Injecté dynamiquement par JS -->
-                </div>
-            </section>
+function calc(){
+    const prix = parseFloat(document.getElementById('prix').value) || 0;
+    const livraison = parseFloat(document.getElementById('livraison').value) || 0;
+    const promoRate = parseFloat(document.getElementById('promo').value) / 100 || 0;
+    const nkRate = parseFloat(document.getElementById('commNewket').value) / 100 || 0.02;
+    const payinRate = parseFloat(document.getElementById('payin').value) / 100 || 0.025;
+    const payoutRate = parseFloat(document.getElementById('payout').value) / 100 || 0.02;
+    const sc = document.getElementById('scenarioSelect').value;
 
-            <!-- Matrice des Flux : Qui a payé, Qui reçoit quoi -->
-            <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
-                <div class="flex items-center justify-between">
-                    <div class="text-xs font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                        <iconify-icon icon="solar:scale-bold" width="16" class="text-gray-900"></iconify-icon>
-                        <span>Bilan Financier Final</span>
-                    </div>
-                    <span id="badgeOutcome" class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800"></span>
-                </div>
+    // Base calculations
+    const articlesNets = prix * (1 - promoRate);
+    const baseAvantPayin = articlesNets + livraison;
+    const totalPayeAcheteur = baseAvantPayin / (1 - payinRate);
+    const payinFee = totalPayeAcheteur * payinRate;
+    const nkComm = articlesNets * nkRate;
+    const netVendeur = articlesNets + livraison; // vendeur reçoit 100%
+    const payoutFee = netVendeur * payoutRate;
 
-                <!-- 4 Acteurs clés -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-                    <!-- Acheteur -->
-                    <div class="bg-gray-50 border border-gray-100 rounded-2xl p-3">
-                        <div class="text-[10px] font-black uppercase tracking-wider text-gray-400">Acheteur Sort/Entre</div>
-                        <div id="m_acheteur_net" class="text-base font-black font-mono mt-1 text-gray-900">-47 471 FC</div>
-                        <div id="m_acheteur_desc" class="text-[10px] text-gray-500 mt-0.5 font-medium">Débité au départ</div>
-                    </div>
+    let acheteur, vendeur, flexpay, newket, explanation;
 
-                    <!-- Vendeur -->
-                    <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3">
-                        <div class="text-[10px] font-black uppercase tracking-wider text-emerald-800">Vendeur Reçoit</div>
-                        <div id="m_vendeur_net" class="text-base font-black font-mono mt-1 text-emerald-700">+44 600 FC</div>
-                        <div id="m_vendeur_desc" class="text-[10px] text-emerald-600 mt-0.5 font-medium">Sur son M-Pesa</div>
-                    </div>
+    switch(sc){
+        case 'SUCCESS':
+        case 'AUTO_RELEASE':
+            acheteur = -totalPayeAcheteur;
+            vendeur = netVendeur;
+            flexpay = payinFee + payoutFee;
+            newket = nkComm;
+            explanation = `<div>• Acheteur débité : <strong>${fmt(totalPayeAcheteur)}</strong> (article + livraison + frais passerelle)</div>
+            <div>• Vendeur crédité : <strong>${fmt(vendeur)}</strong> (100% de son prix net)</div>
+            <div>• FlexPay : ${fmt(payinFee)} pay-in + ${fmt(payoutFee)} pay-out = <strong>${fmt(flexpay)}</strong></div>
+            <div>• NewKet marge nette : <strong>+${fmt(newket)}</strong></div>`;
+            break;
 
-                    <!-- FlexPay -->
-                    <div class="bg-red-50 border border-red-100 rounded-2xl p-3">
-                        <div class="text-[10px] font-black uppercase tracking-wider text-red-800">Frais FlexPay</div>
-                        <div id="m_flexpay_total" class="text-base font-black font-mono mt-1 text-red-700">2 079 FC</div>
-                        <div id="m_flexpay_desc" class="text-[10px] text-red-600 mt-0.5 font-medium">In + Out</div>
-                    </div>
+        case 'CANCEL_BUYER':
+        case 'CANCEL_VENDOR':
+            // Pay-in fee lost, NewKet commission kept, vendor gets nothing except delivery for vendor cancel
+            acheteur = -(baseAvantPayin); // remboursé hors frais payin
+            vendeur = sc === 'CANCEL_VENDOR' ? livraison : 0;
+            flexpay = payinFee;
+            newket = -(payinFee); // NewKet absorbe si décision de rembourser intégralement
+            explanation = `<div>• Frais pay-in FlexPay (${fmt(payinFee)}) <strong>non remboursables</strong> par l'opérateur.</div>
+            <div>• Acheteur remboursé : ${fmt(Math.abs(acheteur))} (hors frais passerelle).</div>
+            <div>• ${sc==='CANCEL_VENDOR' ? 'Vendeur récupère ses frais de livraison : '+fmt(livraison) : 'Vendeur : 0 FC (aucun mouvement)'}</div>
+            <div class="text-amber-700">• Décision équipe : remboursement en <strong>Avoir Wallet NewKet</strong> recommandé pour éviter la perte.</div>`;
+            break;
 
-                    <!-- NewKet (Marge Réelle) -->
-                    <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3">
-                        <div class="text-[10px] font-black uppercase tracking-wider text-blue-800">Marge NewKet</div>
-                        <div id="m_newket_marge" class="text-base font-black font-mono mt-1 text-blue-700">+792 FC</div>
-                        <div id="m_newket_desc" class="text-[10px] text-blue-600 mt-0.5 font-medium">Gain net plateforme</div>
-                    </div>
-                </div>
+        case 'REFUS_ABUSIF':
+            // Client refuses delivery abusively, keeps penalty
+            const remboursClient = articlesNets * (1 - payoutRate); // escrow - payout fee
+            acheteur = -(totalPayeAcheteur - remboursClient); // pénalité
+            vendeur = livraison; // vendeur récupère ses frais de déplacement
+            flexpay = payinFee + (articlesNets * payoutRate);
+            newket = nkComm;
+            explanation = `<div>• Client pénalisé : <strong>−${fmt(Math.abs(acheteur))}</strong> (frais passerelle + commission NewKet).</div>
+            <div>• Vendeur récupère ses frais de livraison : <strong>+${fmt(vendeur)}</strong>. Il conserve son produit.</div>
+            <div>• NewKet encaisse sa commission car mouvement financier a eu lieu : <strong>+${fmt(newket)}</strong>.</div>
+            <div class="text-purple-700 font-bold">• ⛔ ARBITRAGE #1 requis : procédure "Refus de livraison" sur place.</div>`;
+            break;
 
-                <!-- Analyse de la règle financière pour ce cas -->
-                <div id="financialExplanation" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-xs text-slate-700 leading-relaxed space-y-1">
-                    <!-- Injecté dynamiquement -->
-                </div>
-            </section>
+        case 'OTP_EXTORSION':
+            acheteur = -totalPayeAcheteur; // toujours débitté
+            vendeur = -prix; // perd la marchandise
+            flexpay = payinFee;
+            newket = -(payinFee + nkComm); // NewKet perd aussi
+            explanation = `<div class="text-red-700 font-bold">• Situation d'urgence non résolue dans le code actuel.</div>
+            <div>• L'argent reste bloqué sous séquestre — aucune libération automatique.</div>
+            <div>• Le vendeur a perdu sa marchandise sans preuve de non-paiement.</div>
+            <div class="text-purple-700 font-bold">• 🥷 ARBITRAGE #2 requis : procédure d'urgence vendeur.</div>`;
+            break;
 
-            <!-- Timeline Visuelle du Cycle de Vie -->
-            <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
-                <div class="flex items-center justify-between">
-                    <div class="text-xs font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                        <iconify-icon icon="solar:history-bold" width="16" class="text-gray-900"></iconify-icon>
-                        <span>Parcours & Statuts Système</span>
-                    </div>
-                    <span class="text-[10px] text-gray-400 font-mono">Backend NewKet</span>
-                </div>
+        case 'NOT_RECEIVED':
+            acheteur = 0; // remboursé 100%
+            vendeur = 0;
+            flexpay = payinFee;
+            newket = -payinFee;
+            explanation = `<div>• L'acheteur est remboursé à <strong>100%</strong> — le séquestre le protège.</div>
+            <div>• Le vendeur ne reçoit rien (n'a pas livré).</div>
+            <div>• FlexPay garde ses frais de pay-in : <strong>${fmt(payinFee)}</strong>.</div>
+            <div>• NewKet absorbe la perte des frais passerelle : <strong>−${fmt(payinFee)}</strong>.</div>`;
+            break;
 
-                <div id="timelineContainer" class="space-y-3">
-                    <!-- Injecté par JS -->
-                </div>
-            </section>
-        </div>
-
-        <!-- VUE 2 : RÈGLES & DÉCISIONS ÉQUIPE -->
-        <div id="viewGuide" class="space-y-4 hidden">
-            <section class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 space-y-4">
-                <div class="border-b border-gray-100 pb-3">
-                    <h2 class="text-lg font-black text-gray-900">Guide de Décision pour l'Équipe NewKet</h2>
-                    <p class="text-xs text-gray-500 mt-0.5">Ce document synthétise les règles financières et techniques à trancher entre fondateurs.</p>
-                </div>
-
-                <div class="space-y-4 text-xs leading-relaxed text-gray-700">
-                    
-                    <!-- Point 1 : Les frais FlexPay sur annulation -->
-                    <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2">
-                        <div class="flex items-center gap-2 font-black text-amber-900 text-sm">
-                            <iconify-icon icon="solar:danger-triangle-bold" width="18"></iconify-icon>
-                            <span>1. Le Piège des Frais Télécoms sur Remboursement</span>
-                        </div>
-                        <p>
-                            Quand un client paie via FlexPay (M-Pesa/Orange), <strong>les 2.5% de Pay-in sont immédiatement prélevés par l'opérateur</strong>. Si la commande est annulée, l'opérateur ne rend <strong>JAMAIS</strong> ses 2.5%.
-                        </p>
-                        <div class="bg-white rounded-xl p-3 border border-amber-200 space-y-1.5 font-medium">
-                            <div class="font-bold text-gray-900">3 Politiques possibles à choisir :</div>
-                            <div>• <strong>Politique A (Remboursement Net) :</strong> L'acheteur est remboursé de sa marchandise, mais les frais de service restent acquis ou déduits. (Utilisé par beaucoup de billetteries).</div>
-                            <div>• <strong>Politique B (Remboursement Intégral Cash) :</strong> NewKet rembourse 100% de la poche de la startup pour créer une confiance absolue. (Coûteux au début).</div>
-                            <div>• <strong>Politique C (Wallet / Avoir NewKet) :</strong> L'acheteur est crédité de 100% en crédit d'achat NewKet sur son compte. Zéro sortie d'argent pour NewKet, et le client rachète sur le site ! (Recommandé).</div>
-                        </div>
-                    </div>
-
-                    <!-- Point 2 : Le délai d'auto-release -->
-                    <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-2">
-                        <div class="flex items-center gap-2 font-black text-blue-900 text-sm">
-                            <iconify-icon icon="solar:clock-circle-bold" width="18"></iconify-icon>
-                            <span>2. L'Acheteur Silencieux (Délai d'Auto-Release)</span>
-                        </div>
-                        <p>
-                            Une fois le colis livré, beaucoup de clients oublient d'appuyer sur « Confirmer réception ». 
-                            Actuellement dans le code NewKet, <strong>le délai de blocage est fixé à 24 heures</strong> (<code>ESCROW_HOLD_HOURS = 24</code>).
-                        </p>
-                        <p class="font-medium">
-                            Passé ce délai de 24h sans réclamation de l'acheteur, le cron job de NewKet libère automatiquement l'argent vers le Mobile Money du vendeur. Cela évite que le vendeur attende indéfiniment son argent.
-                        </p>
-                    </div>
-
-                    <!-- Point 3 : Qui paie le motard lors d'un litige ? -->
-                    <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-2">
-                        <div class="flex items-center gap-2 font-black text-emerald-900 text-sm">
-                            <iconify-icon icon="solar:scooter-bold" width="18"></iconify-icon>
-                            <span>3. Frais de Livraison lors d'un Litige / Retour</span>
-                        </div>
-                        <p>
-                            Si le client refuse le colis parce que le vendeur a envoyé la mauvaise couleur ou une contrefaçon :
-                        </p>
-                        <div class="bg-white rounded-xl p-3 border border-emerald-200 space-y-1 font-medium">
-                            <div>• Le livreur (motard) a fait son travail : <strong>sa course doit être payée</strong>.</div>
-                            <div>• Comme la faute incombe au vendeur (mauvais produit), les frais de livraison initiaux + retour sont retenus sur le compte du vendeur fautif.</div>
-                            <div>• L'acheteur est intégralement protégé.</div>
-                        </div>
-                    </div>
-
-                </div>
-            </section>
-        </div>
-
-    </main>
-
-    <script>
-        function fmt(n) {
-            return Math.round(n).toLocaleString('fr-FR') + ' FC';
+        case 'PRODUIT_ENDOMMAGE':
+        case 'NON_CONFORME':
+        case 'ACCESSOIRE_MANQUANT': {
+            const payer = document.getElementById('returnDeliveryPayer')?.value || 'VENDOR_FAULT';
+            const retourFees = payer === 'VENDOR_FAULT' ? livraison : 0;
+            acheteur = 0; // remboursé total
+            vendeur = -retourFees;
+            flexpay = payinFee;
+            newket = -(payinFee);
+            explanation = `<div>• Acheteur remboursé à <strong>100%</strong>.</div>
+            <div>• Frais de retour motard (${fmt(livraison)}) : ${payer === 'VENDOR_FAULT' ? '<strong>imputés au vendeur</strong>' : 'à charge de l\'acheteur ou partagés'}.</div>
+            <div>• NewKet absorbe les frais de passerelle : <strong>−${fmt(payinFee)}</strong>.</div>`;
+            break;
         }
 
-        const SCENARIOS = {
-            SUCCESS: {
-                title: "Succès Nominal",
-                badge: "Flux nominal",
-                badgeColor: "bg-emerald-100 text-emerald-800",
-                desc: "Le flux standard : l'acheteur commande, FlexPay encaisse, l'argent est sous séquestre HELD, le colis est livré, l'acheteur valide. Le vendeur reçoit 100% de son montant net et NewKet encaisse sa commission de 2%.",
-                timeline: [
-                    { step: "1. Paiement Acheteur", status: "ORDER: READY_FOR_PAYMENT", escrow: "ESCROW: NONE", note: "L'acheteur valide son M-Pesa. FlexPay encaisse la somme totale." },
-                    { step: "2. Séquestre Verrouillé", status: "ORDER: PAID_HELD", escrow: "ESCROW: HELD", note: "L'argent est sécurisé sur le compte séquestre NewKet. Le vendeur prépare le colis." },
-                    { step: "3. Expédition & Livraison", status: "ORDER: IN_DELIVERY → DELIVERED", escrow: "ESCROW: HELD", note: "Le livreur dépose le colis chez l'acheteur." },
-                    { step: "4. Confirmation & Déblocage", status: "ORDER: COMPLETED", escrow: "ESCROW: RELEASED", note: "L'acheteur clique sur « J'ai reçu ». Virement automatique du Payout au vendeur." }
-                ],
-                customControlsHtml: () => ''
-            },
-            AUTO_RELEASE: {
-                title: "Auto-Release 24h",
-                badge: "Libération automatique",
-                badgeColor: "bg-amber-100 text-amber-800",
-                desc: "Le colis est marqué livré (avec preuve du livreur), mais l'acheteur ne confirme pas sur l'application. Au bout de 24h de silence, le système libère automatiquement les fonds au vendeur.",
-                timeline: [
-                    { step: "1. Paiement & Séquestre", status: "ORDER: PAID_HELD", escrow: "ESCROW: HELD", note: "Fonds sécurisés sur NewKet." },
-                    { step: "2. Livraison effectuée", status: "ORDER: DELIVERED", escrow: "ESCROW: TIMER_STARTED", note: "Le livreur valide la livraison. Le compte à rebours de 24h démarre." },
-                    { step: "3. Silence 24h de l'acheteur", status: "ESCROW_HOLD_HOURS", escrow: "HELD (24h)", note: "Aucun litige signalé par l'acheteur dans le délai imparti." },
-                    { step: "4. Libération Automatique", status: "ORDER: COMPLETED", escrow: "ESCROW: AUTO_RELEASED", note: "Le cron NewKet exécute le Payout vers le vendeur. Même répartition financière que le succès." }
-                ],
-                customControlsHtml: () => `
-                    <div class="bg-amber-50 rounded-2xl p-3 border border-amber-100 text-xs text-amber-900 flex items-center justify-between">
-                        <span>Délai avant libération automatique :</span>
-                        <strong class="font-mono bg-white px-2 py-1 rounded-md border border-amber-200">24 heures (ESCROW_HOLD_HOURS)</strong>
-                    </div>
-                `
-            },
-            CANCELLATION_PRE_SHIP: {
-                title: "Annulation Avant Expédition",
-                badge: "Annulation pré-envoi",
-                badgeColor: "bg-rose-100 text-rose-800",
-                desc: "L'acheteur change d'avis avant expédition ou le vendeur signale une rupture de stock. La marchandise n'est pas sortie, la livraison n'a pas eu lieu.",
-                timeline: [
-                    { step: "1. Paiement initial", status: "ORDER: PAID_HELD", escrow: "ESCROW: HELD", note: "L'acheteur a payé, les fonds sont sécurisés." },
-                    { step: "2. Déclaration d'annulation", status: "ORDER: CANCELLED", escrow: "ESCROW: REFUNDED", note: "Annulation validée avant que le livreur ne soit mandaté." },
-                    { step: "3. Traitement du remboursement", status: "ACTION: REMBOURSEMENT", escrow: "Fonds restitués", note: "Restitution des fonds selon la politique choisie (Cash vs Avoir NewKet)." }
-                ],
-                customControlsHtml: () => `
-                    <div class="space-y-2">
-                        <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500">Politique de remboursement des frais télécoms :</label>
-                        <select id="cancelRefundPolicy" onchange="calc()" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold outline-none cursor-pointer">
-                            <option value="WALLET">Option C (Recommandée) : 100% en Avoir NewKet (Zéro perte pour la boîte)</option>
-                            <option value="ABSORB_NEWKET">Option B : 100% Cash remboursé (NewKet absorbe les 2.5% télécoms)</option>
-                            <option value="NET_REFUND">Option A : Remboursement net (Acheteur récupère articles + livraison, hors frais)</option>
-                        </select>
-                    </div>
-                `
-            },
-            NOT_RECEIVED: {
-                title: "Litige Non Reçu",
-                badge: "Litige colis égaré",
-                badgeColor: "bg-red-100 text-red-800",
-                desc: "L'acheteur réclame qu'il n'a jamais reçu le produit. Le séquestre est immédiatement gelé (FROZEN). Le vendeur a 24h pour fournir la preuve de livraison.",
-                timeline: [
-                    { step: "1. Ouverture litige acheteur", status: "ORDER: DISPUTE_OPEN", escrow: "ESCROW: FROZEN", note: "Raison NOT_RECEIVED. Aucun virement ne peut sortir." },
-                    { step: "2. Notification vendeur (24h)", status: "DISPUTE: SELLER_PENDING", escrow: "FROZEN", note: "Le vendeur doit fournir un bordereau signé ou la photo de livraison." },
-                    { step: "3. Défaut de preuve vendeur", status: "DISPUTE: RESOLVED (FULL_REFUND)", escrow: "ESCROW: REFUNDED", note: "Preuve absente. L'acheteur est remboursé intégralement." },
-                    { step: "4. Bilan final", status: "ORDER: REFUNDED", escrow: "Terminé", note: "Le vendeur ne touche rien. La livraison n'est pas versée." }
-                ],
-                customControlsHtml: () => `
-                    <div class="bg-red-50 rounded-2xl p-3 border border-red-100 text-xs text-red-900">
-                        <strong>Résolution automatique :</strong> Si le vendeur ne conteste pas sous 24h avec preuve, l'acheteur est intégralement remboursé (FULL_REFUND).
-                    </div>
-                `
-            },
-            RETURN_DEFECTIVE: {
-                title: "Retour Produit / Non Conforme",
-                badge: "Retour avec OTP",
-                badgeColor: "bg-purple-100 text-purple-800",
-                desc: "L'article est non conforme ou défectueux. L'acheteur demande un retour. Le vendeur accepte le retour sous 48h. Un code OTP de retour sécurise la restitution physique du colis.",
-                timeline: [
-                    { step: "1. Litige avec motif", status: "ORDER: DISPUTE_OPEN", escrow: "ESCROW: FROZEN", note: "Motif WRONG_ITEM ou DAMAGED avec photos jointes." },
-                    { step: "2. Accord de retour", status: "DISPUTE: AWAITING_RETURN", escrow: "FROZEN (48h)", note: "L'acheteur a 48h pour remettre l'article au livreur." },
-                    { step: "3. Validation OTP de retour", status: "ACTION: VERIFY_RETURN_OTP", escrow: "Vérifié", note: "Le vendeur vérifie l'OTP sécurisé dès qu'il récupère son colis." },
-                    { step: "4. Remboursement acheteur", status: "ORDER: REFUNDED", escrow: "ESCROW: REFUNDED", note: "L'acheteur récupère le prix de l'article. Le vendeur reprend son stock." }
-                ],
-                customControlsHtml: () => `
-                    <div class="space-y-2">
-                        <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500">Qui prend en charge les frais de livraison retour (5 000 FC) ?</label>
-                        <select id="returnDeliveryPayer" onchange="calc()" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold outline-none cursor-pointer">
-                            <option value="VENDOR_FAULt">Vendeur fautif (Déduit du compte vendeur — Recommandé)</option>
-                            <option value="BUYER_PAYS">Acheteur paie le retour (Produit conforme mais changement d'avis)</option>
-                            <option value="NEWKET_SPLIT">NewKet prend en charge 50% (Geste commercial)</option>
-                        </select>
-                    </div>
-                `
-            },
-            PARTIAL_REFUND: {
-                title: "Accord Amiable / Partiel",
-                badge: "Remboursement partiel",
-                badgeColor: "bg-blue-100 text-blue-800",
-                desc: "Un article présente un défaut mineur ou un accessoire manque. Au lieu d'annuler toute la commande, le vendeur et l'acheteur négocient un dédommagement partiel (ex: 15 000 FC remboursés).",
-                timeline: [
-                    { step: "1. Réclamation acheteur", status: "ORDER: DISPUTE_OPEN", escrow: "ESCROW: FROZEN", note: "Motif MISSING_ITEM ou NOT_AS_DESCRIBED." },
-                    { step: "2. Offre du vendeur", status: "DISPUTE: OFFER (PARTIAL)", escrow: "FROZEN", note: "Le vendeur propose un remboursement partiel pour clore le litige." },
-                    { step: "3. Acceptation acheteur", status: "DISPUTE: RESOLVED", escrow: "ESCROW: PARTIAL", note: "L'acheteur accepte l'offre directement dans l'interface." },
-                    { step: "4. Double virement", status: "ORDER: COMPLETED", escrow: "RELEASED", note: "L'acheteur reçoit son dédommagement, le vendeur reçoit le reliquat net." }
-                ],
-                customControlsHtml: () => `
-                    <div class="bg-blue-50/60 rounded-2xl p-3 border border-blue-100 space-y-2">
-                        <div class="flex justify-between items-center">
-                            <label class="text-[10px] font-black uppercase tracking-widest text-blue-900">Montant du dédommagement partiel (FC) :</label>
-                            <span id="partialAmtLabel" class="text-xs font-black text-blue-700 font-mono">15 000 FC</span>
-                        </div>
-                        <input id="partialRefundInput" type="range" min="1000" max="40000" value="15000" step="1000" oninput="calc()"
-                            class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
-                    </div>
-                `
-            },
-            COUNTERFEIT_FRAUD: {
-                title: "Alerte Fraude / Contrefaçon",
-                badge: "Escalade admin",
-                badgeColor: "bg-red-200 text-red-900 font-black",
-                desc: "Suspicion de contrefaçon avérée ou d'escroquerie. L'amiable est interdit. Le dossier passe en UNDER_REVIEW chez l'Admin NewKet. Le vendeur est bloqué et l'acheteur remboursé à 100%.",
-                timeline: [
-                    { step: "1. Signalement Fraude", status: "ORDER: DISPUTE_OPEN (FRAUD_ALERT)", escrow: "ESCROW: FROZEN", note: "Motif COUNTERFEIT. Escalade directe." },
-                    { step: "2. Intervention Admin", status: "DISPUTE: UNDER_REVIEW", escrow: "ESCROW: FROZEN", note: "L'admin inspecte les pièces et contacte le vendeur certifié." },
-                    { step: "3. Sanction & Remboursement", status: "DISPUTE: RESOLVED (FULL_REFUND)", escrow: "ESCROW: REFUNDED", note: "Acheteur remboursé intégralement. Pénalité appliquée au vendeur." }
-                ],
-                customControlsHtml: () => `
-                    <div class="bg-red-50 rounded-2xl p-3 border border-red-200 text-xs text-red-900">
-                        <div class="font-bold">Politique tolérance zéro NewKet :</div>
-                        <div>La contrefaçon entraîne le remboursement direct de l'acheteur et un avertissement ou bannissement de la boutique.</div>
-                    </div>
-                `
-            }
-        };
-
-        function switchView(view) {
-            document.getElementById('viewSimulation').classList.toggle('hidden', view !== 'simulation');
-            document.getElementById('viewGuide').classList.toggle('hidden', view !== 'guide');
-            document.getElementById('tabSimulation').classList.toggle('active', view === 'simulation');
-            document.getElementById('tabGuide').classList.toggle('active', view === 'guide');
+        case 'MAUVAISE_REF': {
+            const payer2 = document.getElementById('returnDeliveryPayer')?.value || 'VENDOR_FAULT';
+            acheteur = 0;
+            vendeur = payer2 === 'VENDOR_FAULT' ? -livraison : 0;
+            flexpay = payinFee;
+            newket = -payinFee;
+            explanation = `<div>• OTP de retour généré — le client renvoie l'article.</div>
+            <div>• Acheteur remboursé <strong>100%</strong>.</div>
+            <div>• Frais retour : ${payer2 === 'VENDOR_FAULT' ? '<strong>imputés au vendeur</strong> (faute de préparation)' : 'partagés selon accord'}.</div>`;
+            break;
         }
 
-        function onScenarioChange() {
-            const scKey = document.getElementById('scenarioSelect').value;
-            const sc = SCENARIOS[scKey];
-
-            document.getElementById('scenarioBadge').textContent = sc.badge;
-            document.getElementById('scenarioBadge').className = `text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${sc.badgeColor}`;
-            document.getElementById('scenarioDescription').textContent = sc.desc;
-            document.getElementById('scenarioCustomControls').innerHTML = sc.customControlsHtml();
-
-            renderTimeline(sc.timeline);
-            calc();
+        case 'PARTIAL_REFUND': {
+            const partial = parseFloat(document.getElementById('partialRefundInput')?.value) || 15000;
+            const restant = Math.max(0, articlesNets - partial);
+            const nvVendeur = restant + livraison;
+            const nvNk = restant * nkRate;
+            const nvPayout = nvVendeur * payoutRate;
+            acheteur = -(totalPayeAcheteur - partial);
+            vendeur = nvVendeur;
+            flexpay = payinFee + nvPayout;
+            newket = nvNk;
+            explanation = `<div>• Accord trouvé : acheteur conserve l'article et reçoit <strong>${fmt(partial)}</strong> de dédommagement.</div>
+            <div>• Vendeur reçoit le solde restant : <strong>+${fmt(nvVendeur)}</strong>.</div>
+            <div>• NewKet ajuste sa commission sur la valeur finale : <strong>+${fmt(nvNk)}</strong>.</div>`;
+            break;
         }
 
-        function renderTimeline(steps) {
-            const container = document.getElementById('timelineContainer');
-            container.innerHTML = steps.map((item, idx) => `
-                <div class="flex items-start gap-3 relative">
-                    <div class="w-6 h-6 rounded-full bg-black text-white text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5 z-10 shadow-sm">
-                        ${idx + 1}
-                    </div>
-                    <div class="bg-gray-50 border border-gray-100 rounded-2xl p-3 flex-1 space-y-1">
-                        <div class="flex justify-between items-center">
-                            <strong class="text-xs font-black text-gray-900">${item.step}</strong>
-                            <span class="text-[9px] font-mono font-bold bg-white px-2 py-0.5 rounded border border-gray-200">${item.status}</span>
-                        </div>
-                        <div class="text-[11px] text-gray-500">${item.note}</div>
-                        <div class="text-[9px] font-bold text-gray-400 font-mono">${item.escrow}</div>
-                    </div>
-                </div>
-            `).join('');
-        }
+        case 'COUNTERFEIT':
+            acheteur = 0;
+            vendeur = -livraison; // pénalité
+            flexpay = payinFee;
+            newket = -payinFee;
+            explanation = `<div class="text-red-700 font-bold">• Fraude / contrefaçon avérée.</div>
+            <div>• Acheteur remboursé <strong>100%</strong> immédiatement.</div>
+            <div>• Boutique vendeur gelée + pénalité : <strong>−${fmt(livraison)}</strong>.</div>
+            <div>• NewKet absorbe les frais de passerelle.</div>`;
+            break;
 
-        function resetFlexpayDefaults() {
-            document.getElementById('payin').value = 2.5;
-            document.getElementById('payout').value = 2.0;
-            calc();
-        }
+        case 'REMB_TECHNIQUE_FAIL':
+            acheteur = 0; // non reçu malgré statut REFUNDED
+            vendeur = 0;
+            flexpay = payinFee;
+            newket = -(payinFee);
+            explanation = `<div class="text-amber-700 font-bold">• ⚠️ ARBITRAGE #3 — Situation critique.</div>
+            <div>• Le statut est REFUNDED en base mais l'argent n'a pas été transféré.</div>
+            <div>• Une procédure manuelle de l'équipe financière est requise.</div>
+            <div>• Recommandation : file d'attente "remboursements en échec" avec retry automatique.</div>`;
+            break;
 
-        function calc() {
-            const prix = parseFloat(document.getElementById('prix').value) || 0;
-            const livraison = parseFloat(document.getElementById('livraison').value) || 0;
-            const promoRate = parseFloat(document.getElementById('promo').value) / 100;
-            const nkRate = parseFloat(document.getElementById('commNewket').value) / 100;
-            const payinRate = parseFloat(document.getElementById('payin').value) / 100;
-            const payoutRate = parseFloat(document.getElementById('payout').value) / 100;
+        default:
+            acheteur = vendeur = flexpay = newket = 0;
+            explanation = '';
+    }
 
-            document.getElementById('promoVal').textContent = (promoRate * 100).toFixed(0) + '%';
-            document.getElementById('commNewketVal').textContent = (nkRate * 100).toFixed(1) + '%';
-            document.getElementById('payinVal').textContent = (payinRate * 100).toFixed(1) + '%';
-            document.getElementById('payoutVal').textContent = (payoutRate * 100).toFixed(1) + '%';
+    // Update DOM
+    document.getElementById('badgeOutcome').textContent = SCENARIO_INFO[sc]?.badge || sc;
+    document.getElementById('m_acheteur_net').textContent = acheteur >= 0 ? `+${fmt(acheteur)}` : `−${fmt(Math.abs(acheteur))}`;
+    document.getElementById('m_vendeur_net').textContent = vendeur >= 0 ? `+${fmt(vendeur)}` : `−${fmt(Math.abs(vendeur))}`;
+    document.getElementById('m_vendeur_net').className = `text-base font-black font-mono mt-1 ${vendeur >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+    document.getElementById('m_flexpay_total').textContent = fmt(flexpay);
+    document.getElementById('m_newket_marge').textContent = newket >= 0 ? `+${fmt(newket)}` : `−${fmt(Math.abs(newket))}`;
+    document.getElementById('m_newket_marge').className = `text-base font-black font-mono mt-1 ${newket >= 0 ? 'text-blue-700' : 'text-rose-600'}`;
+    document.getElementById('financialExplanation').innerHTML = explanation;
+}
 
-            const scKey = document.getElementById('scenarioSelect').value;
+// =====================================================
+// COUNTERS
+// =====================================================
+function updateCounters(){
+    let gere=0, definir=0, risque=0;
+    PHASES.forEach(p => p.cas.forEach(c => {
+        if(c.statut==='gere') gere++;
+        else if(c.statut==='definir') definir++;
+        else if(c.statut==='risque') risque++;
+    }));
+    document.getElementById('cnt-gere').textContent = gere;
+    document.getElementById('cnt-definir').textContent = definir;
+    document.getElementById('cnt-risque').textContent = risque;
+}
 
-            // Calculs de base initiaux
-            const promoAmt = prix * promoRate;
-            const articlesNets = Math.max(0, prix - promoAmt);
-            const netVendeurStandard = articlesNets + livraison;
+// =====================================================
+// INIT
+// =====================================================
+document.querySelectorAll('.filter-chip').forEach(el=>{
+    // already set via onclick
+});
+['prix','livraison','promo','commNewket','payin','payout'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.addEventListener('input', calc);
+});
 
-            const commNewketStandard = articlesNets * nkRate;
-            const payoutFeeStandard = netVendeurStandard * payoutRate;
-            const baseAvantPayin = netVendeurStandard + commNewketStandard + payoutFeeStandard;
-
-            const totalPayeAcheteur = payinRate < 1 ? baseAvantPayin / (1 - payinRate) : baseAvantPayin;
-            const payinFeeStandard = totalPayeAcheteur - baseAvantPayin;
-
-            // Variables finales selon scénario
-            let acheteurFinal = -totalPayeAcheteur;
-            let vendeurFinal = netVendeurStandard;
-            let flexpayTotal = payinFeeStandard + payoutFeeStandard;
-            let newketMarge = commNewketStandard;
-            let badgeText = "Commande finalisée";
-            let explanation = "";
-
-            if (scKey === 'SUCCESS' || scKey === 'AUTO_RELEASE') {
-                acheteurFinal = -totalPayeAcheteur;
-                vendeurFinal = netVendeurStandard;
-                flexpayTotal = payinFeeStandard + payoutFeeStandard;
-                newketMarge = commNewketStandard;
-                badgeText = "✅ Vente réussie";
-                explanation = `
-                    <div>• <strong>Acheteur :</strong> A payé ${fmt(totalPayeAcheteur)} et a reçu sa commande.</div>
-                    <div>• <strong>Vendeur :</strong> Reçoit 100% de son montant prévu (${fmt(vendeurFinal)}) sur son M-Pesa.</div>
-                    <div>• <strong>FlexPay :</strong> Encaisse ${fmt(payinFeeStandard)} (Pay-in) + ${fmt(payoutFeeStandard)} (Payout) = ${fmt(flexpayTotal)}.</div>
-                    <div>• <strong>NewKet :</strong> Dégage un bénéfice net de <strong>+${fmt(newketMarge)}</strong> sans risque.</div>
-                `;
-            } else if (scKey === 'CANCELLATION_PRE_SHIP') {
-                const policy = document.getElementById('cancelRefundPolicy')?.value || 'WALLET';
-                badgeText = "🚫 Commande annulée";
-
-                if (policy === 'WALLET') {
-                    // Remboursé 100% en wallet NewKet
-                    acheteurFinal = 0; // Il a récupéré son argent en crédit NewKet
-                    vendeurFinal = 0;
-                    flexpayTotal = payinFeeStandard; // Pay-in perdu auprès de l'opérateur
-                    newketMarge = -payinFeeStandard; // Absorbé en trésorerie tant qu'il n'a pas réutilisé son avoir
-                    explanation = `
-                        <div>• <strong>Acheteur :</strong> Crédité de ${fmt(totalPayeAcheteur)} en Avoir NewKet pour une prochaine commande.</div>
-                        <div>• <strong>Vendeur :</strong> 0 FC (la marchandise n'est jamais partie).</div>
-                        <div>• <strong>FlexPay :</strong> A conservé ${fmt(payinFeeStandard)} de frais Pay-in.</div>
-                        <div>• <strong>NewKet :</strong> Retient les fonds sur la plateforme et sécurise un réachat futur sans perdre le client.</div>
-                    `;
-                } else if (policy === 'ABSORB_NEWKET') {
-                    acheteurFinal = 0; // Remboursé 100% cash
-                    vendeurFinal = 0;
-                    flexpayTotal = payinFeeStandard;
-                    newketMarge = -payinFeeStandard; // Perte nette pour NewKet
-                    explanation = `
-                        <div class="text-rose-700 font-bold">• Attention : Remboursement intégral cash.</div>
-                        <div>• L'acheteur récupère 100% de ses ${fmt(totalPayeAcheteur)}.</div>
-                        <div>• Comme l'opérateur ne rend pas les 2.5% (${fmt(payinFeeStandard)}), c'est NewKet qui subit une perte de <strong>-${fmt(payinFeeStandard)}</strong>.</div>
-                    `;
-                } else {
-                    // NET REFUND
-                    const rembNet = totalPayeAcheteur - payinFeeStandard;
-                    acheteurFinal = -payinFeeStandard; // Il a perdu les frais télécoms
-                    vendeurFinal = 0;
-                    flexpayTotal = payinFeeStandard;
-                    newketMarge = 0;
-                    explanation = `
-                        <div>• L'acheteur est remboursé de ${fmt(rembNet)} (Articles + Livraison).</div>
-                        <div>• Les frais de passerelle télécom (${fmt(payinFeeStandard)}) restent à sa charge. NewKet ne perd rien (Marge = 0 FC).</div>
-                    `;
-                }
-            } else if (scKey === 'NOT_RECEIVED') {
-                badgeText = "❌ Litige Colis Perdu";
-                acheteurFinal = 0; // Remboursé intégralement
-                vendeurFinal = 0;  // Vendeur ne touche rien
-                flexpayTotal = payinFeeStandard;
-                newketMarge = -payinFeeStandard;
-                explanation = `
-                    <div>• <strong>Verdict :</strong> Colis égaré. L'acheteur est protégé à 100% par le séquestre NewKet.</div>
-                    <div>• Le vendeur ne touche pas de paiement pour cet article non reçu.</div>
-                    <div>• Frais de livraison : non versés au transporteur si sa faute est avérée.</div>
-                `;
-            } else if (scKey === 'RETURN_DEFECTIVE') {
-                badgeText = "🔄 Retour Produit avec OTP";
-                const deliveryPayer = document.getElementById('returnDeliveryPayer')?.value || 'VENDOR_FAULT';
-
-                acheteurFinal = - (deliveryPayer === 'BUYER_PAYS' ? livraison : 0);
-                vendeurFinal = (deliveryPayer === 'VENDOR_FAULT' ? -livraison : 0);
-                flexpayTotal = payinFeeStandard;
-                newketMarge = 0;
-
-                explanation = `
-                    <div>• L'acheteur a retourné l'article non conforme au vendeur via l'OTP de retour sécurisé.</div>
-                    <div>• L'acheteur est remboursé de ses articles (${fmt(articlesNets)}).</div>
-                    <div>• <strong>Frais motard :</strong> ${deliveryPayer === 'VENDOR_FAULT' ? 'Imputés au vendeur fautif (-5 000 FC)' : 'Pris en charge selon la règle définie'}.</div>
-                `;
-            } else if (scKey === 'PARTIAL_REFUND') {
-                badgeText = "🤝 Accord Amiable Partiel";
-                const partialAmt = parseFloat(document.getElementById('partialRefundInput')?.value) || 15000;
-                if (document.getElementById('partialAmtLabel')) {
-                    document.getElementById('partialAmtLabel').textContent = fmt(partialAmt);
-                }
-
-                const articlesRestants = Math.max(0, articlesNets - partialAmt);
-                const nouveauNetVendeur = articlesRestants + livraison;
-                const nouvelleCommNk = articlesRestants * nkRate;
-                const nouveauPayoutFee = nouveauNetVendeur * payoutRate;
-
-                acheteurFinal = -(totalPayeAcheteur - partialAmt);
-                vendeurFinal = nouveauNetVendeur;
-                flexpayTotal = payinFeeStandard + nouveauPayoutFee;
-                newketMarge = nouvelleCommNk;
-
-                explanation = `
-                    <div>• <strong>Accord trouvé :</strong> Acheteur conserve l'article et reçoit <strong>${fmt(partialAmt)}</strong> de dédommagement.</div>
-                    <div>• <strong>Vendeur :</strong> Reçoit le solde net restant (${fmt(vendeurFinal)}) sur son compte Mobile Money.</div>
-                    <div>• <strong>NewKet :</strong> Ajuste sa commission sur la valeur finale (${fmt(newketMarge)}). Tout le monde est satisfait.</div>
-                `;
-            } else if (scKey === 'COUNTERFEIT_FRAUD') {
-                badgeText = "🚨 Fraude Sanctionnée";
-                acheteurFinal = 0; // Remboursé 100%
-                vendeurFinal = -livraison; // Pénalisé
-                flexpayTotal = payinFeeStandard;
-                newketMarge = -payinFeeStandard;
-                explanation = `
-                    <div class="text-red-700 font-bold">• Fraude ou contrefaçon avérée :</div>
-                    <div>• L'acheteur est remboursé à 100% immédiatement.</div>
-                    <div>• La boutique du vendeur est gelée et une pénalité lui est imputée.</div>
-                `;
-            }
-
-            // Affichage dans le DOM
-            document.getElementById('badgeOutcome').textContent = badgeText;
-            document.getElementById('m_acheteur_net').textContent = acheteurFinal >= 0 ? `+${fmt(acheteurFinal)}` : `${fmt(acheteurFinal)}`;
-            document.getElementById('m_vendeur_net').textContent = vendeurFinal >= 0 ? `+${fmt(vendeurFinal)}` : `${fmt(vendeurFinal)}`;
-            document.getElementById('m_flexpay_total').textContent = fmt(flexpayTotal);
-            document.getElementById('m_newket_marge').textContent = newketMarge >= 0 ? `+${fmt(newketMarge)}` : `${fmt(newketMarge)}`;
-            document.getElementById('m_newket_marge').className = `text-base font-black font-mono mt-1 ${newketMarge >= 0 ? 'text-blue-700' : 'text-rose-600'}`;
-
-            document.getElementById('financialExplanation').innerHTML = explanation;
-        }
-
-        // Initialisation
-        ['prix', 'livraison', 'promo', 'commNewket', 'payin', 'payout'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.addEventListener('input', calc);
-        });
-
-        onScenarioChange();
-    </script>
+updateCounters();
+renderPhase();
+onScenarioChange();
+</script>
 </body>
-
 </html>
