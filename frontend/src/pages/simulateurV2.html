@@ -830,8 +830,7 @@ function calc(){
     // Update DOM
     document.getElementById('badgeOutcome').textContent = SCENARIO_INFO[sc]?.badge || sc;
     document.getElementById('m_acheteur_net').textContent = acheteur >= 0 ? `+${fmt(acheteur)}` : `−${fmt(Math.abs(acheteur))}`;
-    document.getElementById('m_acheteur_net').className = `text-base font-black font-mono mt-1 ${acheteur < 0 ? 'text-gray-900' : 'text-emerald-700'}`;
-    document.getElementById('m_acheteur_net').style.color = acheteur < 0 ? '#0f172a' : '#047857';
+    document.getElementById('m_acheteur_net').className = `text-base font-black font-mono mt-1 ${acheteur >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
     document.getElementById('m_vendeur_net').textContent = vendeur >= 0 ? `+${fmt(vendeur)}` : `−${fmt(Math.abs(vendeur))}`;
     document.getElementById('m_vendeur_net').className = `text-base font-black font-mono mt-1 ${vendeur >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
     document.getElementById('m_flexpay_total').textContent = fmt(flexpay);
