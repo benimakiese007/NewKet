@@ -47,28 +47,58 @@
         }
 
         @media print {
+            /* ===== RESET COMPLET DU LAYOUT POUR L'IMPRESSION ===== */
+            /* Le body utilise flex + min-h-screen + items-center → rendu blanc sur Chrome print */
+            html {
+                height: auto !important;
+                min-height: 0 !important;
+            }
             body {
+                display: block !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
                 background: #ffffff !important;
                 padding: 0 !important;
                 margin: 0 !important;
+                /* Reset Tailwind flex utilities */
+                flex-direction: unset !important;
+                align-items: unset !important;
+                justify-content: unset !important;
             }
+            /* Cacher les éléments non imprimables */
             .no-print,
-            .fixed,
             nav,
             header,
             footer {
                 display: none !important;
             }
+            /* Cacher le fond décoratif (position:fixed) */
+            [class*="inset-0"],
+            [style*="position: fixed"],
+            [style*="position:fixed"] {
+                display: none !important;
+            }
+            /* Reset main : my-auto (margin:auto) ne fonctionne pas en block print */
             main {
+                display: block !important;
                 max-width: 100% !important;
                 width: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
             }
-            .invoice-card {
+            /* Supprimer overflow:hidden et les ombres qui peuvent masquer le contenu */
+            .invoice-card,
+            [class*="overflow-hidden"] {
+                overflow: visible !important;
                 border: none !important;
                 box-shadow: none !important;
                 border-radius: 0 !important;
+            }
+            /* S'assurer que le contenu de la facture est bien visible */
+            #contentState,
+            #contentState * {
+                visibility: visible !important;
             }
             @page {
                 size: A4 portrait;
