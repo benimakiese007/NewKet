@@ -40,6 +40,7 @@
         .badge-definir { background:#fef9c3; color:#854d0e; }
         .badge-risque  { background:#fee2e2; color:#991b1b; }
         .badge-arbitrage { background:#ede9fe; color:#5b21b6; }
+        .badge-provisoire { background:#fff7ed; color:#9a3412; }
 
         /* Situation card */
         .cas-card { transition: box-shadow .15s; }
@@ -114,6 +115,7 @@
             <span class="text-[11px] font-black px-2.5 py-1 rounded-full badge-gere">✅ <span id="cnt-gere">0</span> Géré</span>
             <span class="text-[11px] font-black px-2.5 py-1 rounded-full badge-definir">⚠️ <span id="cnt-definir">0</span> À Définir</span>
             <span class="text-[11px] font-black px-2.5 py-1 rounded-full badge-risque">🔴 <span id="cnt-risque">0</span> Risque</span>
+            <span class="text-[11px] font-black px-2.5 py-1 rounded-full badge-provisoire">🟡 <span id="cnt-provisoire">0</span> Provisoire</span>
             <span class="text-[11px] font-black px-2.5 py-1 rounded-full badge-arbitrage">🏛️ 3 Arbitrages</span>
         </div>
     </div>
@@ -144,6 +146,7 @@
                 <button onclick="toggleFilter('all')" id="filter-all" class="filter-chip active text-[11px] font-black px-3 py-1.5 rounded-full border border-gray-200">Tous</button>
                 <button onclick="toggleFilter('gere')" id="filter-gere" class="filter-chip text-[11px] font-black px-3 py-1.5 rounded-full border border-gray-200">✅ Géré</button>
                 <button onclick="toggleFilter('definir')" id="filter-definir" class="filter-chip text-[11px] font-black px-3 py-1.5 rounded-full border border-gray-200">⚠️ À Définir</button>
+                <button onclick="toggleFilter('provisoire')" id="filter-provisoire" class="filter-chip text-[11px] font-black px-3 py-1.5 rounded-full border border-gray-200">🟡 Provisoire</button>
                 <button onclick="toggleFilter('risque')" id="filter-risque" class="filter-chip text-[11px] font-black px-3 py-1.5 rounded-full border border-gray-200">🔴 Risque</button>
             </div>
         </div>
@@ -299,25 +302,25 @@
     <div id="view-arbitrage" class="hidden space-y-4">
 
         <div class="bg-purple-50 rounded-3xl p-5 border border-purple-100">
-            <p class="text-xs font-black uppercase text-purple-700 mb-1">🏛️ Points d'arbitrage urgents</p>
-            <p class="text-xs text-purple-600">Ces 3 décisions sont non résolues dans le code actuel. L'équipe fondatrice doit les trancher.</p>
+            <p class="text-xs font-black uppercase text-purple-700 mb-1">🏛️ Points d'arbitrage</p>
+            <p class="text-xs text-purple-600">Cas 31 résolu ✅ — Cas 19 provisoire 🟡 — Cas 21 en attente réunion fondateurs ⏳</p>
         </div>
 
         <!-- Arbitrage 1 -->
-        <div class="arb-card bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
+        <div class="arb-card bg-white rounded-3xl p-5 shadow-sm border border-orange-100">
             <div class="flex items-start justify-between mb-3">
                 <div>
-                    <span class="text-[10px] font-black uppercase badge-arbitrage px-2 py-0.5 rounded-full">Cas 19 — Arbitrage #1</span>
+                    <span class="text-[10px] font-black uppercase badge-provisoire px-2 py-0.5 rounded-full">Cas 19 — 🟡 Provisoire</span>
                     <h3 class="text-sm font-black mt-2">Refus de livraison sur place</h3>
                 </div>
                 <span class="text-2xl">⛔</span>
             </div>
             <p class="text-xs text-gray-600 mb-3 leading-relaxed">
-                Le client inspecte le produit avec le livreur, constate un défaut et <strong>refuse de donner l'OTP</strong>. Problème : le litige standard s'ouvre seulement après validation de l'OTP. L'argent reste bloqué indéfiniment.
+                Le client inspecte le produit avec le livreur, constate un défaut et <strong>refuse de donner l'OTP</strong>. Le litige standard s'ouvre seulement après validation de l'OTP → l'argent reste bloqué indéfiniment.
             </p>
-            <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100 mb-3">
-                <p class="text-[10px] font-black uppercase text-gray-400 mb-1">Question pour l'équipe</p>
-                <p class="text-xs font-bold text-gray-700">Faut-il un bouton <span class="bg-red-100 text-red-700 px-1 rounded">"Refuser la livraison"</span> pour que le livreur puisse annuler la commande sur place et déclencher un remboursement immédiat ?</p>
+            <div class="bg-orange-50 rounded-2xl p-3 border border-orange-100 mb-3">
+                <p class="text-[10px] font-black uppercase text-orange-700 mb-1">Solution proposée — À valider en équipe</p>
+                <p class="text-xs text-gray-700">Créer une 3ème option sur l'écran OTP : <span class="bg-orange-100 text-orange-800 px-1 rounded font-bold">"Signaler un problème"</span> → motif obligatoire + photo → statut <code class="bg-gray-100 px-1 rounded">DISPUTE_ON_DELIVERY</code> → motard repart avec le colis → admin tranche dans 24h.</p>
             </div>
             <div class="border-t border-gray-100 pt-3">
                 <p class="text-[10px] font-black uppercase text-gray-400 mb-1">Modélisation financière (refus abusif sans défaut)</p>
@@ -327,7 +330,6 @@
                     <div class="bg-blue-50 rounded-xl p-2 text-blue-700 font-bold">NewKet : +2,20 $ (commission)</div>
                     <div class="bg-gray-50 rounded-xl p-2 text-gray-700 font-bold">FlexPay : +4,65 $ (fees)</div>
                 </div>
-                <p class="text-[11px] text-gray-500 mt-2 italic">Base : 100 $ article + 10 $ livraison. La commission NewKet est toujours prélevée car il y a eu mouvement financier.</p>
             </div>
         </div>
 
@@ -335,7 +337,7 @@
         <div class="arb-card bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
             <div class="flex items-start justify-between mb-3">
                 <div>
-                    <span class="text-[10px] font-black uppercase badge-arbitrage px-2 py-0.5 rounded-full">Cas 21 — Arbitrage #2</span>
+                    <span class="text-[10px] font-black uppercase badge-definir px-2 py-0.5 rounded-full">Cas 21 — ⏳ Réunion fondateurs</span>
                     <h3 class="text-sm font-black mt-2">Extorsion / Vol d'OTP</h3>
                 </div>
                 <span class="text-2xl">🥷</span>
@@ -344,26 +346,35 @@
                 Le client <strong>reçoit physiquement le colis</strong> mais refuse de donner l'OTP au vendeur. Le vendeur perd sa marchandise et ne peut pas prouver la livraison. L'argent reste gelé sous séquestre.
             </p>
             <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
-                <p class="text-[10px] font-black uppercase text-gray-400 mb-1">Question pour l'équipe</p>
-                <p class="text-xs font-bold text-gray-700">Comment le vendeur remonte-t-il cette urgence ? Faut-il un <span class="bg-purple-100 text-purple-700 px-1 rounded">bouton d'urgence</span> avec géolocalisation ou signature du livreur comme preuve alternative ?</p>
+                <p class="text-[10px] font-black uppercase text-gray-400 mb-2">3 options sur la table</p>
+                <div class="space-y-2 text-xs text-gray-700">
+                    <div class="flex gap-2"><span class="font-black text-gray-500">A)</span><span><strong>Timer automatique</strong> — escrow libéré X heures après remise physique</span></div>
+                    <div class="flex gap-2"><span class="font-black text-blue-600">B)</span><span><strong class="text-blue-700">Bouton urgence vendeur</strong> + admin tranche dans 4h sur preuve motard <em>(recommandé court terme)</em></span></div>
+                    <div class="flex gap-2"><span class="font-black text-purple-600">C)</span><span><strong class="text-purple-700">App motard témoin neutre</strong> — confirme la remise → déclenche le timer OTP <em>(recommandé long terme)</em></span></div>
+                </div>
             </div>
         </div>
 
         <!-- Arbitrage 3 -->
-        <div class="arb-card bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
+        <div class="arb-card bg-white rounded-3xl p-5 shadow-sm border border-emerald-100">
             <div class="flex items-start justify-between mb-3">
                 <div>
-                    <span class="text-[10px] font-black uppercase badge-arbitrage px-2 py-0.5 rounded-full">Cas 31 — Arbitrage #3</span>
+                    <span class="text-[10px] font-black uppercase badge-gere px-2 py-0.5 rounded-full">Cas 31 — ✅ Résolu</span>
                     <h3 class="text-sm font-black mt-2">Remboursement technique échoué</h3>
                 </div>
-                <span class="text-2xl">⚠️</span>
+                <span class="text-2xl">✅</span>
             </div>
             <p class="text-xs text-gray-600 mb-3 leading-relaxed">
-                Le statut passe à <code class="bg-gray-100 px-1 rounded">REFUNDED</code> dans la base de données, mais <strong>le transfert Mobile Money échoue</strong> côté opérateur. Le client n'a pas reçu son argent mais le système considère la transaction comme résolue.
+                Le statut passe à <code class="bg-gray-100 px-1 rounded">REFUNDED</code> dans la base de données, mais <strong>le transfert Mobile Money échoue</strong> côté opérateur. Le client n'a pas reçu son argent.
             </p>
-            <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
-                <p class="text-[10px] font-black uppercase text-gray-400 mb-1">Question pour l'équipe</p>
-                <p class="text-xs font-bold text-gray-700">Quel est le <span class="bg-yellow-100 text-yellow-700 px-1 rounded">processus comptable manuel</span> de l'équipe financière pour détecter et corriger ces cas ? Faut-il une file d'attente de remboursements en échec ?</p>
+            <div class="bg-emerald-50 rounded-2xl p-3 border border-emerald-100">
+                <p class="text-[10px] font-black uppercase text-emerald-700 mb-2">Décision validée — À implémenter dans flexpaie.js</p>
+                <div class="space-y-1 text-xs text-gray-700">
+                    <div class="flex gap-2 items-start"><span class="text-emerald-600 font-black">1.</span><span>FlexPay envoie l'argent</span></div>
+                    <div class="flex gap-2 items-start"><span class="text-emerald-600 font-black">2.</span><span>FlexPay confirme OK</span></div>
+                    <div class="flex gap-2 items-start"><span class="text-emerald-600 font-black">3.</span><span>Base écrit <code class="bg-gray-100 px-1 rounded">REFUNDED</code> (jamais avant)</span></div>
+                    <div class="flex gap-2 items-start"><span class="text-red-500 font-black">!</span><span>Si échec → <code class="bg-gray-100 px-1 rounded">REFUND_PENDING</code> → retry 3×/30min → alerte admin → SMS acheteur garanti</span></div>
+                </div>
             </div>
         </div>
 
@@ -384,7 +395,7 @@ const PHASES = [
         cas: [
             { id:1, titre:'Produit en rupture de stock', partie:'Client', statut:'gere', detail:'Bloqué avec le message "Stock insuffisant". Aucun paiement n\'est prélevé.' },
             { id:2, titre:'Variante épuisée (taille / couleur)', partie:'Client', statut:'gere', detail:'Bloqué avec le message "Stock insuffisant pour cette variante". Le client peut choisir une autre variante.' },
-            { id:3, titre:'Vendeur ne répond pas au devis de livraison', partie:'Client', statut:'definir', detail:'[À DÉFINIR] Le client est bloqué indéfiniment. Aucun délai maximum d\'expiration n\'est fixé. Risque d\'abandon de commande élevé.' },
+            { id:3, titre:'Vendeur ne répond pas au devis de livraison', partie:'Client', statut:'gere', detail:'[DÉCIDÉ] Archivage automatique après 6 mois sans réponse. Un détecteur de vendeurs fantômes sera visible dans le dashboard admin (score + alertes). À implémenter après les priorités critiques.' },
             { id:4, titre:'Client refuse le devis de livraison', partie:'Vendeur', statut:'gere', detail:'Annulation propre. Le stock est automatiquement restauré côté vendeur.' },
             { id:5, titre:'Vendeur rejette la commande avant le paiement', partie:'Client', statut:'gere', detail:'Annulation propre. Le stock est automatiquement restauré.' },
             { id:6, titre:'Le devis expire sans réponse du client', partie:'Vendeur', statut:'gere', detail:'Annulation automatique de la commande après expiration du délai de devis.' },
@@ -414,12 +425,12 @@ const PHASES = [
         subtitle: 'Avant validation du code OTP',
         note: 'L\'OTP est détenu uniquement par le client. Le vendeur ne peut pas valider la livraison sans ce code.',
         cas: [
-            { id:16, titre:'Le vendeur ne livre jamais le produit', partie:'Client', statut:'definir', detail:'[À DÉFINIR] L\'argent reste bloqué sous séquestre. Le client garde son OTP. Il manque un délai maximum (timer) pour annuler et rembourser automatiquement.' },
+            { id:16, titre:'Le vendeur ne livre pas dans le délai estimé', partie:'Client', statut:'provisoire', detail:'[PROVISOIRE — À REVOIR] Si le délai estimé (champ existant dans la modale devis) est dépassé : notification envoyée à l\'acheteur et au vendeur. Pas de litige automatique — l\'acheteur décide lui-même d\'escalader. Logique à revalider en équipe.' },
             { id:17, titre:'Le client est absent au lieu de rendez-vous', partie:'Vendeur', statut:'gere', detail:'Le vendeur peut annuler la commande pour motif d\'absence du client. Le stock est restauré, l\'argent remboursé.' },
             { id:18, titre:'Le vendeur tente de deviner l\'OTP', partie:'Vendeur', statut:'gere', detail:'Le compte vendeur est bloqué sur cette commande après 5 tentatives erronées. Alerte admin générée.' },
-            { id:19, titre:'Client constate un défaut et refuse de donner l\'OTP', partie:'Les deux', statut:'definir', detail:'[À DÉFINIR — ARBITRAGE #1] Le litige standard ne s\'ouvre qu\'après validation OTP. L\'argent reste bloqué. Il faut une procédure de "Refus de livraison" sur place.', isArbitrage:true },
+            { id:19, titre:'Client constate un défaut et refuse de donner l\'OTP', partie:'Les deux', statut:'provisoire', detail:'[PROVISOIRE — ÉQUIPE] Solution proposée : créer une 3ème option "Signaler un problème" sur l\'écran OTP. L\'acheteur choisit un motif + photo obligatoire → statut DISPUTE_ON_DELIVERY → motard repart avec le colis → admin tranche dans 24h. L\'OTP n\'est jamais donné pour un produit abîmé. À valider en équipe avant implémentation.', isArbitrage:true },
             { id:20, titre:'Client donne l\'OTP sans vérifier le contenu', partie:'Client', statut:'risque', detail:'[RISQUE] Erreur humaine non corrigible. La livraison est considérée comme validée. Le client devra prouver sa bonne foi lors d\'un litige ultérieur.' },
-            { id:21, titre:'Client prend le colis mais refuse de donner l\'OTP', partie:'Vendeur', statut:'definir', detail:'[À DÉFINIR — ARBITRAGE #2] Le vendeur perd sa marchandise et ne peut pas prouver la livraison. Il faut une procédure d\'urgence pour signaler cette fraude.', isArbitrage:true },
+            { id:21, titre:'Client prend le colis mais refuse de donner l\'OTP', partie:'Vendeur', statut:'definir', detail:'[À DÉFINIR — RÉUNION FONDATEURS] 3 options sur la table : A) Timer automatique (escrow libéré X heures après remise physique), B) Bouton urgence vendeur + admin tranche dans 4h sur preuve motard (recommandé court terme), C) App motard comme témoin neutre qui confirme la remise (recommandé long terme). Décision en attente.', isArbitrage:true },
         ]
     },
     {
@@ -436,7 +447,7 @@ const PHASES = [
             { id:27, titre:'Client oublie de confirmer la réception', partie:'Vendeur', statut:'gere', detail:'À l\'expiration du délai d\'escrow (24h), l\'argent est libéré automatiquement au vendeur (AUTO_RELEASED).' },
             { id:28, titre:'Vendeur silencieux face à un litige (24h)', partie:'Vendeur', statut:'gere', detail:'Le client obtient gain de cause automatiquement. Remboursement déclenché sans intervention admin.' },
             { id:29, titre:'Désaccord total vendeur ↔ client sur un litige', partie:'Les deux', statut:'gere', detail:'Escalade à l\'administration de la plateforme qui tranche. Le séquestre reste gelé pendant l\'arbitrage.' },
-            { id:30, titre:'L\'admin ne tranche pas dans les 72h', partie:'Les deux', statut:'definir', detail:'[À DÉFINIR] Une alerte est générée mais aucune décision automatique n\'est prise. L\'argent reste gelé indéfiniment.' },
+            { id:30, titre:'L\'admin ne tranche pas dans les 72h', partie:'Les deux', statut:'gere', detail:'[DÉCIDÉ] Pas d\'action automatique — les deux parties attendent la décision humaine. Prévention par alertes multi-canaux : Slack dès ouverture, rappel mail à 24h/48h/72h, badge urgent dashboard admin, notification push si litige > 48h sans réponse.' },
         ]
     },
     {
@@ -445,9 +456,9 @@ const PHASES = [
         icon: 'solar:check-circle-bold',
         subtitle: 'Clôture financière et protection long terme',
         cas: [
-            { id:31, titre:'Remboursement technique échoué (API opérateur)', partie:'Client', statut:'definir', detail:'[À DÉFINIR — ARBITRAGE #3] Le statut passe à REFUNDED dans la base, mais le transfert Mobile Money échoue. Le client n\'a pas reçu son argent. Procédure manuelle nécessaire.', isArbitrage:true },
+            { id:31, titre:'Remboursement technique échoué (API opérateur)', partie:'Client', statut:'gere', detail:'[DÉCIDÉ] Règle : on n\'écrit jamais REFUNDED avant confirmation FlexPay. Nouveau flow : FlexPay envoie → FlexPay confirme OK → base écrit REFUNDED. Si échec : statut REFUND_PENDING, retry auto 3×/30min, puis alerte admin + file manuelle. SMS acheteur : "Remboursement en cours, 24h max". Implémentation dans flexpaie.js.', isArbitrage:true },
             { id:32, titre:'Client abuse du système (5+ litiges en 30 jours)', partie:'Vendeurs', statut:'gere', detail:'Le système détecte l\'abus et impose une vérification administrative directe sur ses futures plaintes.' },
-            { id:33, titre:'Vendeur cumule trop de litiges perdus ou retards', partie:'Clients', statut:'definir', detail:'[À DÉFINIR] Aucun système automatique de suspension de compte vendeur ou de score de fiabilité n\'est en place.' },
+            { id:33, titre:'Vendeur cumule trop de litiges perdus ou retards', partie:'Clients', statut:'gere', detail:'[DÉCIDÉ] Suspension vendeur = décision manuelle admin uniquement. Pas de suspension automatique. Un score de fiabilité sera visible dans le dashboard admin pour aider la décision. À implémenter plus tard.' },
         ]
     }
 ];
@@ -458,8 +469,8 @@ const SCENARIO_INFO = {
     AUTO_RELEASE: { desc:'Le livreur dépose le colis. Le client oublie ou tarde à valider. Après 24h, les fonds sont automatiquement libérés au vendeur.', badge:'⚡ Auto-Release', timeline:['PAID_HELD → IN_DELIVERY','DELIVERED (timer 24h)','COMPLETED auto','ESCROW: AUTO_RELEASED'] },
     CANCEL_BUYER: { desc:'L\'acheteur annule avant l\'expédition. Les frais de pay-in FlexPay (2,5%) sont non remboursables par l\'opérateur.', badge:'🚫 Annulation', timeline:['PAID_HELD','CANCELLED (demande acheteur)','ESCROW: REFUNDED (partiel)'] },
     CANCEL_VENDOR: { desc:'Le vendeur signale une rupture de stock ou annule. L\'acheteur est remboursé, mais les frais pay-in sont perdus.', badge:'🚫 Annulation vendeur', timeline:['PAID_HELD','CANCELLED (vendeur)','ESCROW: REFUNDED'] },
-    REFUS_ABUSIF: { desc:'Le client réceptionne le colis avec le livreur, refuse de donner l\'OTP sans motif valable. La commission NewKet est prélevée. Le vendeur récupère ses frais de livraison. Le client est pénalisé.', badge:'⛔ Refus abusif', timeline:['PAID_HELD → IN_DELIVERY','REFUS OTP sur place','DISPUTE_OPEN → FROZEN','RESOLVED: vendeur + frais livraison'] },
-    OTP_EXTORSION: { desc:'Le client prend physiquement le colis mais refuse de donner l\'OTP au livreur. L\'argent reste gelé. Procédure d\'urgence à définir.', badge:'🥷 Extorsion OTP', timeline:['DELIVERED (physique)','OTP retenu par client','FROZEN (séquestre bloqué)','[EN ATTENTE — procédure manuelle]'] },
+    REFUS_ABUSIF: { desc:'[PROVISOIRE — ÉQUIPE] Le client constate un défaut sur place. Solution proposée : bouton "Signaler un problème" → motif + photo → DISPUTE_ON_DELIVERY → motard repart → admin tranche 24h. Commission NewKet prélevée car mouvement financier.', badge:'⛔ Refus / Défaut', timeline:['PAID_HELD → IN_DELIVERY','Acheteur : Signaler un problème','DISPUTE_ON_DELIVERY → FROZEN','Admin tranche dans 24h'] },
+    OTP_EXTORSION: { desc:'[RÉUNION FONDATEURS] 3 options : A) Timer automatique après remise physique, B) Bouton urgence vendeur + admin 4h (court terme), C) App motard témoin neutre (long terme). Décision en attente.', badge:'🥷 Extorsion OTP', timeline:['DELIVERED (physique)','OTP retenu par client','FROZEN (séquestre bloqué)','[EN ATTENTE — réunion fondateurs]'] },
     NOT_RECEIVED: { desc:'Le vendeur ne livre pas. Le client n\'a jamais reçu le colis. Le séquestre est gelé. Sans preuve de livraison sous 24h, remboursement automatique au client.', badge:'❌ Non reçu', timeline:['PAID_HELD → PROCESSING','Délai dépassé','DISPUTE_OPEN → FROZEN','REFUNDED (client)'] },
     PRODUIT_ENDOMMAGE: { desc:'Le produit arrive endommagé. Après OTP validé, litige ouvert. Négociation pour remboursement partiel ou total.', badge:'💥 Endommagé', timeline:['COMPLETED (OTP)','DISPUTE_OPEN → FROZEN','SELLER_PENDING (24h réponse)','PARTIAL ou FULL REFUND'] },
     NON_CONFORME: { desc:'L\'article reçu ne correspond pas à la description. Litige ouvert, accord amiable ou retour.', badge:'📦 Non conforme', timeline:['COMPLETED (OTP)','DISPUTE_OPEN','Négociation','RESOLVED ou AWAITING_RETURN'] },
@@ -467,7 +478,7 @@ const SCENARIO_INFO = {
     MAUVAISE_REF: { desc:'Le vendeur a envoyé le mauvais article. Retour obligatoire à la charge du vendeur. OTP de retour généré.', badge:'🔀 Mauvaise référence', timeline:['COMPLETED (OTP)','DISPUTE_OPEN','AWAITING_RETURN (OTP retour)','REFUNDED + frais retour vendeur'] },
     PARTIAL_REFUND: { desc:'Accord amiable trouvé : l\'acheteur conserve l\'article et reçoit un dédommagement. Le séquestre est divisé entre les deux parties.', badge:'🤝 Accord amiable', timeline:['DISPUTE_OPEN → FROZEN','SELLER_PENDING','Accord partiel','RESOLVED (séquestre divisé)'] },
     COUNTERFEIT: { desc:'Contrefaçon ou fraude avérée. Escalade admin immédiate. Remboursement 100% acheteur. Boutique vendeur gelée. Pénalité financière.', badge:'🚨 Fraude', timeline:['DISPUTE_OPEN → UNDER_REVIEW','Boutique gelée','FULL_REFUND acheteur','Pénalité vendeur'] },
-    REMB_TECHNIQUE_FAIL: { desc:'Le statut REFUNDED est enregistré en base, mais l\'API Mobile Money échoue à effectuer le virement. Procédure manuelle requise.', badge:'⚠️ Échec technique', timeline:['RESOLVED en base','API Mobile Money : ÉCHEC','Statut : REFUNDED (fictif)','[QUEUE MANUELLE NÉCESSAIRE]'] },
+    REMB_TECHNIQUE_FAIL: { desc:'[DÉCIDÉ] Nouveau flow : FlexPay envoie → FlexPay confirme → base écrit REFUNDED. Si échec : statut REFUND_PENDING, retry 3×/30min, puis alerte admin + file manuelle. SMS acheteur garanti.', badge:'⚠️ Échec technique', timeline:['Admin décide remboursement','FlexPay envoie → confirme OK','Base écrit REFUNDED','Si échec : REFUND_PENDING → retry → alerte admin'] },
 };
 
 // =====================================================
@@ -488,12 +499,14 @@ function statusClass(s){
     if(s==='gere') return 'badge-gere';
     if(s==='definir') return 'badge-definir';
     if(s==='risque') return 'badge-risque';
+    if(s==='provisoire') return 'badge-provisoire';
     return '';
 }
 function statusLabel(s){
     if(s==='gere') return '✅ Géré';
     if(s==='definir') return '⚠️ À Définir';
     if(s==='risque') return '🔴 Risque';
+    if(s==='provisoire') return '🟡 Provisoire';
     return s;
 }
 
@@ -829,15 +842,17 @@ function calc(){
 // COUNTERS
 // =====================================================
 function updateCounters(){
-    let gere=0, definir=0, risque=0;
+    let gere=0, definir=0, risque=0, provisoire=0;
     PHASES.forEach(p => p.cas.forEach(c => {
         if(c.statut==='gere') gere++;
         else if(c.statut==='definir') definir++;
         else if(c.statut==='risque') risque++;
+        else if(c.statut==='provisoire') provisoire++;
     }));
     document.getElementById('cnt-gere').textContent = gere;
     document.getElementById('cnt-definir').textContent = definir;
     document.getElementById('cnt-risque').textContent = risque;
+    document.getElementById('cnt-provisoire').textContent = provisoire;
 }
 
 // =====================================================
