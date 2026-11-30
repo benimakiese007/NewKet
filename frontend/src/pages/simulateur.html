@@ -185,7 +185,7 @@
                         <strong id="r_promo" class="font-mono">−5 400 FC</strong>
                     </div>
                     <div class="flex justify-between py-1.5 font-bold text-gray-900 bg-gray-50 px-3 rounded-xl">
-                        <span>= Net dû au vendeur</span>
+                        <span>= Vendeur reçoit (après PayOut 2%)</span>
                         <strong id="r_netVendeur" class="font-mono text-sm">44 600 FC</strong>
                     </div>
                     <div class="flex justify-between py-1.5 text-amber-700">
@@ -277,16 +277,21 @@
             document.getElementById('payinVal').textContent = (payinRate * 100).toFixed(1) + '%';
             document.getElementById('payoutVal').textContent = (payoutRate * 100).toFixed(1) + '%';
 
+            // Nouvelle logique validée NewKet :
+            // Client absorbe : commission NewKet 2% + frais PayIn 2,5%
+            // Vendeur absorbe : frais PayOut 2% (FlexPay sur virement)
             const promoAmt = prix * promoRate;
             const articlesNets = Math.max(0, prix - promoAmt);
-            const netVendeur = articlesNets + livraison;
+            const grossVendeur = articlesNets + livraison;      // base brute vendeur
 
             const commNewket = articlesNets * nkRate;
-            const payoutFee = netVendeur * payoutRate;
-            const baseAvant = netVendeur + commNewket + payoutFee;
+            const payoutFee = grossVendeur * payoutRate;
+            const netVendeur = grossVendeur - payoutFee;        // vendeur absorbe PayOut
 
-            const totalAcheteur = payinRate < 1 ? baseAvant / (1 - payinRate) : baseAvant;
-            const payinFee = totalAcheteur - baseAvant;
+            // Client absorbe NK dans la base, puis PayIn par division
+            const baseAvantPayin = articlesNets * (1 + nkRate) + livraison;
+            const totalAcheteur = payinRate < 1 ? baseAvantPayin / (1 - payinRate) : baseAvantPayin;
+            const payinFee = totalAcheteur - baseAvantPayin;
             const fraisService = payinFee + commNewket + payoutFee;
 
             document.getElementById('r_prix').textContent = fmt(prix);
@@ -300,10 +305,11 @@
             document.getElementById('r_fp_out').textContent = fmt(payoutFee);
             document.getElementById('r_vendeur').textContent = fmt(netVendeur);
 
-            const verifTotal = payinFee + commNewket + payoutFee + netVendeur;
+            // Vérification équilibre : acheteur = vendeur + FlexPay + NewKet
+            const verifTotal = netVendeur + payinFee + commNewket + payoutFee;
             const diff = Math.abs(verifTotal - totalAcheteur);
             document.getElementById('verif').textContent = diff < 1
-                ? '✅ Équilibre parfait : FlexPay In (' + fmt(payinFee) + ') + NewKet (' + fmt(commNewket) + ') + FlexPay Out (' + fmt(payoutFee) + ') + Vendeur (' + fmt(netVendeur) + ') = ' + fmt(totalAcheteur)
+                ? '✅ Équilibre parfait : Vendeur (' + fmt(netVendeur) + ') + FlexPay In (' + fmt(payinFee) + ') + NewKet (' + fmt(commNewket) + ') + FlexPay Out (' + fmt(payoutFee) + ') = ' + fmt(totalAcheteur)
                 : '⚠️ Écart : ' + diff.toFixed(2) + ' FC';
         }
 
