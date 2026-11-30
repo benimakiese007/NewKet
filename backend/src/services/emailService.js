@@ -293,6 +293,122 @@ const EmailService = {
             </div>
         `;
         return this.sendMail({ to: adminEmail, subject: `⚠️ Code de vérification administrateur: ${otpCode}`, html });
+    },
+
+    /**
+     * Template: Order Invoice / Completion Email
+     * Sent to the customer when the order is completed and delivered.
+     */
+    async sendOrderInvoice({ customerEmail, customerName, orderId, orderTotal, invoiceUrl }) {
+        const orderShort = (orderId || '').substring(0, 14);
+        const html = `
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 24px; background: #ffffff;">
+                <div style="text-align: center; margin-bottom: 24px;">
+                    <h1 style="color: #111827; margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.5px;">NewKet</h1>
+                    <p style="color: #059669; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 2px; margin-top: 4px;">Facture &amp; Confirmation de Livraison</p>
+                </div>
+                <div style="padding: 24px; background-color: #f9fafb; border-radius: 20px; border: 1px solid #f3f4f6;">
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <span style="display: inline-block; background-color: #d1fae5; color: #065f46; font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 9999px;">
+                            COMMANDE TERMINÉE &amp; LIVRÉE 🎉
+                        </span>
+                    </div>
+                    <h2 style="color: #111827; font-size: 18px; margin-top: 0; text-align: center;">Merci pour votre achat, ${customerName || 'Cher client'} !</h2>
+                    <p style="color: #4b5563; font-size: 14px; line-height: 1.6; text-align: center; margin: 12px 0 20px 0;">
+                        Votre commande <b>#${orderShort}</b> a bien été livrée et finalisée. Retrouvez ci-dessous le récapitulatif de votre facture officielle certifiée.
+                    </p>
+
+                    <div style="background: #ffffff; padding: 18px; border-radius: 14px; border: 1px solid #e5e7eb; margin: 20px 0;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px;">
+                            <span style="color: #6b7280;">Numéro de commande :</span>
+                            <span style="font-weight: 700; color: #111827;">#${orderShort}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 14px; padding-top: 8px; border-top: 1px dashed #e5e7eb;">
+                            <span style="color: #111827; font-weight: 700;">Total réglé :</span>
+                            <span style="font-weight: 800; color: #059669; font-size: 16px;">${orderTotal || ''}</span>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 28px; margin-bottom: 12px;">
+                        <a href="${invoiceUrl}" target="_blank" style="background-color: #111827; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 12px; font-weight: 700; font-size: 14px; display: inline-block; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                            Consulter ma Facture Officielle 📄
+                        </a>
+                    </div>
+                    <p style="color: #9ca3af; font-size: 11px; text-align: center; margin-top: 16px; margin-bottom: 0;">
+                        Votre facture est protégée et vérifiable en ligne à tout moment grâce à son QR code unique.
+                    </p>
+                </div>
+                <p style="color: #9ca3af; font-size: 11px; text-align: center; margin-top: 20px;">
+                    © ${new Date().getFullYear()} NewKet EMarket. Tous droits réservés.
+                </p>
+            </div>
+        `;
+        return this.sendMail({
+            to: customerEmail,
+            subject: `📄 Facture officielle - Commande #${orderShort} sur NewKet`,
+            html
+        });
+    },
+
+    /**
+     * Template: Vendor Sale Receipt / Justificatif de Vente
+     * Sent strictly to the SELLER (vendor_id) of this specific order.
+     * Even if a vendor makes purchases as a customer on NewKet, they will only receive
+     * this message for orders where they are the SELLER.
+     */
+    async sendVendorSaleInvoice({ vendorEmail, vendorName, customerName, orderId, orderTotal, invoiceUrl }) {
+        const orderShort = (orderId || '').substring(0, 14);
+        const html = `
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 24px; background: #ffffff;">
+                <div style="text-align: center; margin-bottom: 24px;">
+                    <h1 style="color: #111827; margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.5px;">NewKet</h1>
+                    <p style="color: #7c3aed; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 2px; margin-top: 4px;">Justificatif de Vente Officiel</p>
+                </div>
+                <div style="padding: 24px; background-color: #faf5ff; border-radius: 20px; border: 1px solid #f3e8ff;">
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <span style="display: inline-block; background-color: #ede9fe; color: #5b21b6; font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 9999px;">
+                            VENTE FINALISÉE &amp; FONDS DÉBLOQUÉS 💰
+                        </span>
+                    </div>
+                    <h2 style="color: #111827; font-size: 18px; margin-top: 0; text-align: center;">Félicitations pour votre vente, ${vendorName || 'Vendeur'} !</h2>
+                    <p style="color: #4b5563; font-size: 14px; line-height: 1.6; text-align: center; margin: 12px 0 20px 0;">
+                        La commande <b>#${orderShort}</b> passée par <b>${customerName || 'un client'}</b> a été livrée et validée avec succès. Vos fonds sont désormais débloqués sur votre compte.
+                    </p>
+
+                    <div style="background: #ffffff; padding: 18px; border-radius: 14px; border: 1px solid #e5e7eb; margin: 20px 0;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px;">
+                            <span style="color: #6b7280;">Numéro de commande :</span>
+                            <span style="font-weight: 700; color: #111827;">#${orderShort}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px;">
+                            <span style="color: #6b7280;">Acheteur :</span>
+                            <span style="font-weight: 600; color: #111827;">${customerName || 'Client NewKet'}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 14px; padding-top: 8px; border-top: 1px dashed #e5e7eb;">
+                            <span style="color: #111827; font-weight: 700;">Montant total de la vente :</span>
+                            <span style="font-weight: 800; color: #7c3aed; font-size: 16px;">${orderTotal || ''}</span>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 28px; margin-bottom: 12px;">
+                        <a href="${invoiceUrl}" target="_blank" style="background-color: #5b21b6; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 12px; font-weight: 700; font-size: 14px; display: inline-block; box-shadow: 0 4px 6px -1px rgba(91, 33, 182, 0.2);">
+                            Consulter le Justificatif de Vente 📄
+                        </a>
+                    </div>
+                    <p style="color: #9ca3af; font-size: 11px; text-align: center; margin-top: 16px; margin-bottom: 0;">
+                        Ce justificatif certifie votre vente auprès de NewKet et reste consultable à tout moment.
+                    </p>
+                </div>
+                <p style="color: #9ca3af; font-size: 11px; text-align: center; margin-top: 20px;">
+                    © ${new Date().getFullYear()} NewKet EMarket. Tous droits réservés.
+                </p>
+            </div>
+        `;
+        return this.sendMail({
+            to: vendorEmail,
+            subject: `💰 Justificatif de vente - Commande #${orderShort} sur NewKet`,
+            html
+        });
     }
 };
 
