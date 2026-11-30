@@ -4897,7 +4897,7 @@
             }
 
             console.log(`[Facture] 📄 Ouverture directe de la facture PDF pour #${o.id}`);
-            const invoiceUrl = getInvoiceUrl(o, true);
+            const invoiceUrl = getInvoiceUrl(o, false); // ?print=1 supprimé : window.print() non supporté dans SFSafariViewController iOS
             await openInvoiceDirectly(invoiceUrl);
         }
 
