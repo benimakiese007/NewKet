@@ -685,14 +685,17 @@ function calc(){
     const payoutRate = parseFloat(document.getElementById('payout').value) / 100 || 0.02;
     const sc = document.getElementById('scenarioSelect').value;
 
-    // Base calculations
+    // Base calculations — Nouvelle logique validée :
+    // Client absorbe : commission NewKet 2% + frais PayIn 2,5%
+    // Vendeur absorbe : frais PayOut 2% (FlexPay sur virement)
     const articlesNets = prix * (1 - promoRate);
-    const baseAvantPayin = articlesNets + livraison;
-    const totalPayeAcheteur = baseAvantPayin / (1 - payinRate);
+    const grossVendeur = articlesNets + livraison;          // base brute vendeur
+    const baseAvantPayin = articlesNets * (1 + nkRate) + livraison; // client absorbe NK
+    const totalPayeAcheteur = baseAvantPayin / (1 - payinRate);     // client absorbe PayIn
     const payinFee = totalPayeAcheteur * payinRate;
     const nkComm = articlesNets * nkRate;
-    const netVendeur = articlesNets + livraison; // vendeur reçoit 100%
-    const payoutFee = netVendeur * payoutRate;
+    const netVendeur = grossVendeur * (1 - payoutRate);     // vendeur absorbe PayOut 2%
+    const payoutFee = grossVendeur * payoutRate;
 
     let acheteur, vendeur, flexpay, newket, explanation;
 
@@ -703,8 +706,8 @@ function calc(){
             vendeur = netVendeur;
             flexpay = payinFee + payoutFee;
             newket = nkComm;
-            explanation = `<div>• Acheteur débité : <strong>${fmt(totalPayeAcheteur)}</strong> (article + livraison + frais passerelle)</div>
-            <div>• Vendeur crédité : <strong>${fmt(vendeur)}</strong> (100% de son prix net)</div>
+            explanation = `<div>• Acheteur débité : <strong>${fmt(totalPayeAcheteur)}</strong> (article + livraison + commission NewKet ${(nkRate*100).toFixed(0)}% + frais passerelle ${(payinRate*100).toFixed(1)}%)</div>
+            <div>• Vendeur crédité : <strong>${fmt(vendeur)}</strong> (après déduction FlexPay PayOut ${(payoutRate*100).toFixed(1)}%)</div>
             <div>• FlexPay : ${fmt(payinFee)} pay-in + ${fmt(payoutFee)} pay-out = <strong>${fmt(flexpay)}</strong></div>
             <div>• NewKet marge nette : <strong>+${fmt(newket)}</strong></div>`;
             break;
@@ -712,13 +715,14 @@ function calc(){
         case 'CANCEL_BUYER':
         case 'CANCEL_VENDOR':
             // Pay-in fee lost, NewKet commission kept, vendor gets nothing except delivery for vendor cancel
-            acheteur = -(baseAvantPayin); // remboursé hors frais payin
-            vendeur = sc === 'CANCEL_VENDOR' ? livraison : 0;
-            flexpay = payinFee;
+            // Remboursement = totalPayeAcheteur - payinFee (frais non remboursables)
+            acheteur = -(totalPayeAcheteur - baseAvantPayin); // perd seulement le payinFee
+            vendeur = sc === 'CANCEL_VENDOR' ? grossVendeur * (1 - payoutRate) : 0;
+            flexpay = payinFee + (sc === 'CANCEL_VENDOR' ? payoutFee : 0);
             newket = -(payinFee); // NewKet absorbe si décision de rembourser intégralement
             explanation = `<div>• Frais pay-in FlexPay (${fmt(payinFee)}) <strong>non remboursables</strong> par l'opérateur.</div>
-            <div>• Acheteur remboursé : ${fmt(Math.abs(acheteur))} (hors frais passerelle).</div>
-            <div>• ${sc==='CANCEL_VENDOR' ? 'Vendeur récupère ses frais de livraison : '+fmt(livraison) : 'Vendeur : 0 FC (aucun mouvement)'}</div>
+            <div>• Acheteur perd : ${fmt(Math.abs(acheteur))} (frais passerelle uniquement).</div>
+            <div>• ${sc==='CANCEL_VENDOR' ? 'Vendeur récupère : '+fmt(vendeur)+' (après PayOut '+fmt(payoutFee)+')' : 'Vendeur : 0 FC (aucun mouvement)'}</div>
             <div class="text-amber-700">• Décision équipe : remboursement en <strong>Avoir Wallet NewKet</strong> recommandé pour éviter la perte.</div>`;
             break;
 
@@ -787,15 +791,16 @@ function calc(){
         case 'PARTIAL_REFUND': {
             const partial = parseFloat(document.getElementById('partialRefundInput')?.value) || 15000;
             const restant = Math.max(0, articlesNets - partial);
-            const nvVendeur = restant + livraison;
+            const grossNvVendeur = restant + livraison;
+            const nvVendeur = grossNvVendeur * (1 - payoutRate); // vendeur absorbe PayOut
+            const nvPayout = grossNvVendeur * payoutRate;
             const nvNk = restant * nkRate;
-            const nvPayout = nvVendeur * payoutRate;
             acheteur = -(totalPayeAcheteur - partial);
             vendeur = nvVendeur;
             flexpay = payinFee + nvPayout;
             newket = nvNk;
             explanation = `<div>• Accord trouvé : acheteur conserve l'article et reçoit <strong>${fmt(partial)}</strong> de dédommagement.</div>
-            <div>• Vendeur reçoit le solde restant : <strong>+${fmt(nvVendeur)}</strong>.</div>
+            <div>• Vendeur reçoit le solde restant : <strong>+${fmt(nvVendeur)}</strong> (après PayOut ${(payoutRate*100).toFixed(1)}% = −${fmt(nvPayout)}).</div>
             <div>• NewKet ajuste sa commission sur la valeur finale : <strong>+${fmt(nvNk)}</strong>.</div>`;
             break;
         }
