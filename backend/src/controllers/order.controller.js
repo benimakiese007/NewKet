@@ -1,4 +1,4 @@
-import { supabaseAdmin, supabase } from '../config/supabase.js';
+﻿import { supabaseAdmin, supabase } from '../config/supabase.js';
 import NotificationService from '../services/notificationService.js';
 import { getMaxPayinRate } from '../services/flexpay-fees.service.js';
 import {
@@ -23,6 +23,7 @@ import {
     computeEscrowReleaseAt
 } from '../services/order-workflow.js';
 import { awardReferralNkToken } from '../services/referral-rewards.js';
+import EmailService from '../services/emailService.js';
 
 const client = supabaseAdmin || supabase;
 
@@ -794,6 +795,57 @@ export const updateOrderStatus = async (req, res, next) => {
             changedBy: req.user?.id || 'system',
             notes: force ? 'Forced admin transition' : adminActor ? null : 'Vendor initiated transition'
         });
+        // ─── Emails de facture si COMPLETED (transition admin manuelle) ───────────────
+        if (status === ORDER_STATUSES.COMPLETED && previousStatus !== ORDER_STATUSES.COMPLETED) {
+            try {
+                const baseUrl = process.env.FRONTEND_URL || 'https://newket.vercel.app';
+                const invoiceUrl = `${baseUrl}/src/pages/invoice-verify.html?order_id=${updatedOrder.id}`;
+                const totalAmt = parseFloat(updatedOrder.total_amount || updatedOrder.total || 0);
+                const orderTotal = totalAmt ? `${totalAmt.toLocaleString('fr-FR')} FC` : '';
+
+                const customerId = updatedOrder.customer_id || updatedOrder.user_id || null;
+                const vendorId = getOrderVendorId(updatedOrder);
+
+                // Lookup utilisateurs
+                const userIds = [...new Set([customerId, vendorId].filter(Boolean))];
+                const { data: usersData } = await client
+                    .from('users')
+                    .select('id, email, name')
+                    .in('id', userIds);
+
+                const usersMap = Object.fromEntries((usersData || []).map(u => [u.id, u]));
+                const customerUser = customerId ? usersMap[customerId] : null;
+                const vendorUser   = vendorId   ? usersMap[vendorId]   : null;
+
+                // Email acheteur
+                if (customerUser?.email) {
+                    await EmailService.sendOrderInvoice({
+                        customerEmail: customerUser.email,
+                        customerName: customerUser.name || 'Cher client',
+                        orderId: updatedOrder.id,
+                        orderTotal,
+                        invoiceUrl
+                    });
+                    console.log(`[Invoice] Email acheteur (admin-trigger) envoyé à ${customerUser.email}`);
+                }
+
+                // Email vendeur (seulement si vendeur ≠ acheteur sur cette commande)
+                if (vendorUser?.email && vendorId !== customerId) {
+                    await EmailService.sendVendorSaleInvoice({
+                        vendorEmail: vendorUser.email,
+                        vendorName: vendorUser.name || 'Vendeur',
+                        customerName: customerUser?.name || 'un client',
+                        orderId: updatedOrder.id,
+                        orderTotal,
+                        invoiceUrl
+                    });
+                    console.log(`[Invoice] Email vendeur (admin-trigger) envoyé à ${vendorUser.email}`);
+                }
+            } catch (emailError) {
+                console.error('[Invoice] Erreur envoi emails facture admin-trigger (non-bloquant):', emailError.message);
+            }
+        }
+        // ──────────────────────────────────────────────────────────────────────────────
 
         
         // Déclenchement APNs Live Activity via Supabase Edge Function (non-bloquant)

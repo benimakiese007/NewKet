@@ -7,6 +7,7 @@ import {
     getMaxPayinRate,
     computeVendorPayout
 } from './flexpay-fees.service.js';
+import EmailService from './emailService.js';
 
 export const ORDER_STATUSES = {
     PENDING: 'PENDING',
@@ -525,6 +526,70 @@ export async function releaseOrderEscrow({
         } catch (rewardError) {
             console.warn('[ReferralReward] Could not grant NKToken reward:', rewardError.message);
         }
+
+        // ─── Emails de facture : acheteur + vendeur ───────────────────────────────
+        // Règle : on cible les rôles PAR COMMANDE (customer_id = acheteur, vendor_id = vendeur)
+        // Un vendeur qui achète sur NewKet reçoit l'email acheteur, pas vendeur.
+        try {
+            const baseUrl = process.env.FRONTEND_URL || 'https://newket.vercel.app';
+            const invoiceUrl = `${baseUrl}/src/pages/invoice-verify.html?order_id=${updatedOrder.id}`;
+            const orderTotal = totalAmount ? `${totalAmount.toLocaleString('fr-FR')} FC` : '';
+
+            const customerId = updatedOrder.customer_id || updatedOrder.user_id || null;
+            const vendorId = getOrderVendorId(updatedOrder);
+
+            // Charger les infos acheteur (si pas déjà dans updatedOrder)
+            let customerEmail = updatedOrder.customer_email || null;
+            let customerName  = updatedOrder.customer_name  || null;
+            if (!customerEmail && customerId) {
+                const { data: customerUser } = await client
+                    .from('users')
+                    .select('email, name')
+                    .eq('id', customerId)
+                    .single();
+                customerEmail = customerUser?.email || null;
+                customerName  = customerUser?.name  || null;
+            }
+
+            // Infos vendeur : déjà dans vendor (fetchVendorPayoutDetails)
+            const vendorEmail = vendor?.email || null;
+            const vendorName  = vendor?.name  || null;
+
+            // Email acheteur
+            if (customerEmail) {
+                await EmailService.sendOrderInvoice({
+                    customerEmail,
+                    customerName: customerName || 'Cher client',
+                    orderId: updatedOrder.id,
+                    orderTotal,
+                    invoiceUrl
+                });
+                console.log(`[Invoice] Email acheteur envoyé à ${customerEmail} pour commande ${updatedOrder.id}`);
+            } else {
+                console.warn(`[Invoice] Email acheteur ignoré : pas d'email trouvé pour customer_id=${customerId}`);
+            }
+
+            // Email vendeur (seulement si vendeur ≠ acheteur sur cette commande)
+            if (vendorEmail && vendorId !== customerId) {
+                await EmailService.sendVendorSaleInvoice({
+                    vendorEmail,
+                    vendorName: vendorName || 'Vendeur',
+                    customerName: customerName || 'un client',
+                    orderId: updatedOrder.id,
+                    orderTotal,
+                    invoiceUrl
+                });
+                console.log(`[Invoice] Email vendeur envoyé à ${vendorEmail} pour commande ${updatedOrder.id}`);
+            } else if (vendorId === customerId) {
+                console.log(`[Invoice] Vendeur = acheteur sur cette commande (${updatedOrder.id}) : email vendeur ignoré.`);
+            } else {
+                console.warn(`[Invoice] Email vendeur ignoré : pas d'email trouvé pour vendor_id=${vendorId}`);
+            }
+        } catch (emailError) {
+            // Les emails sont non-bloquants : une erreur d'email ne doit pas faire échouer le payout
+            console.error('[Invoice] Erreur envoi emails facture (non-bloquant):', emailError.message);
+        }
+        // ─────────────────────────────────────────────────────────────────────────
     } else {
         // Enregistrement spécifique au traitement différé
         await createEscrowEvent(client, {
