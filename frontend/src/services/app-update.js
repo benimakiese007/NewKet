@@ -309,7 +309,7 @@ export function showUpdateModal(updateInfo) {
                 <!-- Header -->
                 <div class="bg-black px-6 pt-6 pb-5 text-center">
                     <div class="w-16 h-16 rounded-2xl overflow-hidden mx-auto mb-3 shadow-lg">
-                        <img src="/Images/Logo NewKet PNG.png" alt="NewKet" class="w-full h-full object-cover" onerror="this.style.display='none'">
+                        <img src="/icons/icon-512-v2.png" alt="NewKet" class="w-full h-full object-cover" onerror="this.style.display='none'">
                     </div>
                     <h2 class="text-white text-xl font-bold">Mise à jour disponible</h2>
                     <p class="text-gray-400 text-sm mt-1">NewKet ${remoteVersion}</p>

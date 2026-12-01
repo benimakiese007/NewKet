@@ -56,7 +56,7 @@ const EmailService = {
                     <p style="color: #333; line-height: 1.6;">Votre profil vendeur a été <b>approuvé</b> par l'administration de NewKet.</p>
                     <p style="color: #333; line-height: 1.6;">Vous pouvez désormais publier vos produits et commencer à recevoir des leads via WhatsApp dès maintenant.</p>
                     <div style="text-align: center; margin-top: 30px;">
-                        <a href="${process.env.FRONTEND_URL}/pages/vendor-dashboard.html" style="background-color: #000; color: #fff; padding: 12px 25px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 14px;">Accéder à mon tableau de bord</a>
+                        <a href="${process.env.FRONTEND_URL}/vendor-dashboard" style="background-color: #000; color: #fff; padding: 12px 25px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 14px;">Accéder à mon tableau de bord</a>
                     </div>
                 </div>
                 <p style="color: #999; font-size: 11px; text-align: center; margin-top: 20px;">© ${new Date().getFullYear()} NewKet EMarket. Tous droits réservés.</p>
@@ -172,7 +172,7 @@ const EmailService = {
 
                     <p style="color: #333; font-size: 13px;">Veuillez vous connecter au tableau de bord administrateur pour analyser les preuves et trancher.</p>
                     <div style="text-align: center; margin-top: 30px;">
-                        <a href="${process.env.FRONTEND_URL}/pages/admin/orders.html" style="background-color: #ef4444; color: #fff; padding: 12px 25px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 14px;">Gérer le Litige</a>
+                        <a href="${process.env.FRONTEND_URL}/admin/orders" style="background-color: #ef4444; color: #fff; padding: 12px 25px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 14px;">Gérer le Litige</a>
                     </div>
                 </div>
             </div>

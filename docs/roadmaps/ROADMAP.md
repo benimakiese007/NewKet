@@ -10,10 +10,11 @@ Ce document liste les prochaines grandes fonctionnalités (features) prévues po
 *   **Pour le vendeur :** Être alerté instantanément sur WhatsApp dès qu'une nouvelle vente est réalisée.
 *   *Avantage : Communication instantanée, taux d'ouverture proche de 100% par rapport aux emails.*
 
-## 2. Option de Négociation ("Faire une offre")
-**Objectif :** Digitaliser l'expérience du marchandage très ancrée dans la culture locale.
-*   **Concept :** Un bouton permettant à l'acheteur de proposer un prix inférieur pour un produit. Le vendeur reçoit la proposition et peut accepter, refuser ou contre-proposer.
-*   *Note : Cette fonctionnalité sera étudiée et adaptée selon les retours utilisateurs pour ne pas complexifier le parcours d'achat (prévue pour plus tard).*
+## 2. Option de Négociation ("Faire une offre" — Montants uniquement)
+**Objectif :** Digitaliser l'expérience du marchandage très ancrée dans la culture locale tout en empêchant les fuites de transactions hors plateforme.
+*   **Concept :** Le vendeur peut activer l'option **"Négociable"** sur un article lors de sa publication. L'acheteur peut alors proposer un prix inférieur, et les deux parties échangent uniquement par **propositions chiffrées (nombres uniquement)** : offre, acceptation, refus ou contre-offre.
+*   **Sécurité anti-fuite :** Aucun message texte libre n'est autorisé dans ce flux (uniquement des montants numériques), afin d'empêcher l'échange de numéros de téléphone ou de coordonnées externes.
+*   *Statut : À implémenter (non disponible actuellement).*
 
 ## 3. Achat Groupé (Social Commerce)
 **Objectif :** Créer de la viralité et faire baisser les coûts d'acquisition client.
@@ -112,6 +113,44 @@ Le rate limiter actuel sur `/api/analytics/events` bride à 20 requêtes par 15 
    * Rehausser le plafond du rate limiter pour les événements de télémétrie (ex: 300 à 600 requêtes / 15 min par session active) au lieu du seuil anti-bruteforce actuel de 20 requêtes / 15 min.
 
 *Priorité : Préparation montée en charge / scaling.*
+
+---
+
+## 13. Émission Automatique de Factures (Ventes Réussies) — ✅ Déjà Disponible
+**Objectif :** Garantir une preuve d'achat et de vente certifiée pour chaque transaction finalisée (`COMPLETED`), par email et directement sur la plateforme.
+*   **État actuel (Implémenté) :**
+    *   **Emails automatiques :** Dès qu'une commande passe au statut `COMPLETED`, le backend (`order-workflow.js` / `order.controller.js`) envoie automatiquement la facture par email à l'acheteur (`sendOrderInvoice`) et au vendeur (`sendVendorSaleInvoice`) via `emailService.js`.
+    *   **Consultation & Vérification en ligne :** Page dédiée `invoice-verify.html` avec QR code unique (`invoice-qr.js`) et vérification sécurisée via `/api/payments/verify/:order_id`.
+*   **Évolutions possibles (Roadmap) :** Centralisation d'un onglet "Mes Factures" (téléchargement PDF natif / filtrage par période) dans le dashboard client et vendeur.
+
+---
+
+## 14. Statistiques Avancées Fournisseurs & Plateforme
+**Objectif :** Donner aux vendeurs une visibilité complète sur leurs performances commerciales et sur les tendances globales de la plateforme NewKet.
+*   **État actuel :** Le dashboard vendeur (`vendor-dashboard.html`) dispose déjà des vues boutique (`/api/analytics/vendor/shop-metrics`), mais pas encore du détail complet des ventes et classements produits ni des métriques globales plateforme.
+*   **Fonctionnalités à ajouter :**
+    *   **Statistiques Vendeur :** Nombre de ventes réussies vs échouées (annulées/expirées), article le plus vendu et le moins vendu, article le plus aimé et le moins aimé (basé sur les favoris/likes).
+    *   **Statistiques Plateforme (agrégées/anonymisées) :** Tendances globales de la marketplace accessibles aux fournisseurs (top catégories, volume global de ventes réussies, produits les plus populaires sur NewKet).
+
+---
+
+## 15. Onglet Feedback & Boîte à Suggestions (Clients & Fournisseurs)
+**Objectif :** Permettre aux clients et aux fournisseurs de partager facilement leurs avis, idées et suggestions d'amélioration sur la plateforme NewKet.
+*   **État actuel :** La page `support.html` couvre uniquement le support technique et les litiges de commande.
+*   **Concept :**
+    *   Ajouter un onglet dédié **"Feedback / Boîte à suggestions"** accessible depuis l'espace client, le dashboard vendeur et la navigation.
+    *   Permettre de soumettre une suggestion catégorisée (UX/Interface, Nouvelle fonctionnalité, Paiement/Livraison, Amélioration vendeur), avec possibilité de suivre le statut côté admin.
+
+---
+## 16. Deep Linking & Universal Links (Liens Mails → App Mobile)
+**Objectif :** Permettre aux liens HTTPS (`https://newket.vercel.app/...`) contenus dans les emails transactionnels d'ouvrir directement l'application mobile native (Android / iOS) lorsqu'elle est installée, avec fallback automatique sur le site web sinon.
+*   **Phase Android :**
+    *   Ajouter `<intent-filter android:autoVerify="true">` pour `https://newket.vercel.app` dans `frontend/android/app/src/main/AndroidManifest.xml` (`frontend/public/.well-known/assetlinks.json` est déjà prêt).
+    *   Router les URLs `https://newket.vercel.app/...` reçues via `appUrlOpen` dans `frontend/src/services/app.js`.
+*   **Phase iOS (dès ouverture du compte Apple Developer) :**
+    *   Ajouter le **Apple Team ID** dans `frontend/public/.well-known/apple-app-site-association` (`<TEAM_ID>.cd.newket.app`).
+    *   Ajouter `applinks:newket.vercel.app` dans `frontend/ios/App/App/App.entitlements`.
+    *   Gérer les Universal Links HTTPS dans `frontend/ios/App/App/SceneDelegate.swift`.
 
 ---
 *Note technique : Conformément aux directives de sécurité et de simplification, NewKet ne gère pas de système de "Wallet" (portefeuille interne) stockant l'argent des utilisateurs sur la plateforme à long terme. Tous les flux passent directement par le système de paiement et le séquestre.*

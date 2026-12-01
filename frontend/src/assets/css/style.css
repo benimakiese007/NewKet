@@ -1480,6 +1480,22 @@ body.search-focused .main-header {
   overflow: visible !important;
 }
 
+/* Masquage global des headers et tab bars lorsqu'une modale est ouverte (Web, PWA, Android, iOS) */
+body.nk-modal-open .main-header,
+body.nk-modal-open #header-fallback,
+body.nk-modal-open .newket-header-shell,
+body.nk-modal-open header[data-header-shell],
+body.nk-modal-open .dashboard-topbar,
+body.nk-modal-open .newket-dashboard-header,
+body.nk-modal-open nav.bg-newket-header:not(#checkout-progress),
+body.nk-modal-open #mobileBottomNav,
+body.nk-modal-open .standard-bottom-nav {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+
 .header-content {
   min-height: 72px;
   gap: clamp(0.75rem, 2vw, 1.5rem);

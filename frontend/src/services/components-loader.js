@@ -526,6 +526,7 @@ const ComponentLoader = {
     async init() {
         // Early orientation init
         try { this.initOrientationNotice(); } catch (_) {}
+        try { this.initGlobalModalVisibilitySync(); } catch (_) {}
 
         if (window.componentsLoading) return;
         window.componentsLoading = true;
@@ -1174,6 +1175,78 @@ const ComponentLoader = {
         plugin.show({ showLeft: true, showRight: true, rightIcon }).catch(() => {});
     },
 
+    /**
+     * Detects whether any web modal or fullscreen overlay is currently visible.
+     * Shared across Web, PWA, Android and iOS Capacitor.
+     */
+    isAnyWebModalOpen() {
+        if (document.body.classList.contains('checkout-modal-open')) return true;
+        const zoom = document.getElementById('zoomModal') || document.getElementById('imageZoomModal');
+        if (zoom && (!zoom.classList.contains('hidden') && !zoom.classList.contains('invisible') && !zoom.classList.contains('opacity-0') && zoom.style.display !== 'none' && zoom.style.visibility !== 'hidden')) return true;
+        const callFull = document.getElementById('dt-call-fullscreen');
+        if (callFull && !callFull.classList.contains('hidden')) return true;
+        const globalCallFull = document.getElementById('dt-global-call-fullscreen');
+        if (globalCallFull && !globalCallFull.classList.contains('hidden')) return true;
+        const debugPanel = document.getElementById('nk-debug-panel');
+        if (debugPanel && debugPanel.style.display !== 'none') return true;
+        const isElementVisible = (el) => {
+            if (!el) return false;
+            if (el.id === 'nk-cookie-banner' || el.id === 'mobileMenu' || el.id === 'nk-splash' || el.id === 'confettiContainer') return false;
+            if (el.classList.contains('hidden') || el.classList.contains('invisible') || el.classList.contains('opacity-0') || el.classList.contains('pointer-events-none')) return false;
+            if (el.style.display === 'none' || el.style.visibility === 'hidden' || el.style.opacity === '0') return false;
+            if (el.getAttribute('aria-hidden') === 'true') return false;
+            try {
+                const st = window.getComputedStyle(el);
+                if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0' || st.pointerEvents === 'none') return false;
+            } catch (_) {}
+            return (el.offsetWidth > 0 || el.offsetHeight > 0);
+        };
+
+        const modal = Array.from(document.querySelectorAll('.nk-modal-overlay, #nk-announcement-modal, .modal, [data-modal], [aria-modal="true"], #orderModal, #orderDetailModal, #disputeModal, #confirmModal, #orderSuccessOverlay, #paymentSuccessOverlay, #successOverlay')).find(isElementVisible);
+        if (modal) return true;
+
+        // Universal catch-all: any visible fullscreen fixed overlay (z-index >= 50, interactive)
+        const fullscreenOverlay = Array.from(document.querySelectorAll('.fixed.inset-0')).find((el) => {
+            if (!isElementVisible(el)) return false;
+            if (el.tagName === 'ASIDE' || el.tagName === 'NAV') return false;
+            try {
+                const z = parseInt(window.getComputedStyle(el).zIndex, 10);
+                if (Number.isNaN(z) || z < 50) return false;
+            } catch (_) {
+                return false;
+            }
+            return true;
+        });
+        return !!fullscreenOverlay;
+    },
+
+    /**
+     * Toggles body.nk-modal-open on all platforms (Web, PWA, Android, iOS)
+     * so CSS hides HTML headers and bottom tab bars whenever a modal is open.
+     */
+    initGlobalModalVisibilitySync() {
+        if (this._globalModalObserverInitialized || !document.body) return;
+        this._globalModalObserverInitialized = true;
+
+        let debounceTimer = null;
+        const sync = () => {
+            const isOpen = this.isAnyWebModalOpen();
+            document.body.classList.toggle('nk-modal-open', isOpen);
+        };
+
+        sync();
+        const observer = new MutationObserver(() => {
+            if (debounceTimer) clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(sync, 40);
+        });
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class', 'style', 'aria-hidden']
+        });
+    },
+
     initNativeHeaderButtons() {
         if (this._nativeHeaderButtonsInitialized) return;
         this._nativeHeaderButtonsInitialized = true;
@@ -1255,22 +1328,7 @@ const ComponentLoader = {
         // opens or closes. Since our native overlay sits on top of WKWebView,
         // it must be hidden while any web panel is visible.
         // ------------------------------------------------------------------
-        const isAnyWebModalOpen = () => {
-            const zoom = document.getElementById('zoomModal') || document.getElementById('imageZoomModal');
-            if (zoom && (!zoom.classList.contains('hidden') && !zoom.classList.contains('invisible') && !zoom.classList.contains('opacity-0') && zoom.style.display !== 'none' && zoom.style.visibility !== 'hidden')) return true;
-            const modal = Array.from(document.querySelectorAll('.nk-modal-overlay, #nk-announcement-modal, .modal, [data-modal], #orderModal, #orderDetailModal, #disputeModal, #confirmModal, #orderSuccessOverlay, #paymentSuccessOverlay')).find(el => {
-                if (!el) return false;
-                if (el.classList.contains('hidden') || el.classList.contains('invisible') || el.classList.contains('opacity-0')) return false;
-                if (el.style.display === 'none' || el.style.visibility === 'hidden' || el.style.opacity === '0') return false;
-                if (el.getAttribute('aria-hidden') === 'true') return false;
-                try {
-                    const st = window.getComputedStyle(el);
-                    if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') return false;
-                } catch (_) {}
-                return (el.offsetWidth > 0 || el.offsetHeight > 0);
-            });
-            return !!modal;
-        };
+        const isAnyWebModalOpen = () => this.isAnyWebModalOpen();
 
         const isAnyWebOverlayOpen = () => {
             if (window.SidebarManager?.state?.isDrawerOpen) return true;
