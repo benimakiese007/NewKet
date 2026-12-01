@@ -337,12 +337,21 @@ export const initiatePayment = async (req, res, next) => {
             return res.status(404).json({ error: 'Produit introuvable' });
         }
 
+        // Source de vérité : le propriétaire du produit en base (jamais le vendor_id fourni par le client)
+        const authoritativeVendorId = product.user_id || order?.vendor_id || null;
+        if (req.user?.id && authoritativeVendorId && String(req.user.id) === String(authoritativeVendorId)) {
+            return res.status(403).json({
+                success: false,
+                error: 'Vous ne pouvez pas acheter votre propre produit.'
+            });
+        }
+
         const pricingResult = await calculateVendorPromoPricing({
             promoCode: normalizePromoCode(promo_code),
             order,
             product,
             quantity: Number(firstItem.quantity || 1),
-            vendorId: vendor_id || order?.vendor_id || product.user_id || null,
+            vendorId: authoritativeVendorId,
             customerId: req.user?.id || null,
             dbClient: client
         });
@@ -388,7 +397,7 @@ export const initiatePayment = async (req, res, next) => {
                 return res.status(400).json({ error: 'Une adresse e-mail valide est requise pour initier un paiement.' });
             }
 
-            const resolvedVendorId = vendor_id || product.user_id || null;
+            const resolvedVendorId = product.user_id || null;
             const newOrder = {
                 id: generateOrderId(),
                 user_id: req.user?.id || null,
