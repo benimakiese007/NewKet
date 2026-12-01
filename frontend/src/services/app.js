@@ -156,9 +156,46 @@ window.addEventListener('error', function(e) {
 }, true); // Use capture phase to catch the error event
 import './lens.js';
 
-// Global Deep Link Handler for iOS / Android Widgets & Shortcuts (newket://)
+// Global Deep Link Handler for iOS / Android Widgets, Shortcuts (newket://) & App Links (https://newket.vercel.app/...)
 const handleDeepLinkRoute = (rawUrl) => {
-    if (!rawUrl || !rawUrl.startsWith('newket://')) return;
+    if (!rawUrl) return;
+
+    if (rawUrl.startsWith('https://newket.vercel.app')) {
+        console.info('[NewKet] App Link HTTPS reçu :', rawUrl);
+        try {
+            const parsed = new URL(rawUrl);
+            const routePath = parsed.pathname.replace(/\/+$/, '') || '/';
+            const query = parsed.search || '';
+            const hash = parsed.hash || '';
+            const isCap = window.Capacitor?.isNativePlatform?.() ?? false;
+            if (!isCap) {
+                window.location.href = routePath + query + hash;
+                return;
+            }
+            let target = '/index.html';
+            if (routePath === '/' || routePath === '/index.html') {
+                target = '/index.html';
+            } else if (routePath.startsWith('/src/pages/')) {
+                target = routePath.endsWith('.html') ? routePath : `${routePath}.html`;
+            } else if (routePath === '/admin' || routePath === '/admin/') {
+                target = '/src/pages/admin/index.html';
+            } else if (routePath.startsWith('/admin/')) {
+                const sub = routePath.replace(/^\/admin\//, '');
+                target = `/src/pages/admin/${sub.endsWith('.html') ? sub : sub + '.html'}`;
+            } else if (routePath.startsWith('/facture/')) {
+                const orderId = routePath.replace(/^\/facture\//, '');
+                window.location.href = `/src/pages/invoice-verify.html?order_id=${encodeURIComponent(orderId)}${hash}`;
+                return;
+            } else {
+                const clean = routePath.replace(/^\/+/, '');
+                target = `/src/pages/${clean.endsWith('.html') ? clean : clean + '.html'}`;
+            }
+            window.location.href = target + query + hash;
+        } catch (_) {}
+        return;
+    }
+
+    if (!rawUrl.startsWith('newket://')) return;
     console.info('[NewKet] Deep link reçu :', rawUrl);
 
     // On iOS/Android native (Capacitor), the Swift/Kotlin coordinator handles

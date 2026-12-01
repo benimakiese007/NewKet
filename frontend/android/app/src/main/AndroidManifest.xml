@@ -33,6 +33,14 @@
                 <data android:scheme="newket" />
             </intent-filter>
 
+            <!-- Android App Links: open https://newket.vercel.app/... links (e.g. from emails) directly in the app. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="newket.vercel.app" />
+            </intent-filter>
+
         </activity>
 
         <provider
