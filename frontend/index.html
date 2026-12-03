@@ -243,11 +243,11 @@
                         <span>TOUT</span>
                         <iconify-icon icon="solar:alt-arrow-down-linear" width="14"></iconify-icon>
                     </div>
-                    <div class="search-input relative flex items-center justify-between text-sm font-semibold text-slate-500 w-full pr-12">
+                    <div class="search-input relative flex items-center justify-between text-sm font-semibold text-slate-500 w-full">
                         <span>Rechercher sur NewKet...</span>
                         
-                        <!-- 🧠 Bouton Google Lens -->
-                        <label id="lens-btn" for="lens-input" role="button" tabindex="0" aria-label="Rechercher par image" class="lens-button absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center p-1.5 rounded-full cursor-pointer transition-colors z-[100]" title="Recherche par image (Google Lens)">
+                        <!-- 🧠 Bouton Google Lens (masqué temporairement) -->
+                        <label id="lens-btn" for="lens-input" role="button" tabindex="-1" aria-hidden="true" aria-label="Rechercher par image" class="lens-button hidden absolute right-2 top-1/2 -translate-y-1/2 items-center justify-center p-1.5 rounded-full cursor-pointer transition-colors z-[100]" style="display:none !important;" title="Recherche par image (Google Lens)">
                             <iconify-icon icon="solar:camera-linear" width="22" style="color: #ffffff !important;"></iconify-icon>
                         </label>
                         <input type="file" id="lens-input" accept="image/*" class="hidden">

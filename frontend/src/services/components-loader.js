@@ -82,10 +82,10 @@ const HEADER_HTML = `
                     </div>
 
                     <input type="text" id="searchInput" name="search" placeholder="Rechercher sur NewKet..." aria-label="Rechercher des produits"
-                        class="search-input" autocomplete="off" spellcheck="false" style="padding-right: 40px;">
+                        class="search-input" autocomplete="off" spellcheck="false">
                         
                     <!-- 🧠 Bouton Google Lens -->
-                        <label id="lens-btn" for="lens-input" role="button" tabindex="0" aria-label="Rechercher par image" class="lens-button absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center p-1.5 rounded-full hover:bg-slate-100 cursor-pointer transition-colors z-[100]" title="Recherche par image (Google Lens)">
+                        <label id="lens-btn" for="lens-input" role="button" tabindex="-1" aria-hidden="true" aria-label="Rechercher par image" class="lens-button hidden absolute right-2 top-1/2 -translate-y-1/2 items-center justify-center p-1.5 rounded-full hover:bg-slate-100 cursor-pointer transition-colors z-[100]" style="display:none !important;" title="Recherche par image (Google Lens)">
                             <iconify-icon icon="solar:camera-linear" width="18" class="text-white"></iconify-icon>
                         </label>
                     <input type="file" id="lens-input" accept="image/*" class="hidden">

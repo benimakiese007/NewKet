@@ -153,4 +153,22 @@ Le rate limiter actuel sur `/api/analytics/events` bride à 20 requêtes par 15 
     *   Gérer les Universal Links HTTPS dans `frontend/ios/App/App/SceneDelegate.swift`.
 
 ---
+## 17. Réactivation de NewKet Lens (Recherche Visuelle & Détection d'Objets)
+**Objectif :** Réactiver le bouton de recherche visuelle (`#lens-btn`) sur tous les supports dès le passage sur une infrastructure payante et fiable.
+
+*   **Pourquoi Lens est actuellement masqué :**
+    *   Le service backend `ai-service` (`https://newket.onrender.com/analyze`, service Render `NewKet` plan **Free** 512 MiB RAM / 0.1 vCPU) consomme déjà ~321 MiB au repos et monte à ~469 MiB (91,6 % de la RAM) après seulement 2 requêtes, avec un risque élevé d'OOM Kill.
+    *   L'inférence PyTorch CPU prend entre **8,2 s et 17,1 s** par image, alors que `frontend/src/pages/lens.html` coupe la requête à **6 s** (`AbortSignal.timeout(6000)`), provoquant un fallback systématique sur le point blanc central.
+    *   Le modèle `yolov8n.pt` (COCO 80 classes) ne reconnaît pas la majorité des articles e-commerce (vêtements, chaussures, montres, bijoux, cosmétiques).
+*   **Comment démasquer l'interface (3 fichiers marqués `masqué temporairement`) :**
+    1. `frontend/src/partials/header.html` : retirer `hidden`, `style="display:none !important;"` et `aria-hidden="true"` sur `#lens-btn`, et remettre `style="padding-right: 40px;"` sur `#searchInput`.
+    2. `frontend/src/services/components-loader.js` : mêmes attributs à retirer sur `#lens-btn` dans `HEADER_HTML` (+ `tabindex="0"`), et remettre `style="padding-right: 40px;"` sur `#searchInput`.
+    3. `frontend/index.html` : mêmes attributs à retirer sur `#lens-btn` (+ `tabindex="0"`), et remettre `pr-12` sur le conteneur `.search-input`.
+*   **Améliorations techniques à faire lors de la réactivation :**
+    *   **Infra / Runtime :** Passer le service Render `ai-service` sur un plan payant (minimum 1–2 Go RAM + CPU dédié) et/ou exporter YOLO en **ONNX Runtime** pour diviser la latence et la RAM par 3 à 5.
+    *   **Upload léger :** Redimensionner/compresser l'image côté navigateur (max 480–640 px JPEG) avant l'envoi à `/analyze`.
+    *   **Orientation mobile :** Ajouter `ImageOps.exif_transpose(image)` dans `ai-service/main.py` avant l'inférence YOLO pour éviter le décalage des bounding boxes sur iOS/Android.
+    *   **Détection e-commerce :** Remplacer `yolov8n.pt` (COCO) par un modèle *open-vocabulary* (ex: **YOLO-World**) ou spécialisé mode/retail, et/ou ajouter un **cadre de recadrage manuel** façon Google Lens dans `frontend/src/pages/lens.html` en complément des points automatiques.
+
+---
 *Note technique : Conformément aux directives de sécurité et de simplification, NewKet ne gère pas de système de "Wallet" (portefeuille interne) stockant l'argent des utilisateurs sur la plateforme à long terme. Tous les flux passent directement par le système de paiement et le séquestre.*
