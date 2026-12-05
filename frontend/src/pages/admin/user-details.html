@@ -458,7 +458,7 @@
             `).join('');
         }
 
-        function renderSupplierView(user, allOrders) {
+        async function renderSupplierView(user, allOrders) {
             const products = ProductManager.getProducts().filter(p => p.supplier_email === user.email);
             // Documents normaux (profil/boutique)
             const normalDocUrls = (() => {
@@ -523,13 +523,20 @@
                                 <span class="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full ml-1">${normalDocUrls.length} fichier(s)</span>
                             </p>
                             <div class="flex flex-col gap-2">
-                                ${normalDocUrls.map((url, idx) => {
-                                    const finalUrl = url.startsWith('http') ? url : `https://kuygjocnnlvjtoaquicq.supabase.co/storage/v1/object/public/vendor-docs/${url}`;
+                                ${(await Promise.all(normalDocUrls.map(async (url, idx) => {
+                                    let finalUrl = url.startsWith('http') ? url : `https://kuygjocnnlvjtoaquicq.supabase.co/storage/v1/object/public/vendor-docs/${url}`;
+                                    try {
+                                        const path = url.includes('/vendor-docs/') ? decodeURIComponent(url.split('/vendor-docs/')[1].split('?')[0]) : (!url.startsWith('http') ? url : null);
+                                        if (path && window.supabaseClient) {
+                                            const { data } = await window.supabaseClient.storage.from('vendor-docs').createSignedUrl(path, 3600);
+                                            if (data?.signedUrl) finalUrl = data.signedUrl;
+                                        }
+                                    } catch (_) {}
                                     return `
                                         <a href="${finalUrl}" target="_blank" class="flex items-center gap-2 text-xs font-bold text-blue-600 bg-blue-50 px-3 py-2 rounded-xl hover:bg-blue-100 transition-colors">
                                             <iconify-icon icon="solar:document-bold"></iconify-icon> Document ${idx + 1}
                                         </a>`;
-                                }).join('')}
+                                }))).join('')}
                             </div>
                         </div>`;
                 }

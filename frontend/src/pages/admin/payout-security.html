@@ -361,8 +361,8 @@
             if (extraDocsEl && otherDocsUrls.length > 0) {
                 let html = `<p class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2 mt-5 pt-4 border-t border-gray-200">Documents Boutique Supplémentaires (${otherDocsUrls.length})</p>`;
                 html += `<div class="flex flex-col gap-2 max-h-32 overflow-y-auto pr-2 custom-scrollbar">`;
-                otherDocsUrls.forEach((url, idx) => {
-                    const finalUrl = url.startsWith('http') ? url : `https://kuygjocnnlvjtoaquicq.supabase.co/storage/v1/object/public/vendor-docs/${url}`;
+                const signedUrls = await Promise.all(otherDocsUrls.map((u) => resolvePrivateDocUrl(u)));
+                signedUrls.forEach((finalUrl, idx) => {
                     html += `<a href="${finalUrl}" target="_blank" class="flex items-center gap-2 text-[11px] font-bold text-gray-600 bg-white border border-gray-200 px-3 py-2 rounded-xl hover:bg-gray-50 hover:text-black transition-colors"><iconify-icon icon="solar:document-bold" class="text-gray-400"></iconify-icon> Document ${idx + 1}</a>`;
                 });
                 html += `</div>`;
@@ -370,14 +370,33 @@
             }
         }
 
-        function renderPhoto(containerId, url) {
+        async function resolvePrivateDocUrl(rawUrl) {
+            if (!rawUrl) return '';
+            try {
+                let path = String(rawUrl).trim();
+                const marker = '/vendor-docs/';
+                if (path.includes(marker)) {
+                    path = decodeURIComponent(path.split(marker)[1].split('?')[0]);
+                } else if (path.startsWith('http')) {
+                    return path;
+                }
+                const { data, error } = await window.supabaseClient.storage
+                    .from('vendor-docs')
+                    .createSignedUrl(path, 3600);
+                if (!error && data?.signedUrl) return data.signedUrl;
+            } catch (_) {}
+            return rawUrl.startsWith('http') ? rawUrl : `https://kuygjocnnlvjtoaquicq.supabase.co/storage/v1/object/public/vendor-docs/${rawUrl}`;
+        }
+
+        async function renderPhoto(containerId, url) {
             const el = document.getElementById(containerId);
             if (!el) return;
             if (!url) {
                 el.innerHTML = '<div class="empty"><iconify-icon icon="solar:gallery-remove-bold" width="20"></iconify-icon><br>Non disponible</div>';
                 return;
             }
-            el.innerHTML = `<img src="${url}" loading="lazy" onclick="openLightbox('${url}')" onerror="this.parentElement.innerHTML='<div class=\\'empty\\'><iconify-icon icon=\\'solar:gallery-remove-bold\\' width=\\'20\\'></iconify-icon><br>Erreur chargement</div>'">`;
+            const resolvedUrl = await resolvePrivateDocUrl(url);
+            el.innerHTML = `<img src="${resolvedUrl}" loading="lazy" onclick="openLightbox('${resolvedUrl}')" onerror="this.parentElement.innerHTML='<div class=\\'empty\\'><iconify-icon icon=\\'solar:gallery-remove-bold\\' width=\\'20\\'></iconify-icon><br>Erreur chargement</div>'">`;
         }
 
         async function approveRequest(ticketId, newProvider, newAccountId, newAccountName) {

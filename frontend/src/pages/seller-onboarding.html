@@ -656,7 +656,7 @@
                 let avatarUrl = null;
                 if (shopAvatarFile) {
                     const path = `avatars/${userId}/${Date.now()}_logo`;
-                    avatarUrl = await window.SupabaseAdapter.uploadFile('vendor-docs', path, shopAvatarFile);
+                    avatarUrl = await window.SupabaseAdapter.uploadFile('user-assets', path, shopAvatarFile);
                 }
 
                 // Upload Optional Physical Shop Photo
