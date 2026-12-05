@@ -6,6 +6,7 @@ import {
     updateOrderStatus,
     createDeliveryQuote,
     respondToDeliveryQuote,
+    respondToOrderBargain,
     markOrderInDelivery,
     verifyDelivery,
     confirmOrderCompletion,
@@ -36,6 +37,7 @@ router.get('/', requireAuth, getOrders);
 router.get('/:id', requireAuth, getOrderById);
 router.post('/:id/quote', requireAuth, createDeliveryQuote);
 router.post('/:id/quote/respond', requireAuth, respondToDeliveryQuote);
+router.post('/:id/bargain-respond', requireAuth, respondToOrderBargain);
 router.put('/:id/status', 
     requireAuth, 
     [

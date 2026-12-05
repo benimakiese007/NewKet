@@ -633,8 +633,8 @@ export const respondToDeliveryQuote = async (req, res, next) => {
         const { id } = req.params;
         const { action, quote_id } = req.body;
 
-        if (!['ACCEPT', 'REJECT'].includes(action)) {
-            return res.status(400).json({ error: 'action doit être ACCEPT ou REJECT.' });
+        if (!['ACCEPT', 'REJECT', 'BARGAIN'].includes(action)) {
+            return res.status(400).json({ error: 'action doit être ACCEPT, REJECT ou BARGAIN.' });
         }
 
         const order = await fetchOrderOr404(id, res);
@@ -663,6 +663,33 @@ export const respondToDeliveryQuote = async (req, res, next) => {
         }
 
         const nowIso = new Date().toISOString();
+        if (action === 'BARGAIN') {
+            const bargainAmount = toFiniteNumber(req.body?.bargain_amount, 0);
+            if (!Number.isFinite(bargainAmount) || bargainAmount <= 0) {
+                return res.status(400).json({ error: 'Veuillez saisir un montant numérique valide.' });
+            }
+            const { data: updatedOrder, error: bargainErr } = await client
+                .from('orders')
+                .update({
+                    bargain_amount: bargainAmount,
+                    bargain_status: 'PENDING',
+                    bargain_requested_at: nowIso,
+                    updated_at: nowIso
+                })
+                .eq('id', id)
+                .select('*')
+                .single();
+            if (bargainErr) throw bargainErr;
+            await logOrderStatusHistory(client, {
+                orderId: id,
+                previousStatus: order.status,
+                newStatus: order.status,
+                changedBy: req.user.id,
+                notes: `Client requested bargain: ${bargainAmount}`
+            });
+            return res.status(200).json({ success: true, order: updatedOrder, bargain_status: 'PENDING' });
+        }
+
         const quoteStatus = action === 'ACCEPT' ? DELIVERY_QUOTE_STATUSES.ACCEPTED : DELIVERY_QUOTE_STATUSES.REJECTED;
 
         await client
@@ -741,6 +768,100 @@ export const respondToDeliveryQuote = async (req, res, next) => {
         return res.status(200).json({ success: true, order: updatedOrder, quote_status: quoteStatus });
     } catch (error) {
         console.error('❌ Erreur respondToDeliveryQuote:', error.message);
+        return next(error);
+    }
+};
+
+export const respondToOrderBargain = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const action = String(req.body?.action || '').trim().toUpperCase();
+        if (!['ACCEPT', 'REJECT'].includes(action)) {
+            return res.status(400).json({ error: 'action doit être ACCEPT ou REJECT.' });
+        }
+
+        const order = await fetchOrderOr404(id, res);
+        if (!order) return;
+
+        if (!isVendorActor(order, req.user) && !isAdminActor(req.user)) {
+            return res.status(403).json({ error: 'Seul le vendeur peut répondre au marchandage.' });
+        }
+        if (order.bargain_status !== 'PENDING' || !(Number(order.bargain_amount) > 0)) {
+            return res.status(409).json({ error: 'Aucun marchandage en attente sur cette commande.' });
+        }
+
+        const nowIso = new Date().toISOString();
+        if (action === 'REJECT') {
+            const { data: updatedOrder, error: rejErr } = await client
+                .from('orders')
+                .update({ bargain_status: 'REJECTED', updated_at: nowIso })
+                .eq('id', id)
+                .select('*')
+                .single();
+            if (rejErr) throw rejErr;
+            await logOrderStatusHistory(client, {
+                orderId: id,
+                previousStatus: order.status,
+                newStatus: order.status,
+                changedBy: req.user.id,
+                notes: 'Vendor rejected bargain request'
+            });
+            return res.status(200).json({ success: true, order: updatedOrder });
+        }
+
+        const currency = order.payment_expected_currency || 'USD';
+        const { rate: payinRate } = await getMaxPayinRate(client, currency);
+        const agreedTotal = Math.round(Number(order.bargain_amount) * 100) / 100;
+        let clientTotal = agreedTotal;
+        let payinFeeAmount = 0;
+        if (payinRate > 0 && payinRate < 1) {
+            clientTotal = agreedTotal / (1 - payinRate);
+            payinFeeAmount = clientTotal - agreedTotal;
+        }
+        clientTotal = Math.round(clientTotal * 100) / 100;
+        payinFeeAmount = Math.round(payinFeeAmount * 100) / 100;
+
+        const { data: updatedOrder, error: accErr } = await client
+            .from('orders')
+            .update({
+                status: ORDER_STATUSES.READY_FOR_PAYMENT,
+                bargain_status: 'ACCEPTED',
+                total_amount: agreedTotal,
+                final_total_amount: agreedTotal,
+                total: agreedTotal,
+                payin_fee_rate: payinRate * 100,
+                payin_fee_amount: payinFeeAmount,
+                client_total_paid: clientTotal,
+                cancelled_at: null,
+                updated_at: nowIso
+            })
+            .eq('id', id)
+            .select('*')
+            .single();
+
+        if (accErr) throw accErr;
+
+        await client
+            .from('delivery_quotes')
+            .update({ status: DELIVERY_QUOTE_STATUSES.ACCEPTED, responded_at: nowIso })
+            .eq('order_id', id)
+            .eq('status', DELIVERY_QUOTE_STATUSES.PENDING);
+
+        await createOrUpdateDeliveryRecord(id, getOrderVendorId(order), {
+            status: DELIVERY_STATUSES.PENDING
+        });
+
+        await logOrderStatusHistory(client, {
+            orderId: id,
+            previousStatus: order.status,
+            newStatus: ORDER_STATUSES.READY_FOR_PAYMENT,
+            changedBy: req.user.id,
+            notes: `Vendor accepted bargain: ${agreedTotal}`
+        });
+
+        return res.status(200).json({ success: true, order: updatedOrder });
+    } catch (error) {
+        console.error('❌ Erreur respondToOrderBargain:', error.message);
         return next(error);
     }
 };

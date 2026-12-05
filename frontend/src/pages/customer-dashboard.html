@@ -994,6 +994,14 @@
                             <p id="releaseDelayHint" class="mt-2 text-xs text-emerald-800 font-semibold"></p>
                         </div>
 
+                        <div id="bargainPendingBanner" class="hidden p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs font-bold text-amber-900 text-center"></div>
+                        <div id="bargainQuoteBox" class="hidden p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-3">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500">Votre montant proposé (chiffres uniquement)</label>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input id="bargainAmountInput" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex: 45000" class="flex-1 bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-black text-gray-900 focus:outline-none focus:border-black">
+                                <button id="btnSubmitBargain" type="button" class="px-5 py-2.5 bg-black text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-gray-800 transition-colors">Envoyer le montant</button>
+                            </div>
+                        </div>
                         <!-- Actions Buttons -->
                         <div class="flex flex-col sm:flex-row gap-3">
                             <button id="btnAcceptQuote" type="button"
@@ -1005,6 +1013,11 @@
                                 class="hidden flex-1 py-3 bg-white text-red-600 border border-red-200 rounded-xl font-bold hover:bg-red-50 transition-colors flex items-center justify-center gap-2">
                                 <iconify-icon icon="solar:close-circle-linear" width="20"></iconify-icon>
                                 Refuser le devis
+                            </button>
+                            <button id="btnBargainQuote" type="button"
+                                class="hidden flex-1 py-3 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl font-bold hover:bg-amber-100 transition-colors flex items-center justify-center gap-2">
+                                <iconify-icon icon="solar:hand-money-linear" width="20"></iconify-icon>
+                                Marchander
                             </button>
                             <button id="btnPayOrder" type="button"
                                 class="hidden flex-1 py-3 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2">
@@ -1322,6 +1335,8 @@
             });
 
             document.getElementById('btnAcceptQuote')?.addEventListener('click', handleAcceptQuote);
+            document.getElementById('btnBargainQuote')?.addEventListener('click', () => { document.getElementById('bargainQuoteBox')?.classList.toggle('hidden'); });
+            document.getElementById('btnSubmitBargain')?.addEventListener('click', handleSubmitBargain);
             document.getElementById('btnRejectQuote')?.addEventListener('click', handleRejectQuote);
             const btnPayOrderEl = document.getElementById('btnPayOrder');
             if (btnPayOrderEl && btnPayOrderEl.dataset.bound !== 'true') {
@@ -3846,6 +3861,9 @@
             btnValidate.classList.add('hidden');
             btnDispute.classList.add('hidden');
             btnAcceptQuote.classList.add('hidden');
+            document.getElementById('btnBargainQuote')?.classList.add('hidden');
+            document.getElementById('bargainQuoteBox')?.classList.add('hidden');
+            document.getElementById('bargainPendingBanner')?.classList.add('hidden');
             btnRejectQuote.classList.add('hidden');
             btnPayOrder.classList.add('hidden');
             if (otpHintEl) otpHintEl.textContent = '';
@@ -3866,6 +3884,17 @@
                 document.getElementById('quoteNote').textContent = quote.note || 'Le vendeur a proposé un devis de livraison.';
                 btnAcceptQuote.classList.remove('hidden');
                 btnRejectQuote.classList.remove('hidden');
+                const btnBargain = document.getElementById('btnBargainQuote');
+                const bargainBanner = document.getElementById('bargainPendingBanner');
+                if (order.bargain_status === 'PENDING' && Number(order.bargain_amount) > 0) {
+                    if (bargainBanner) {
+                        const fmtBargain = window.CurrencyManager ? CurrencyManager.formatPrice(Number(order.bargain_amount)) : order.bargain_amount;
+                        bargainBanner.textContent = `Marchandage sollicité : ${fmtBargain} (en attente de la réponse du vendeur)`;
+                        bargainBanner.classList.remove('hidden');
+                    }
+                } else if (btnBargain) {
+                    btnBargain.classList.remove('hidden');
+                }
             } else if (order.status === 'READY_FOR_PAYMENT') {
                 escrowSection.classList.remove('hidden');
                 quoteSummarySection.classList.remove('hidden');
@@ -4207,6 +4236,32 @@
                     btn.disabled = false;
                     btn.innerHTML = '<iconify-icon icon="solar:check-read-linear" width="20"></iconify-icon> Accepter le devis';
                 }
+            }
+        }
+
+        async function handleSubmitBargain() {
+            if (!currentSelectedOrder) return;
+            const amount = Number(document.getElementById('bargainAmountInput')?.value || 0);
+            if (!Number.isFinite(amount) || amount <= 0) {
+                showInlineMessage('client-modal-feedback', 'Veuillez entrer un montant numérique valide.', 'error');
+                return;
+            }
+            const btn = document.getElementById('btnSubmitBargain');
+            try {
+                if (btn) { btn.disabled = true; btn.textContent = 'Envoi...'; }
+                await OrderManager.respondToDeliveryQuote(currentSelectedOrder.id, {
+                    action: 'BARGAIN',
+                    bargain_amount: amount,
+                    quote_id: currentSelectedOrder.latest_delivery_quote?.id || null
+                });
+                closeOrderModal();
+                await loadDashboardData();
+                await openOrderModal(currentSelectedOrder.id);
+                showInlineMessage('client-modal-feedback', 'Montant de marchandage envoyé au vendeur !', 'success');
+            } catch (error) {
+                showInlineMessage('client-modal-feedback', error.message || 'Erreur lors de l’envoi du marchandage', 'error');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'Envoyer le montant'; }
             }
         }
 

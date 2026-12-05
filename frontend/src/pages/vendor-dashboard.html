@@ -5186,7 +5186,12 @@
                         } else if (o.status === 'QUOTE') {
                             quickActionHTML = '<button onclick="event.stopPropagation(); openOrderDetailModal(\'' + o.id + '\')" class="px-3 py-1.5 bg-orange-500 text-white rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-orange-600 transition-all whitespace-nowrap shadow-sm">Modifier devis</button>';
                         } else if (o.status === 'READY_FOR_PAYMENT') {
-                            quickActionHTML = '<span class="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-xl text-[9px] font-black uppercase tracking-widest whitespace-nowrap border border-indigo-100"><iconify-icon icon="solar:clock-circle-bold" width="12" class="mr-1"></iconify-icon>Attente client</span>';
+                            if (o.bargain_status === 'PENDING' && Number(o.bargain_amount) > 0) {
+                                const bPrice = CurrencyManager.formatPrice(Number(o.bargain_amount));
+                                quickActionHTML = `<span class="px-3 py-1.5 bg-amber-50 text-amber-800 rounded-xl text-[9px] font-black uppercase tracking-widest whitespace-nowrap border border-amber-200"><iconify-icon icon="solar:hand-money-bold" width="12" class="mr-1"></iconify-icon>Marchandage : ${bPrice}</span>`;
+                            } else {
+                                quickActionHTML = '<span class="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-xl text-[9px] font-black uppercase tracking-widest whitespace-nowrap border border-indigo-100"><iconify-icon icon="solar:clock-circle-bold" width="12" class="mr-1"></iconify-icon>Attente client</span>';
+                            }
                         } else if (o.status === 'PAID_HELD' || o.status === 'PAID') {
                             quickActionHTML = '<button onclick="event.stopPropagation(); openOrderDetailModal(\'' + o.id + '\')" class="px-3 py-1.5 bg-purple-600 text-white rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-purple-700 transition-all whitespace-nowrap shadow-sm">D&eacute;marrer livraison</button>';
                         } else if (o.status === 'IN_DELIVERY') {
@@ -5476,6 +5481,25 @@
                         actions.classList.remove('hidden');
                         standardActions.classList.remove('hidden');
                         document.getElementById('btnMarkDelivered').innerHTML = `<iconify-icon icon="solar:delivery-bold" width="16"></iconify-icon>${order.status === 'QUOTE' ? 'Modifier le devis' : 'Proposer un devis'}`;
+                        let bargainBox = document.getElementById('vendorBargainRequestBox');
+                        if (!bargainBox) {
+                            const btnDeliverEl = document.getElementById('btnMarkDelivered');
+                            if (btnDeliverEl && btnDeliverEl.parentElement) {
+                                bargainBox = document.createElement('div');
+                                bargainBox.id = 'vendorBargainRequestBox';
+                                btnDeliverEl.parentElement.parentElement.insertBefore(bargainBox, btnDeliverEl.parentElement);
+                            }
+                        }
+                        if (bargainBox) {
+                            if (order.status === 'QUOTE' && order.bargain_status === 'PENDING' && Number(order.bargain_amount) > 0) {
+                                const fmtB = CurrencyManager.formatPrice(Number(order.bargain_amount));
+                                bargainBox.className = 'mb-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                                bargainBox.innerHTML = `<div><div class="text-[10px] font-black uppercase tracking-widest text-amber-700">Marchandage sollicité</div><div class="text-xs font-bold text-amber-950 mt-0.5">L'acheteur n'a ni accepté ni refusé : il propose <span class="font-black">${fmtB}</span></div></div><div class="flex gap-2"><button type="button" onclick="window.respondVendorOrderBargain('${order.id}', 'ACCEPT')" class="px-3 py-2 rounded-xl bg-black text-white text-[10px] font-black uppercase">Accepter ${fmtB}</button><button type="button" onclick="window.respondVendorOrderBargain('${order.id}', 'REJECT')" class="px-3 py-2 rounded-xl bg-white border border-red-200 text-red-600 text-[10px] font-black uppercase">Refuser</button></div>`;
+                            } else {
+                                bargainBox.className = 'hidden';
+                                bargainBox.innerHTML = '';
+                            }
+                        }
                         document.getElementById('btnMarkDelivered').onclick = () => handleVendorQuote(order);
                         document.getElementById('btnMarkCancelled').onclick = () => updateVendorOrderStatus(order.id, 'CANCELLED');
                         document.getElementById('btnMarkCancelled').textContent = 'Annuler la demande';
@@ -10568,6 +10592,20 @@ async function openOrderModal(id) {
                 }
             } catch (e) {
                 console.warn('[VendorNeg] respond error:', e?.message || e);
+            }
+        };
+    </script>
+<script>
+        window.respondVendorOrderBargain = async function(orderId, action) {
+            try {
+                const res = await ApiClient.post('/orders/' + encodeURIComponent(orderId) + '/bargain-respond', { action });
+                if (res?.success) {
+                    if (window.ToastMaker) ToastMaker.success(action === 'ACCEPT' ? 'Marchandage accepté !' : 'Marchandage refusé.');
+                    if (typeof window.openVendorOrderModal === 'function') window.openVendorOrderModal(orderId);
+                    if (typeof window.loadVendorOrders === 'function') window.loadVendorOrders();
+                }
+            } catch (e) {
+                if (window.ToastMaker) ToastMaker.error(e?.message || 'Erreur lors du traitement du marchandage.');
             }
         };
     </script>
