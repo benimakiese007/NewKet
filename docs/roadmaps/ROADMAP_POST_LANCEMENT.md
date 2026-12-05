@@ -8,3 +8,8 @@
 - [ ] **Négociation par montants uniquement** : Option "Négociable" par article permettant aux acheteurs et vendeurs d'échanger uniquement des propositions chiffrées (offre / contre-offre en nombre, sans texte libre).
 - [ ] **Statistiques Vendeurs & Plateforme** : Accès pour les fournisseurs à leurs ventes réussies/échouées, articles les plus/moins vendus, articles les plus/moins aimés, ainsi qu'aux statistiques agrégées de la plateforme.
 - [ ] **Onglet Feedback & Boîte à suggestions** : Espace dédié permettant aux clients et fournisseurs de soumettre leurs avis et suggestions d'amélioration sur la plateforme.
+
+## Sécurité & Infrastructure (Passage Supabase Pro)
+- [ ] **Activer Leaked Password Protection (Supabase Auth)** : Dès le passage au plan **Supabase Pro**, activer *Prevent use of leaked passwords* (vérification HaveIBeenPwned) dans *Authentication > Sign In / Providers > Email*.
+- [ ] **Vérifier le quota / facturation Supabase** : Contrôler le quota de l'organisation dans *Billing / Usage* (bandeau de restriction signalé pour le **9 décembre 2026**).
+- [ ] **Séparer l'Administration dans une app dédiée** : Déplacer le panel `/admin` vers un domaine/application séparé et supprimer complètement les routes `/admin` du site web public et de l'application mobile utilisateurs.

@@ -135,7 +135,8 @@ const AuthManager = {
                         
                         // Redirect if on protected page
                         const path = window.location.pathname;
-                        if (path.includes('/admin/') || path.includes('dashboard') || path.includes('publish')) {
+                        const isAdminRoute = path === '/admin' || path.startsWith('/admin/') || path.includes('/pages/admin/');
+                        if (isAdminRoute || path.includes('dashboard') || path.includes('publish')) {
                             if (!path.includes('login')) {
                                 console.warn('[NewKet Auth] Protected page access attempt without session.');
                                 window.location.href = window.resolvePath('login');
@@ -1344,6 +1345,16 @@ const AuthManager = {
                     document.body.style.pointerEvents = '';
                 }
             }, 700);
+            return;
+        }
+
+        const isAdminRoute = path === '/admin' || path.startsWith('/admin/') || path.includes('/pages/admin/');
+        if (isAdminRoute && this.role !== 'admin') {
+            document.body.style.opacity = '0';
+            document.body.style.pointerEvents = 'none';
+            window.location.href = this.role
+                ? this.getRedirectPathForRole(this.role, this.status)
+                : window.resolvePath('login');
             return;
         }
 
