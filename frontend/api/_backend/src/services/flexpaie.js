@@ -68,8 +68,13 @@ export const verifyFlexpaieSignature = (req) => {
             .update(payload)
             .digest('hex');
         
-        // Comparaison sécurisée (évite les attaques temporelles)
-        return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature));
+        // Comparaison sécurisée (évite les attaques temporelles et RangeError si longueur différente)
+        const sigBuf = Buffer.from(String(signature));
+        const expBuf = Buffer.from(expectedSignature);
+        if (sigBuf.length !== expBuf.length) {
+            return false;
+        }
+        return crypto.timingSafeEqual(sigBuf, expBuf);
     } catch (err) {
         console.error('Erreur de vérification signature FlexPay:', err);
         return false;

@@ -616,8 +616,8 @@ export const initiatePayment = async (req, res, next) => {
 };
 
 export const paymentWebhook = async (req, res, next) => {
-    if (req.headers?.['x-flexpaie-signature']) {
-        return flexpaieWebhook(req, res);
+    if (req.headers?.['x-flexpaie-signature'] || req.headers?.['x-flexpay-signature']) {
+        return flexpaieWebhook(req, res, next);
     }
     return res.status(400).send('Provider not supported');
 };
@@ -657,22 +657,38 @@ export const flexpaieWebhook = async (req, res, next) => {
                 process_status: 'RECEIVED'
             });
 
-        if (webhookInsertError && String(webhookInsertError.code) !== '23505') {
+        if (webhookInsertError) {
+            if (String(webhookInsertError.code) === '23505') {
+                return res.status(200).send('Already processed');
+            }
             return res.status(500).send('Erreur insertion webhook');
+        }
+
+        const normalizedStatus = String(eventType || '').trim().toLowerCase();
+        const isPaidEvent = ['completed', 'paid', 'success', 'succeeded'].includes(normalizedStatus);
+        if (!isPaidEvent) {
+            await client.from('payment_webhook_events').update({
+                process_status: 'IGNORED_NON_SUCCESS',
+                processing_error: `Non-paid status received: ${eventType}`
+            }).eq('provider', 'flexpaie').eq('provider_event_id', providerEventId);
+            return res.status(200).send('Non-paid status recorded');
         }
 
         // 1.5 SÉCURITÉ : Vérification stricte du montant
         // Le montant payé (payload.amount) doit correspondre au centime près
         const { data: order } = await client
             .from('orders')
-            .select('client_total_paid')
+            .select('client_total_paid, payment_expected_currency')
             .eq('transaction_id', String(ourTxId))
             .single();
-            
+
         const paidAmount = Number(payload?.amount || 0);
         const expectedAmount = Number(order?.client_total_paid || 0);
+        const paidCurrency = String(payload?.currency || '').trim().toUpperCase();
+        const expectedCurrency = String(order?.payment_expected_currency || '').trim().toUpperCase();
+        const currencyMismatch = Boolean(paidCurrency && expectedCurrency && paidCurrency !== expectedCurrency);
 
-        if (!order || Math.abs(paidAmount - expectedAmount) > 0.01) {
+        if (!order || currencyMismatch || Math.abs(paidAmount - expectedAmount) > 0.01) {
             console.error(`[FLEXPAIE Webhook] Montant invalide pour TX ${ourTxId}: Reçu ${paidAmount}, Attendu ${expectedAmount}`);
             
             await client.from('payment_webhook_events').update({
