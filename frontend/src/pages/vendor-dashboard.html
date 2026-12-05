@@ -761,16 +761,7 @@
             </div>
 
             <!-- Leads / Prospects Tab -->
-            <div id="tab-leads" class="hidden space-y-6">
-                <div id="vendorNegotiationsPanel" class="glass-panel p-6 sm:p-8 hidden">
-                    <div class="flex items-center justify-between gap-4 mb-5">
-                        <div>
-                            <h2 class="text-lg font-bold text-gray-900">Offres de négociation</h2>
-                            <p class="text-xs text-gray-400 mt-0.5">Propositions chiffrées reçues sur vos articles négociables.</p>
-                        </div>
-                    </div>
-                    <div id="vendorNegotiationsList" class="space-y-3"></div>
-                </div>
+            <div id="tab-leads" class="hidden">
                 <div class="glass-panel p-8">
                     <div class="flex items-center justify-between mb-8 gap-4 flex-col sm:flex-row sm:items-end">
                         <div class="w-full sm:w-auto">
@@ -3550,7 +3541,6 @@
                         }
                     };
                     updatePerformanceSummary();
-                    if (typeof window.loadVendorNegotiations === 'function') window.loadVendorNegotiations();
 
                     // 3. Render Top Products
                     const topProducts = [...myProducts]
@@ -10528,72 +10518,6 @@ async function openOrderModal(id) {
                 }
             } catch (_) {}
         })();
-    </script>
-<script>
-        window.loadVendorNegotiations = async function() {
-            const panel = document.getElementById('vendorNegotiationsPanel');
-            const list = document.getElementById('vendorNegotiationsList');
-            if (!panel || !list || !window.ApiClient) return;
-            try {
-                const res = await ApiClient.get('/negotiations/my', { suppressNetworkError: true, suppressErrorLogging: true });
-                const uid = window.AuthManager?.user?.id;
-                const incoming = (res?.negotiations || []).filter((n) => String(n.vendor_id) === String(uid) && ['PENDING', 'COUNTERED', 'ACCEPTED'].includes(n.status));
-                if (incoming.length === 0) {
-                    panel.classList.add('hidden');
-                    return;
-                }
-                panel.classList.remove('hidden');
-                const fmt = (v) => window.CurrencyManager ? CurrencyManager.formatPrice(v) : Number(v).toLocaleString('fr-FR') + ' FC';
-                list.innerHTML = incoming.map((n) => {
-                    const pName = n.product?.name || 'Article';
-                    const currentVal = n.last_actor === 'vendor' && n.counter_price != null ? n.counter_price : n.offered_price;
-                    const canAct = (n.status === 'PENDING' || n.status === 'COUNTERED') && n.last_actor === 'buyer';
-                    const statusBadge = n.status === 'ACCEPTED'
-                        ? '<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Acceptée</span>'
-                        : (canAct
-                            ? '<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-[10px] font-black uppercase">Action requise</span>'
-                            : '<span class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 text-[10px] font-black uppercase">Attente client</span>');
-                    return `
-                        <div class="bg-gray-50 rounded-2xl p-4 border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-2 mb-1">
-                                    ${statusBadge}
-                                    <span class="text-xs font-bold text-gray-900 truncate">${pName}</span>
-                                </div>
-                                <div class="text-xs text-gray-500">
-                                    Prix initial : <span class="font-bold text-gray-700">${fmt(n.initial_price)}</span> ·
-                                    Offre actuelle : <span class="font-black text-gray-900">${fmt(currentVal)}</span>
-                                </div>
-                            </div>
-                            ${canAct ? `
-                            <div class="flex flex-wrap items-center gap-2">
-                                <input type="number" id="counterInput_${n.id}" min="1" step="1" placeholder="Contre-offre" class="w-28 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-900">
-                                <button type="button" onclick="window.respondVendorNeg('${n.id}', 'counter')" class="px-3 py-2 rounded-xl bg-white border border-gray-300 hover:bg-gray-100 text-[10px] font-black uppercase">Proposer</button>
-                                <button type="button" onclick="window.respondVendorNeg('${n.id}', 'accept')" class="px-3 py-2 rounded-xl bg-gray-900 hover:bg-black text-white text-[10px] font-black uppercase">Accepter</button>
-                                <button type="button" onclick="window.respondVendorNeg('${n.id}', 'reject')" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-[10px] font-black uppercase">Refuser</button>
-                            </div>
-                            ` : ''}
-                        </div>
-                    `;
-                }).join('');
-            } catch (_) {}
-        };
-        window.respondVendorNeg = async function(id, action) {
-            try {
-                const payload = { action };
-                if (action === 'counter') {
-                    const val = Number(document.getElementById('counterInput_' + id)?.value);
-                    if (!Number.isFinite(val) || val <= 0) return;
-                    payload.counter_price = val;
-                }
-                const res = await ApiClient.post('/negotiations/' + id + '/respond', payload);
-                if (res?.success && window.loadVendorNegotiations) {
-                    window.loadVendorNegotiations();
-                }
-            } catch (e) {
-                console.warn('[VendorNeg] respond error:', e?.message || e);
-            }
-        };
     </script>
 <script>
         window.respondVendorOrderBargain = async function(orderId, action) {

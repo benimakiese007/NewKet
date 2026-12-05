@@ -236,13 +236,6 @@
                                 <iconify-icon icon="solar:heart-bold" width="28"></iconify-icon>
                             </button>
                         </div>
-                        <div id="negotiationBox" class="hidden space-y-2">
-                            <button id="negotiateBtn" type="button" class="w-full bg-white hover:bg-gray-50 text-gray-900 border-2 border-gray-900 py-3.5 rounded-2xl font-bold text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2">
-                                <iconify-icon icon="solar:hand-money-bold" width="18"></iconify-icon>
-                                <span>Faire une offre (prix négociable)</span>
-                            </button>
-                            <div id="negotiationStatusBanner" class="hidden text-xs font-semibold rounded-2xl px-4 py-3 border"></div>
-                        </div>
 
                     </div>
                 </div>
@@ -266,36 +259,6 @@
             <div id="recommendedGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-6"></div>
         </section>
     </main>
-
-
-    <div id="negotiationModal" class="fixed inset-0 z-[210] hidden bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h3 class="text-lg font-black text-gray-900">Proposer un montant</h3>
-                    <p class="text-xs text-gray-500">Négociation chiffrée uniquement (sans message texte)</p>
-                </div>
-                <button type="button" id="closeNegModalBtn" class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600">
-                    <iconify-icon icon="solar:close-circle-bold" width="20"></iconify-icon>
-                </button>
-            </div>
-            <div class="bg-gray-50 rounded-2xl p-4 flex items-center justify-between text-xs">
-                <span class="font-bold text-gray-500 uppercase tracking-wider">Prix affiché</span>
-                <span id="negInitialPriceLabel" class="font-black text-gray-900 text-sm">--</span>
-            </div>
-            <div id="negCounterInfo" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 font-semibold"></div>
-            <div class="grid grid-cols-3 gap-2" id="negQuickPills"></div>
-            <div class="space-y-2">
-                <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Votre offre (nombre uniquement)</label>
-                <input type="number" id="negOfferInput" min="1" step="1" inputmode="numeric" placeholder="Ex: 45000" class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3.5 text-base font-black text-gray-900 focus:outline-none focus:border-gray-900">
-            </div>
-            <p id="negModalFeedback" class="hidden text-xs font-semibold rounded-xl px-3 py-2"></p>
-            <div class="flex flex-col sm:flex-row gap-2">
-                <button type="button" id="negAcceptCounterBtn" class="hidden flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-2xl font-bold text-xs uppercase tracking-widest">Accepter la contre-offre</button>
-                <button type="button" id="negSubmitOfferBtn" class="flex-1 bg-gray-900 hover:bg-black text-white py-3.5 rounded-2xl font-bold text-xs uppercase tracking-widest">Envoyer le montant</button>
-            </div>
-        </div>
-    </div>
     <div id="zoomModal" class="fixed inset-0 z-[200] invisible opacity-0 transition-all duration-300 bg-black/95 flex items-center justify-center p-4 backdrop-blur-2xl" data-close-zoom>
         <button class="absolute top-8 right-8 text-white/50 hover:text-white transition-all rounded-xl" onclick="window.closeZoom()" aria-label="Fermer le zoom">
             <iconify-icon icon="solar:close-circle-bold" width="40"></iconify-icon>
@@ -564,9 +527,6 @@
                 }
             }
             const isFav = FavoritesManager.isInFavorites(p.id);
-                        if (typeof window.initProductNegotiation === 'function') {
-                window.initProductNegotiation(p);
-            }
             const favBtn = document.getElementById('mainWishlistBtn');
             favBtn.classList.toggle('text-red-500', isFav);
             favBtn.classList.toggle('border-red-50', isFav);

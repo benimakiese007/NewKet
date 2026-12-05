@@ -257,23 +257,7 @@ export const createOrder = async (req, res, next) => {
                 error: 'Vous ne pouvez pas acheter votre propre produit.'
             });
         }
-        let unitPrice = toFiniteNumber(product.price || product.old_price, 0);
-        let acceptedNegotiationId = null;
-        if (req.user?.id) {
-            const { data: acceptedNegotiation } = await client
-                .from('product_negotiations')
-                .select('id, agreed_price, expires_at')
-                .eq('buyer_id', req.user.id)
-                .eq('product_id', product.id)
-                .eq('status', 'ACCEPTED')
-                .order('updated_at', { ascending: false })
-                .limit(1)
-                .maybeSingle();
-            if (acceptedNegotiation?.agreed_price > 0 && new Date(acceptedNegotiation.expires_at).getTime() >= Date.now()) {
-                unitPrice = toFiniteNumber(acceptedNegotiation.agreed_price, unitPrice);
-                acceptedNegotiationId = acceptedNegotiation.id;
-            }
-        }
+        const unitPrice = toFiniteNumber(product.price || product.old_price, 0);
         const totalAmount = Number((unitPrice * quantity).toFixed(2));
         const nowIso = new Date().toISOString();
 
@@ -346,9 +330,6 @@ export const createOrder = async (req, res, next) => {
             .single();
 
         if (insertError) throw insertError;
-        if (acceptedNegotiationId) {
-            await client.from('product_negotiations').update({ status: 'USED', updated_at: new Date().toISOString() }).eq('id', acceptedNegotiationId);
-        }
 
         await logOrderStatusHistory(client, {
             orderId: createdOrder.id,

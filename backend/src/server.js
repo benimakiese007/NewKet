@@ -22,7 +22,6 @@ import { supabase, supabaseAdmin, hasServiceRoleKey } from './config/supabase.js
 
 import productRoutes from './routes/product.routes.js';
 import orderRoutes from './routes/order.routes.js';
-import negotiationRoutes from './routes/negotiation.routes.js';
 import favoriteRoutes from './routes/favorite.routes.js';
 import userRoutes from './routes/user.routes.js';
 import promoRoutes from './routes/promo.routes.js';
@@ -257,7 +256,6 @@ app.use(maintenanceMiddleware);
 
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
-app.use('/api/negotiations', negotiationRoutes);
 app.use('/api/favorites', favoriteRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/users', userRoutes);
