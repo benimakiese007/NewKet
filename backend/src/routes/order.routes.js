@@ -23,7 +23,11 @@ router.post('/',
     requireAuth,
     [
         body('product_id').trim().notEmpty().withMessage('Le produit est requis'),
-        body('quantity').optional().isInt({ min: 1 }).withMessage('La quantite doit etre un entier positif')
+        body('quantity').optional().isInt({ min: 1, max: 100 }).withMessage('La quantite doit etre comprise entre 1 et 100'),
+        body('customer_name').optional({ values: 'falsy' }).trim().isLength({ min: 2, max: 100 }).withMessage('Nom invalide (2 à 100 caractères)'),
+        body('customer_email').optional({ values: 'falsy' }).trim().isEmail().withMessage('Email invalide'),
+        body('customer_phone').optional({ values: 'falsy' }).trim().matches(/^[+\d\s().-]{7,20}$/).withMessage('Numéro de téléphone invalide'),
+        body('customer_city').optional({ values: 'falsy' }).trim().isLength({ max: 120 }).withMessage('Ville/adresse trop longue (120 caractères max)')
     ],
     validate,
     createOrder

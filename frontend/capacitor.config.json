@@ -11,7 +11,7 @@
     ]
   },
   "android": {
-    "webContentsDebuggingEnabled": true
+    "webContentsDebuggingEnabled": false
   },
   "plugins": {
     "CapacitorPasskey": {
