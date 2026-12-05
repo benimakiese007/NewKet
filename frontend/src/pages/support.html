@@ -61,6 +61,16 @@
             <div class="flex-1 w-full">
                 <!-- Contact Form Card -->
                 <div class="bg-white p-8 sm:p-10 rounded-[3rem] border border-gray-100 shadow-2xl shadow-emerald-900/5">
+                    <div class="grid grid-cols-2 gap-2 p-1.5 bg-gray-100 rounded-2xl mb-6" role="tablist">
+                        <button type="button" id="tabSupportBtn" role="tab" aria-selected="true"
+                            class="py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider bg-white text-gray-950 shadow-sm transition-all">
+                            Support & Aide
+                        </button>
+                        <button type="button" id="tabSuggestionBtn" role="tab" aria-selected="false"
+                            class="py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider text-gray-500 hover:text-gray-950 transition-all">
+                            Boîte à suggestions
+                        </button>
+                    </div>
                     <form id="supportForm" class="space-y-6">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <div class="space-y-2">
@@ -89,6 +99,36 @@
                         <button type="submit" data-track-action="support:submit_ticket_click" class="w-full bg-gray-950 text-white py-5 rounded-[1.5rem] font-bold hover:bg-black transition-all transform active:scale-[0.98] shadow-xl shadow-gray-950/20 flex items-center justify-center gap-2">
                             <iconify-icon icon="solar:letter-bold" width="20"></iconify-icon>
                             Envoyer le message
+                        </button>
+                    </form>
+                    <form id="suggestionForm" class="space-y-6 hidden">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Votre nom</label>
+                                <input id="sugName" type="text" placeholder="Ex: Prénom Nom" required class="w-full bg-gray-50 border-none rounded-2xl px-5 py-4 text-sm focus:ring-2 focus:ring-emerald-500/20 transition-all">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Email</label>
+                                <input id="sugEmail" type="email" placeholder="votre@email.com" required class="w-full bg-gray-50 border-none rounded-2xl px-5 py-4 text-sm focus:ring-2 focus:ring-emerald-500/20 transition-all">
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Catégorie</label>
+                            <select id="sugCategory" class="w-full bg-gray-50 border-none rounded-2xl px-5 py-4 text-sm focus:ring-2 focus:ring-emerald-500/20 transition-all appearance-none">
+                                <option value="Nouvelle fonctionnalité">Nouvelle fonctionnalité</option>
+                                <option value="Amélioration de l'app">Amélioration de l'application</option>
+                                <option value="Expérience achat / vente">Expérience achat / vente</option>
+                                <option value="Autre suggestion">Autre suggestion</option>
+                            </select>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Votre avis ou suggestion</label>
+                            <textarea id="sugMessage" rows="4" placeholder="Partagez votre idée pour améliorer NewKet..." required class="w-full bg-gray-50 border-none rounded-2xl px-5 py-4 text-sm focus:ring-2 focus:ring-emerald-500/20 transition-all resize-none"></textarea>
+                        </div>
+                        <p id="suggestionFeedback" class="hidden text-sm font-semibold rounded-2xl px-4 py-3" role="status" aria-live="polite"></p>
+                        <button type="submit" data-track-action="support:submit_suggestion_click" class="w-full bg-gray-950 text-white py-5 rounded-[1.5rem] font-bold hover:bg-black transition-all transform active:scale-[0.98] shadow-xl shadow-gray-950/20 flex items-center justify-center gap-2">
+                            <iconify-icon icon="solar:chat-square-like-bold" width="20"></iconify-icon>
+                            Envoyer la suggestion
                         </button>
                     </form>
                 </div>
@@ -358,6 +398,93 @@
                 btn.classList.remove('opacity-80');
             }
         });
+
+        (() => {
+            const tabSupport = document.getElementById('tabSupportBtn');
+            const tabSuggestion = document.getElementById('tabSuggestionBtn');
+            const supportForm = document.getElementById('supportForm');
+            const suggestionForm = document.getElementById('suggestionForm');
+            if (!tabSupport || !tabSuggestion || !supportForm || !suggestionForm) return;
+
+            const setActiveTab = (mode) => {
+                const isSuggestion = mode === 'suggestion';
+                supportForm.classList.toggle('hidden', isSuggestion);
+                suggestionForm.classList.toggle('hidden', !isSuggestion);
+                tabSupport.className = isSuggestion
+                    ? 'py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider text-gray-500 hover:text-gray-950 transition-all'
+                    : 'py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider bg-white text-gray-950 shadow-sm transition-all';
+                tabSuggestion.className = isSuggestion
+                    ? 'py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider bg-white text-gray-950 shadow-sm transition-all'
+                    : 'py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider text-gray-500 hover:text-gray-950 transition-all';
+                tabSupport.setAttribute('aria-selected', String(!isSuggestion));
+                tabSuggestion.setAttribute('aria-selected', String(isSuggestion));
+            };
+
+            tabSupport.addEventListener('click', () => setActiveTab('support'));
+            tabSuggestion.addEventListener('click', () => setActiveTab('suggestion'));
+            if (new URLSearchParams(window.location.search).get('tab') === 'suggestions') {
+                setActiveTab('suggestion');
+            }
+
+            setTimeout(() => {
+                const user = window.AuthManager?.user;
+                if (user) {
+                    const nameVal = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.username || '';
+                    const emailVal = user.email || '';
+                    const sugName = document.getElementById('sugName');
+                    const sugEmail = document.getElementById('sugEmail');
+                    if (sugName && !sugName.value && nameVal) sugName.value = nameVal;
+                    if (sugEmail && !sugEmail.value && emailVal) sugEmail.value = emailVal;
+                }
+            }, 600);
+
+            suggestionForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = e.target.querySelector('button[type="submit"]');
+                const originalText = btn.innerHTML;
+                const customer_name = document.getElementById('sugName').value.trim();
+                const customer_email = document.getElementById('sugEmail').value.trim();
+                const category = document.getElementById('sugCategory').value;
+                const message = document.getElementById('sugMessage').value.trim();
+                const feedback = document.getElementById('suggestionFeedback');
+
+                btn.disabled = true;
+                btn.innerHTML = '<iconify-icon icon="line-md:loading-twotone-loop" width="20"></iconify-icon> Envoi en cours...';
+                btn.classList.add('opacity-80');
+                feedback.classList.add('hidden');
+
+                try {
+                    const token = window.getSupabaseAccessToken ? window.getSupabaseAccessToken() : null;
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+                    const response = await fetch('/api/support', {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify({
+                            type: 'SUGGESTION',
+                            customer_name,
+                            customer_email,
+                            subject: `[Suggestion] ${category}`,
+                            message,
+                            metadata: { category, user_role: window.AuthManager?.role || 'guest' }
+                        })
+                    });
+                    if (!response.ok) throw new Error('Erreur serveur');
+                    feedback.textContent = 'Merci pour votre suggestion ! Notre équipe la lira avec attention.';
+                    feedback.className = 'text-sm font-semibold rounded-2xl px-4 py-3 bg-emerald-50 text-emerald-700 block';
+                    e.target.reset();
+                } catch (err) {
+                    console.error('Erreur envoi suggestion:', err);
+                    feedback.textContent = 'Erreur lors de l\'envoi. Veuillez réessayer.';
+                    feedback.className = 'text-sm font-semibold rounded-2xl px-4 py-3 bg-red-50 text-red-700 block';
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                    btn.classList.remove('opacity-80');
+                }
+            });
+        })();
     </script>
   
 </body>

@@ -577,6 +577,79 @@
                         </div>
                     </div>
                 </div>
+
+
+                <!-- Ventes & Classement Produits (Vendeur) -->
+                <div class="glass-panel p-6 sm:p-8">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                        <div>
+                            <h3 class="font-bold text-gray-900">Performance des Ventes & Produits</h3>
+                            <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Vos ventes réussies, échouées et palmarès articles</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-gray-50 rounded-2xl p-5 border border-gray-100">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">Ventes Réussies</span>
+                                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><iconify-icon icon="solar:check-circle-bold" width="18"></iconify-icon></span>
+                            </div>
+                            <div class="text-2xl font-black text-gray-900" id="statVendorSuccessSales">--</div>
+                            <p class="text-[11px] text-gray-500 mt-1">Commandes validées & livrées</p>
+                        </div>
+                        <div class="bg-gray-50 rounded-2xl p-5 border border-gray-100">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">Ventes Échouées</span>
+                                <span class="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><iconify-icon icon="solar:close-circle-bold" width="18"></iconify-icon></span>
+                            </div>
+                            <div class="text-2xl font-black text-gray-900" id="statVendorFailedSales">--</div>
+                            <p class="text-[11px] text-gray-500 mt-1" id="statVendorFailedBreakdown">Annulations, non conformes & litiges</p>
+                        </div>
+                        <div class="bg-gray-50 rounded-2xl p-5 border border-gray-100">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">Plus / Moins Vendu</span>
+                                <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><iconify-icon icon="solar:bag-check-bold" width="18"></iconify-icon></span>
+                            </div>
+                            <div class="text-xs font-bold text-gray-900 truncate" id="statVendorMostSold">--</div>
+                            <div class="text-[11px] text-gray-500 truncate mt-1" id="statVendorLeastSold">--</div>
+                        </div>
+                        <div class="bg-gray-50 rounded-2xl p-5 border border-gray-100">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">Plus / Moins Aimé</span>
+                                <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><iconify-icon icon="solar:heart-bold" width="18"></iconify-icon></span>
+                            </div>
+                            <div class="text-xs font-bold text-gray-900 truncate" id="statVendorMostLiked">--</div>
+                            <div class="text-[11px] text-gray-500 truncate mt-1" id="statVendorLeastLiked">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistiques Plateforme NewKet -->
+                <div class="glass-panel p-6 sm:p-8">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                        <div>
+                            <h3 class="font-bold text-gray-900">Statistiques de la Plateforme NewKet</h3>
+                            <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Indicateurs globaux en direct</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-gray-50 rounded-2xl p-5 border border-gray-100">
+                            <div class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Ventes Réussies</div>
+                            <div class="text-2xl font-black text-gray-900" id="statPlatformSuccess">--</div>
+                        </div>
+                        <div class="bg-gray-50 rounded-2xl p-5 border border-gray-100">
+                            <div class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Ventes Échouées</div>
+                            <div class="text-2xl font-black text-gray-900" id="statPlatformFailed">--</div>
+                        </div>
+                        <div class="bg-gray-50 rounded-2xl p-5 border border-gray-100">
+                            <div class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Taux de Réussite</div>
+                            <div class="text-2xl font-black text-emerald-600" id="statPlatformRate">--</div>
+                        </div>
+                        <div class="bg-gray-50 rounded-2xl p-5 border border-gray-100">
+                            <div class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Catalogue & Vendeurs</div>
+                            <div class="text-sm font-black text-gray-900" id="statPlatformCatalog">--</div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Products Management Tab -->
@@ -688,7 +761,16 @@
             </div>
 
             <!-- Leads / Prospects Tab -->
-            <div id="tab-leads" class="hidden">
+            <div id="tab-leads" class="hidden space-y-6">
+                <div id="vendorNegotiationsPanel" class="glass-panel p-6 sm:p-8 hidden">
+                    <div class="flex items-center justify-between gap-4 mb-5">
+                        <div>
+                            <h2 class="text-lg font-bold text-gray-900">Offres de négociation</h2>
+                            <p class="text-xs text-gray-400 mt-0.5">Propositions chiffrées reçues sur vos articles négociables.</p>
+                        </div>
+                    </div>
+                    <div id="vendorNegotiationsList" class="space-y-3"></div>
+                </div>
                 <div class="glass-panel p-8">
                     <div class="flex items-center justify-between mb-8 gap-4 flex-col sm:flex-row sm:items-end">
                         <div class="w-full sm:w-auto">
@@ -3431,6 +3513,44 @@
                     };
 
                     updateShopMetrics();
+
+                    const updatePerformanceSummary = async () => {
+                        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                        try {
+                            let summary = window.__cachedVendorPerfSummary && (Date.now() - window.__cachedVendorPerfSummary.ts < 60000)
+                                ? window.__cachedVendorPerfSummary.data
+                                : null;
+                            if (!summary) {
+                                summary = await ApiClient.get('/analytics/vendor/performance-summary', {
+                                    suppressNetworkError: true,
+                                    suppressErrorLogging: true
+                                });
+                                if (summary?.success) {
+                                    window.__cachedVendorPerfSummary = { data: summary, ts: Date.now() };
+                                }
+                            }
+                            if (!summary?.success) return;
+                            const v = summary.vendor || {};
+                            const pl = summary.platform || {};
+                            setTxt('statVendorSuccessSales', String(v.successful_sales ?? 0));
+                            setTxt('statVendorFailedSales', String(v.failed_sales ?? 0));
+                            const fb = v.failed_breakdown || {};
+                            setTxt('statVendorFailedBreakdown', `${fb.cancelled || 0} annulées · ${fb.disputed_or_refunded || 0} litiges/remb.`);
+                            setTxt('statVendorMostSold', v.most_sold ? `+ ${v.most_sold.name} (${v.most_sold.sold_count})` : '+ Aucune vente');
+                            setTxt('statVendorLeastSold', v.least_sold ? `- ${v.least_sold.name} (${v.least_sold.sold_count})` : '- Aucun article');
+                            setTxt('statVendorMostLiked', v.most_liked ? `+ ${v.most_liked.name} (${v.most_liked.likes_count} ♥)` : '+ Aucun favori');
+                            setTxt('statVendorLeastLiked', v.least_liked ? `- ${v.least_liked.name} (${v.least_liked.likes_count} ♥)` : '- Aucun article');
+
+                            setTxt('statPlatformSuccess', String(pl.successful_sales ?? 0));
+                            setTxt('statPlatformFailed', String(pl.failed_sales ?? 0));
+                            setTxt('statPlatformRate', `${pl.success_rate ?? 100}%`);
+                            setTxt('statPlatformCatalog', `${pl.active_products ?? 0} produits · ${pl.active_vendors ?? 0} vendeurs`);
+                        } catch (e) {
+                            console.warn('[VendorAnalytics] Performance summary unavailable:', e?.message || e);
+                        }
+                    };
+                    updatePerformanceSummary();
+                    if (typeof window.loadVendorNegotiations === 'function') window.loadVendorNegotiations();
 
                     // 3. Render Top Products
                     const topProducts = [...myProducts]
@@ -10384,6 +10504,72 @@ async function openOrderModal(id) {
                 }
             } catch (_) {}
         })();
+    </script>
+<script>
+        window.loadVendorNegotiations = async function() {
+            const panel = document.getElementById('vendorNegotiationsPanel');
+            const list = document.getElementById('vendorNegotiationsList');
+            if (!panel || !list || !window.ApiClient) return;
+            try {
+                const res = await ApiClient.get('/negotiations/my', { suppressNetworkError: true, suppressErrorLogging: true });
+                const uid = window.AuthManager?.user?.id;
+                const incoming = (res?.negotiations || []).filter((n) => String(n.vendor_id) === String(uid) && ['PENDING', 'COUNTERED', 'ACCEPTED'].includes(n.status));
+                if (incoming.length === 0) {
+                    panel.classList.add('hidden');
+                    return;
+                }
+                panel.classList.remove('hidden');
+                const fmt = (v) => window.CurrencyManager ? CurrencyManager.formatPrice(v) : Number(v).toLocaleString('fr-FR') + ' FC';
+                list.innerHTML = incoming.map((n) => {
+                    const pName = n.product?.name || 'Article';
+                    const currentVal = n.last_actor === 'vendor' && n.counter_price != null ? n.counter_price : n.offered_price;
+                    const canAct = (n.status === 'PENDING' || n.status === 'COUNTERED') && n.last_actor === 'buyer';
+                    const statusBadge = n.status === 'ACCEPTED'
+                        ? '<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Acceptée</span>'
+                        : (canAct
+                            ? '<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-[10px] font-black uppercase">Action requise</span>'
+                            : '<span class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 text-[10px] font-black uppercase">Attente client</span>');
+                    return `
+                        <div class="bg-gray-50 rounded-2xl p-4 border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 mb-1">
+                                    ${statusBadge}
+                                    <span class="text-xs font-bold text-gray-900 truncate">${pName}</span>
+                                </div>
+                                <div class="text-xs text-gray-500">
+                                    Prix initial : <span class="font-bold text-gray-700">${fmt(n.initial_price)}</span> ·
+                                    Offre actuelle : <span class="font-black text-gray-900">${fmt(currentVal)}</span>
+                                </div>
+                            </div>
+                            ${canAct ? `
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="number" id="counterInput_${n.id}" min="1" step="1" placeholder="Contre-offre" class="w-28 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-900">
+                                <button type="button" onclick="window.respondVendorNeg('${n.id}', 'counter')" class="px-3 py-2 rounded-xl bg-white border border-gray-300 hover:bg-gray-100 text-[10px] font-black uppercase">Proposer</button>
+                                <button type="button" onclick="window.respondVendorNeg('${n.id}', 'accept')" class="px-3 py-2 rounded-xl bg-gray-900 hover:bg-black text-white text-[10px] font-black uppercase">Accepter</button>
+                                <button type="button" onclick="window.respondVendorNeg('${n.id}', 'reject')" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-[10px] font-black uppercase">Refuser</button>
+                            </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            } catch (_) {}
+        };
+        window.respondVendorNeg = async function(id, action) {
+            try {
+                const payload = { action };
+                if (action === 'counter') {
+                    const val = Number(document.getElementById('counterInput_' + id)?.value);
+                    if (!Number.isFinite(val) || val <= 0) return;
+                    payload.counter_price = val;
+                }
+                const res = await ApiClient.post('/negotiations/' + id + '/respond', payload);
+                if (res?.success && window.loadVendorNegotiations) {
+                    window.loadVendorNegotiations();
+                }
+            } catch (e) {
+                console.warn('[VendorNeg] respond error:', e?.message || e);
+            }
+        };
     </script>
 </body>
 </html>

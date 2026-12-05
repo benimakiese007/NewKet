@@ -675,6 +675,148 @@ router.post('/events/batch', analyticsBatchLimiter, async (req, res) => {
  * Vendor shop metrics
  * GET /api/analytics/vendor/shop-metrics?days=30
  */
+/**
+ * Vendor & platform performance summary (sales, failed orders, best/worst products, favorites)
+ * GET /api/analytics/vendor/performance-summary
+ */
+router.get('/vendor/performance-summary', requireAuth, async (req, res) => {
+    const vendorId = req.user?.id;
+    if (!isValidUuid(vendorId)) {
+        return res.status(401).json({ error: 'Non autorise.' });
+    }
+
+    try {
+        const SUCCESS_STATUSES = new Set(['COMPLETED', 'DELIVERED', 'RELEASED', 'PAID', 'PAID_HELD', 'IN_DELIVERY', 'SHIPPED', 'PROCESSING', 'READY_FOR_DELIVERY']);
+        const FAILED_STATUSES = new Set(['CANCELLED', 'REFUNDED', 'DISPUTE_OPEN', 'DISPUTED', 'FROZEN']);
+
+        const [
+            { data: vendorProducts, error: vpErr },
+            { data: vendorOrders, error: voErr },
+            { data: allOrders, error: aoErr },
+            { count: activeProductsCount, error: apErr },
+            { count: activeVendorsCount, error: avErr }
+        ] = await Promise.all([
+            supabase
+                .from('products')
+                .select('id, name, category, image, price, views, is_archived')
+                .eq('user_id', vendorId)
+                .neq('is_archived', true),
+            supabase
+                .from('orders')
+                .select('id, status, items, total_amount, total')
+                .eq('vendor_id', vendorId),
+            supabase
+                .from('orders')
+                .select('id, status'),
+            supabase
+                .from('products')
+                .select('id', { count: 'exact', head: true })
+                .neq('is_archived', true),
+            supabase
+                .from('users')
+                .select('id', { count: 'exact', head: true })
+                .eq('role', 'supplier')
+                .eq('status', 'approved')
+        ]);
+
+        if (vpErr) throw vpErr;
+        if (voErr) throw voErr;
+        if (aoErr) throw aoErr;
+        if (apErr) throw apErr;
+        if (avErr) throw avErr;
+
+        const productsList = vendorProducts || [];
+        const productIds = productsList.map((p) => p.id).filter(Boolean);
+
+        const favCountMap = new Map();
+        if (productIds.length > 0) {
+            const { data: favRows } = await supabase
+                .from('user_favorites')
+                .select('product_id')
+                .in('product_id', productIds);
+            (favRows || []).forEach((f) => {
+                favCountMap.set(f.product_id, (favCountMap.get(f.product_id) || 0) + 1);
+            });
+        }
+
+        let successfulSales = 0;
+        let failedSales = 0;
+        let cancelledSales = 0;
+        let disputeOrRefundSales = 0;
+        const soldCountMap = new Map();
+
+        (vendorOrders || []).forEach((order) => {
+            const st = String(order.status || '').toUpperCase();
+            if (SUCCESS_STATUSES.has(st)) {
+                successfulSales += 1;
+                const items = Array.isArray(order.items) ? order.items : [];
+                items.forEach((item) => {
+                    const pid = item?.product_id || item?.id;
+                    if (pid) {
+                        const qty = Math.max(1, Number(item.quantity) || 1);
+                        soldCountMap.set(pid, (soldCountMap.get(pid) || 0) + qty);
+                    }
+                });
+            } else if (FAILED_STATUSES.has(st)) {
+                failedSales += 1;
+                if (st === 'CANCELLED') cancelledSales += 1;
+                else disputeOrRefundSales += 1;
+            }
+        });
+
+        const enrichedProducts = productsList.map((p) => ({
+            id: p.id,
+            name: p.name,
+            category: p.category || 'Autre',
+            sold_count: soldCountMap.get(p.id) || 0,
+            likes_count: favCountMap.get(p.id) || 0,
+            views: Number(p.views) || 0
+        }));
+
+        const bySoldDesc = [...enrichedProducts].sort((a, b) => b.sold_count - a.sold_count || b.views - a.views);
+        const byLikesDesc = [...enrichedProducts].sort((a, b) => b.likes_count - a.likes_count || b.views - a.views);
+
+        let platformSuccess = 0;
+        let platformFailed = 0;
+        (allOrders || []).forEach((o) => {
+            const st = String(o.status || '').toUpperCase();
+            if (SUCCESS_STATUSES.has(st)) platformSuccess += 1;
+            else if (FAILED_STATUSES.has(st)) platformFailed += 1;
+        });
+
+        const platformTotalDecided = platformSuccess + platformFailed;
+        const platformSuccessRate = platformTotalDecided > 0
+            ? Math.round((platformSuccess / platformTotalDecided) * 100)
+            : 100;
+
+        return res.json({
+            success: true,
+            vendor: {
+                successful_sales: successfulSales,
+                failed_sales: failedSales,
+                failed_breakdown: {
+                    cancelled: cancelledSales,
+                    disputed_or_refunded: disputeOrRefundSales
+                },
+                most_sold: bySoldDesc[0] || null,
+                least_sold: bySoldDesc.length > 1 ? bySoldDesc[bySoldDesc.length - 1] : (bySoldDesc[0] || null),
+                most_liked: byLikesDesc[0] || null,
+                least_liked: byLikesDesc.length > 1 ? byLikesDesc[byLikesDesc.length - 1] : (byLikesDesc[0] || null)
+            },
+            platform: {
+                successful_sales: platformSuccess,
+                failed_sales: platformFailed,
+                success_rate: platformSuccessRate,
+                active_products: activeProductsCount || 0,
+                active_vendors: activeVendorsCount || 0
+            }
+        });
+    } catch (error) {
+        console.error('[Analytics] Error fetching vendor performance summary:', error);
+        return res.status(500).json({ error: 'Impossible de charger les statistiques.' });
+    }
+});
+
 router.get('/vendor/shop-metrics', async (req, res) => {
     const vendorId = req.user?.id;
     if (!isValidUuid(vendorId)) {

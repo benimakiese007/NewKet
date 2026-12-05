@@ -550,15 +550,35 @@ const ReviewManager = {
 };
 
 // ========== SUPPORT MANAGER ==========
+const SUPPORT_CACHE_KEY = 'newket_support_tickets_cache';
+
 const SupportManager = {
     tickets: [],
     _realtimeSubscription: null,
+    _saveCache() {
+        try {
+            sessionStorage.setItem(SUPPORT_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: this.tickets.slice(0, 100) }));
+        } catch (_) {}
+    },
     async init() {
         if (!window.ApiClient) return;
+        // 1. Instant cache hydration (0ms perceived load)
+        try {
+            const raw = sessionStorage.getItem(SUPPORT_CACHE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed?.data) && (Date.now() - Number(parsed.ts || 0) < 120000)) {
+                    this.tickets = parsed.data;
+                    window.dispatchEvent(new CustomEvent('ticketsUpdated'));
+                }
+            }
+        } catch (_) {}
+
         try {
             const data = await window.ApiClient.get('/support', { suppressNetworkError: true });
             if (!data) return;
             this.tickets = Array.isArray(data) ? data : [];
+            this._saveCache();
             window.dispatchEvent(new CustomEvent('ticketsUpdated'));
         } catch (e) {
             console.error('[SupportManager] Init error:', e);
@@ -599,31 +619,41 @@ const SupportManager = {
     getTickets() { return this.tickets; },
     async updateStatus(id, status) {
         if (!window.ApiClient) return false;
+        const ticket = this.tickets.find(t => t.id === id);
+        const prevStatus = ticket ? ticket.status : null;
+        if (ticket) {
+            ticket.status = status;
+            this._saveCache();
+            window.dispatchEvent(new CustomEvent('ticketsUpdated'));
+        }
         try {
             const updated = await window.ApiClient.patch(`/support/${id}/status`, { status });
-            if (updated) {
-                const ticket = this.tickets.find(t => t.id === id);
-                if (ticket) ticket.status = status;
-                window.dispatchEvent(new CustomEvent('ticketsUpdated'));
-                return true;
-            }
+            if (updated) return true;
         } catch (e) {
             console.error('[SupportManager] Update status error:', e);
+        }
+        if (ticket && prevStatus !== null) {
+            ticket.status = prevStatus;
+            this._saveCache();
+            window.dispatchEvent(new CustomEvent('ticketsUpdated'));
         }
         return false;
     },
     async deleteTicket(id) {
         if (!window.ApiClient) return false;
+        const prevTickets = [...this.tickets];
+        this.tickets = this.tickets.filter(t => t.id !== id);
+        this._saveCache();
+        window.dispatchEvent(new CustomEvent('ticketsUpdated'));
         try {
             const result = await window.ApiClient.delete(`/support/${id}`);
-            if (result && result.success) {
-                this.tickets = this.tickets.filter(t => t.id !== id);
-                window.dispatchEvent(new CustomEvent('ticketsUpdated'));
-                return true;
-            }
+            if (result && result.success) return true;
         } catch (e) {
             console.error('[SupportManager] Delete error:', e);
         }
+        this.tickets = prevTickets;
+        this._saveCache();
+        window.dispatchEvent(new CustomEvent('ticketsUpdated'));
         return false;
     }
 };

@@ -13,6 +13,7 @@
 
 ## Sécurité & Nettoyage de code
 - [ ] **Paiement (Frontend)** : Dans `frontend/src/pages/payment-success.html`, retirer le bloc de code lié au mode simulation `?mock=true` (autour de la ligne 329-334) pour s'assurer que la page vérifie toujours le vrai statut de la transaction via le backend.
+- [ ] **Paiement (Backend)** : Dans `backend/src/controllers/payment.controller.js` (et `frontend/api/_backend/src/controllers/payment.controller.js`), désactiver le fallback automatique vers `simulation` / `mock=true` en `NODE_ENV === 'production'` afin qu'une absence de clés Flexpaie renvoie une erreur au lieu de valider une commande gratuitement.
 
 
 ## Lors de l'achat du nom de domaine officiel (newket.market)
