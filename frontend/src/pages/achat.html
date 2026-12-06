@@ -722,11 +722,24 @@ html.is-ios-capacitor #achatWebBackBtn,
             const promoTotalValue = document.getElementById('promoTotalValue');
 
             const syncPromoSummary = (pricing, promo) => {
-                const subtotalAmount = pricing?.subtotal_amount ?? order?.subtotal_amount ?? order?.merchandise_amount ?? 0;
-                const discountAmount = pricing?.promo_discount_amount ?? order?.promo_discount_amount ?? 0;
+                const itemsSubtotal = Array.isArray(order?.items)
+                    ? order.items.reduce((sum, item) => sum + (Number(item?.price || 0) * Number(item?.quantity || 0)), 0)
+                    : 0;
                 const deliveryAmount = order?.latest_delivery_quote?.delivery_fee_amount ?? order?.delivery_fee_amount ?? 0;
+                let subtotalAmount = pricing?.subtotal_amount ?? order?.subtotal_amount ?? order?.merchandise_amount ?? 0;
+                const discountAmount = pricing?.promo_discount_amount ?? order?.promo_discount_amount ?? 0;
                 const payinAmount = order?.payin_fee_amount ?? 0;
-                const totalAmount = Math.max(0, Number(subtotalAmount) + Number(deliveryAmount) + Number(payinAmount) - Number(discountAmount));
+                let bargainDiscount = 0;
+                if (order?.bargain_status === 'ACCEPTED' && Number(order?.bargain_amount) > 0) {
+                    const agreedTotal = Number(order.bargain_amount);
+                    const origMerch = itemsSubtotal > 0 ? itemsSubtotal : Number(subtotalAmount);
+                    const origCombined = origMerch + Number(deliveryAmount);
+                    if (origCombined > agreedTotal) {
+                        bargainDiscount = Math.round((origCombined - agreedTotal) * 100) / 100;
+                        subtotalAmount = origMerch;
+                    }
+                }
+                const totalAmount = Math.max(0, Number(subtotalAmount) + Number(deliveryAmount) + Number(payinAmount) - Number(bargainDiscount) - Number(discountAmount));
 
                 order.subtotal_amount = subtotalAmount;
                 order.promo_id = promo?.id || null;

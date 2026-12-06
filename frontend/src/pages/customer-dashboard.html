@@ -926,6 +926,10 @@
                             <span class="text-gray-500">Frais de protection</span>
                             <span id="modalOrderPayin" class="font-medium text-gray-900"></span>
                         </div>
+                        <div id="modalOrderBargainRow" class="flex justify-between text-sm hidden">
+                            <span class="text-amber-600 font-bold">Remise marchandage</span>
+                            <span id="modalOrderBargain" class="font-bold text-amber-600"></span>
+                        </div>
                         <div id="modalOrderDiscountRow" class="flex justify-between text-sm hidden">
                             <span class="text-emerald-600 font-bold">Réduction promo</span>
                             <span id="modalOrderDiscount" class="font-bold text-emerald-600"></span>
@@ -3824,6 +3828,15 @@
                 if (payinRow) payinRow.classList.add('hidden');
             }
             
+            const bargainRow = document.getElementById('modalOrderBargainRow');
+            const bargainVal = document.getElementById('modalOrderBargain');
+            if (amounts.bargainDiscount > 0) {
+                if (bargainRow) bargainRow.classList.remove('hidden');
+                if (bargainVal) bargainVal.textContent = "-" + fmtModal(amounts.bargainDiscount);
+            } else {
+                if (bargainRow) bargainRow.classList.add('hidden');
+            }
+
             const discountRow = document.getElementById('modalOrderDiscountRow');
             const promoCodeRow = document.getElementById('modalOrderPromoCodeRow');
             const promoCodeValue = document.getElementById('modalOrderPromoCode');
@@ -4814,28 +4827,33 @@
             const itemsSubtotal = Array.isArray(order?.items)
                 ? order.items.reduce((sum, item) => sum + (Number(item?.price || 0) * Number(item?.quantity || 0)), 0)
                 : 0;
-            const subtotal = Number(order?.merchandise_amount ?? itemsSubtotal ?? 0);
+            let subtotal = Number(order?.merchandise_amount ?? itemsSubtotal ?? 0);
             
-            let deliveryFee = Number(order?.delivery_fee_amount ?? 0);
+            let deliveryFee = Number(order?.latest_delivery_quote?.delivery_fee_amount ?? order?.delivery_fee_amount ?? 0);
             let discount = Number(order?.promo_discount_amount ?? 0);
             let payinFee = Number(order?.payin_fee_amount ?? 0);
+            let bargainDiscount = 0;
+
+            if (order?.bargain_status === 'ACCEPTED' && Number(order?.bargain_amount) > 0) {
+                const agreedTotal = Number(order.bargain_amount);
+                const origMerch = itemsSubtotal > 0 ? itemsSubtotal : subtotal;
+                const origCombined = origMerch + deliveryFee;
+                if (origCombined > agreedTotal) {
+                    bargainDiscount = Math.round((origCombined - agreedTotal) * 100) / 100;
+                    subtotal = origMerch;
+                }
+            }
             
             // N'utilise client_total_paid que s'il est > 0 (évite le $0.00 des paiements mock)
             const clientPaid = Number(order?.client_total_paid ?? 0);
             let total = clientPaid > 0
                 ? clientPaid
-                : Number(order?.final_total_amount || order?.total || order?.total_amount || Math.max(0, subtotal + deliveryFee + payinFee - discount));
-
-            // Always prefer the accepted quote amount as the delivery truth
-            if (order?.latest_delivery_quote?.delivery_fee_amount) {
-                deliveryFee = Number(order.latest_delivery_quote.delivery_fee_amount);
-                // Recalculate total with the real delivery fee (not the stale DB value)
-                total = Math.max(0, subtotal + deliveryFee + payinFee - discount);
-            }
+                : Math.max(0, subtotal + deliveryFee + payinFee - bargainDiscount - discount);
 
             return {
                 subtotal,
                 deliveryFee,
+                bargainDiscount,
                 discount,
                 payinFee,
                 total
