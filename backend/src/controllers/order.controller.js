@@ -953,8 +953,8 @@ export const updateOrderStatus = async (req, res, next) => {
         // ─── Emails de facture si COMPLETED (transition admin manuelle) ───────────────
         if (status === ORDER_STATUSES.COMPLETED && previousStatus !== ORDER_STATUSES.COMPLETED) {
             try {
-                const baseUrl = process.env.FRONTEND_URL || 'https://newket.vercel.app';
-                const invoiceUrl = `${baseUrl}/src/pages/invoice-verify.html?order_id=${updatedOrder.id}`;
+                const baseUrl = (process.env.FRONTEND_URL || 'https://newket.vercel.app').replace(/\/+$/, '');
+                const invoiceUrl = `${baseUrl}/facture/${encodeURIComponent(updatedOrder.id)}`;
                 const totalAmt = parseFloat(updatedOrder.total_amount || updatedOrder.total || 0);
                 const orderTotal = totalAmt ? `${totalAmt.toLocaleString('fr-FR')} FC` : '';
 

@@ -531,8 +531,8 @@ export async function releaseOrderEscrow({
         // Règle : on cible les rôles PAR COMMANDE (customer_id = acheteur, vendor_id = vendeur)
         // Un vendeur qui achète sur NewKet reçoit l'email acheteur, pas vendeur.
         try {
-            const baseUrl = process.env.FRONTEND_URL || 'https://newket.vercel.app';
-            const invoiceUrl = `${baseUrl}/src/pages/invoice-verify.html?order_id=${updatedOrder.id}`;
+            const baseUrl = (process.env.FRONTEND_URL || 'https://newket.vercel.app').replace(/\/+$/, '');
+            const invoiceUrl = `${baseUrl}/facture/${encodeURIComponent(updatedOrder.id)}`;
             const orderTotal = totalAmount ? `${totalAmount.toLocaleString('fr-FR')} FC` : '';
 
             const customerId = updatedOrder.customer_id || updatedOrder.user_id || null;

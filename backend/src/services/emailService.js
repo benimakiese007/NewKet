@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
+import { generateInvoicePdfBuffer } from './invoice-pdf.service.js';
 dotenv.config();
 
 /**
@@ -25,13 +26,14 @@ const EmailService = {
     /**
      * Common method to send an email with custom HTML.
      */
-    async sendMail({ to, subject, html }) {
+    async sendMail({ to, subject, html, attachments }) {
         try {
             const info = await transporter.sendMail({
                 from: `"${SENDER_NAME}" <${SENDER_EMAIL}>`,
                 to,
                 subject,
-                html
+                html,
+                ...(Array.isArray(attachments) && attachments.length ? { attachments } : {})
             });
             console.log(`[EmailService] Email sent to ${to}: ${info.messageId}`);
             return { success: true, messageId: info.messageId };
@@ -301,6 +303,18 @@ const EmailService = {
      */
     async sendOrderInvoice({ customerEmail, customerName, orderId, orderTotal, invoiceUrl }) {
         const orderShort = (orderId || '').substring(0, 14);
+        const baseUrl = (process.env.FRONTEND_URL || 'https://newket.vercel.app').replace(/\/+$/, '');
+        const pageUrl = invoiceUrl || `${baseUrl}/facture/${encodeURIComponent(orderId)}`;
+        const pdfUrl = `${baseUrl}/facture/${encodeURIComponent(orderId)}/pdf?download=1`;
+        let attachments = [];
+        try {
+            const pdf = await generateInvoicePdfBuffer(orderId);
+            if (pdf?.buffer) {
+                attachments = [{ filename: pdf.filename, content: pdf.buffer, contentType: 'application/pdf' }];
+            }
+        } catch (pdfErr) {
+            console.warn('[EmailService] PDF attachment skipped (customer):', pdfErr?.message);
+        }
         const html = `
             <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 24px; background: #ffffff;">
                 <div style="text-align: center; margin-bottom: 24px;">
@@ -330,12 +344,15 @@ const EmailService = {
                     </div>
 
                     <div style="text-align: center; margin-top: 28px; margin-bottom: 12px;">
-                        <a href="${invoiceUrl}" target="_blank" style="background-color: #111827; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 12px; font-weight: 700; font-size: 14px; display: inline-block; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
-                            Consulter ma Facture Officielle 📄
+                        <a href="${pageUrl}" target="_blank" style="background-color: #111827; color: #ffffff; padding: 14px 24px; text-decoration: none; border-radius: 12px; font-weight: 700; font-size: 14px; display: inline-block; margin: 4px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                            Consulter ma Facture 📄
+                        </a>
+                        <a href="${pdfUrl}" target="_blank" style="background-color: #059669; color: #ffffff; padding: 14px 24px; text-decoration: none; border-radius: 12px; font-weight: 700; font-size: 14px; display: inline-block; margin: 4px;">
+                            Télécharger le PDF ⬇️
                         </a>
                     </div>
                     <p style="color: #9ca3af; font-size: 11px; text-align: center; margin-top: 16px; margin-bottom: 0;">
-                        Votre facture est protégée et vérifiable en ligne à tout moment grâce à son QR code unique.
+                        Votre facture PDF est également jointe à cet email et vérifiable en ligne grâce à son QR code unique.
                     </p>
                 </div>
                 <p style="color: #9ca3af; font-size: 11px; text-align: center; margin-top: 20px;">
@@ -346,7 +363,8 @@ const EmailService = {
         return this.sendMail({
             to: customerEmail,
             subject: `📄 Facture officielle - Commande #${orderShort} sur NewKet`,
-            html
+            html,
+            attachments
         });
     },
 
@@ -358,6 +376,18 @@ const EmailService = {
      */
     async sendVendorSaleInvoice({ vendorEmail, vendorName, customerName, orderId, orderTotal, invoiceUrl }) {
         const orderShort = (orderId || '').substring(0, 14);
+        const baseUrl = (process.env.FRONTEND_URL || 'https://newket.vercel.app').replace(/\/+$/, '');
+        const pageUrl = invoiceUrl || `${baseUrl}/facture/${encodeURIComponent(orderId)}`;
+        const pdfUrl = `${baseUrl}/facture/${encodeURIComponent(orderId)}/pdf?download=1`;
+        let attachments = [];
+        try {
+            const pdf = await generateInvoicePdfBuffer(orderId);
+            if (pdf?.buffer) {
+                attachments = [{ filename: pdf.filename, content: pdf.buffer, contentType: 'application/pdf' }];
+            }
+        } catch (pdfErr) {
+            console.warn('[EmailService] PDF attachment skipped (vendor):', pdfErr?.message);
+        }
         const html = `
             <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 24px; background: #ffffff;">
                 <div style="text-align: center; margin-bottom: 24px;">
@@ -391,12 +421,15 @@ const EmailService = {
                     </div>
 
                     <div style="text-align: center; margin-top: 28px; margin-bottom: 12px;">
-                        <a href="${invoiceUrl}" target="_blank" style="background-color: #5b21b6; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 12px; font-weight: 700; font-size: 14px; display: inline-block; box-shadow: 0 4px 6px -1px rgba(91, 33, 182, 0.2);">
-                            Consulter le Justificatif de Vente 📄
+                        <a href="${pageUrl}" target="_blank" style="background-color: #5b21b6; color: #ffffff; padding: 14px 24px; text-decoration: none; border-radius: 12px; font-weight: 700; font-size: 14px; display: inline-block; margin: 4px; box-shadow: 0 4px 6px -1px rgba(91, 33, 182, 0.2);">
+                            Consulter le Justificatif 📄
+                        </a>
+                        <a href="${pdfUrl}" target="_blank" style="background-color: #111827; color: #ffffff; padding: 14px 24px; text-decoration: none; border-radius: 12px; font-weight: 700; font-size: 14px; display: inline-block; margin: 4px;">
+                            Télécharger le PDF ⬇️
                         </a>
                     </div>
                     <p style="color: #9ca3af; font-size: 11px; text-align: center; margin-top: 16px; margin-bottom: 0;">
-                        Ce justificatif certifie votre vente auprès de NewKet et reste consultable à tout moment.
+                        Le justificatif PDF est joint à cet email et reste consultable en ligne à tout moment.
                     </p>
                 </div>
                 <p style="color: #9ca3af; font-size: 11px; text-align: center; margin-top: 20px;">
@@ -407,7 +440,8 @@ const EmailService = {
         return this.sendMail({
             to: vendorEmail,
             subject: `💰 Justificatif de vente - Commande #${orderShort} sur NewKet`,
-            html
+            html,
+            attachments
         });
     }
 };

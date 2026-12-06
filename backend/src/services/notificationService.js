@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '../config/supabase.js';
 import EmailService from './emailService.js';
+import { generateInvoicePdfBuffer } from './invoice-pdf.service.js';
 import { enqueuePushNotification } from './push-queue.service.js';
 import FcmService from './fcmService.js';
 
@@ -323,6 +324,32 @@ const NotificationService = {
             const customerName = order.customer_name || 'Client';
             const amount = order.total_amount || 0;
             const currency = process.env.CURRENCY || 'FC';
+            const baseUrl = (process.env.FRONTEND_URL || 'https://newket.vercel.app').replace(/\/+$/, '');
+            const invoiceUrl = order.id ? `${baseUrl}/facture/${encodeURIComponent(order.id)}` : '';
+            const pdfUrl = order.id ? `${baseUrl}/facture/${encodeURIComponent(order.id)}/pdf?download=1` : '';
+
+            let attachments = [];
+            if (order.id) {
+                try {
+                    const pdf = await generateInvoicePdfBuffer(order.id);
+                    if (pdf?.buffer) {
+                        attachments = [{ filename: pdf.filename, content: pdf.buffer, contentType: 'application/pdf' }];
+                    }
+                } catch (pdfErr) {
+                    console.warn('[NotificationService] PDF attachment skipped:', pdfErr?.message);
+                }
+            }
+
+            const linksHtml = invoiceUrl ? `
+                <div style="text-align: center; margin: 22px 0 8px 0;">
+                    <a href="${invoiceUrl}" target="_blank" style="background-color: #111827; color: #ffffff; padding: 12px 20px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 13px; display: inline-block; margin: 4px;">
+                        Consulter ma facture 📄
+                    </a>
+                    <a href="${pdfUrl}" target="_blank" style="background-color: #10b981; color: #ffffff; padding: 12px 20px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 13px; display: inline-block; margin: 4px;">
+                        Télécharger le PDF ⬇️
+                    </a>
+                </div>
+            ` : '';
 
             EmailService.sendMail({
                 to: order.customer_email,
@@ -336,10 +363,12 @@ const NotificationService = {
                             <p><b>Total paye :</b> ${amount} ${currency}</p>
                             <p><b>Produit :</b> ${order.items && order.items[0] ? order.items[0].name : 'Article NewKet'}</p>
                         </div>
-                        <p>Votre paiement est conserve en securite jusqu'a la livraison.</p>
+                        ${linksHtml}
+                        <p>Votre paiement est conserve en securite jusqu'a la livraison. Votre facture PDF est jointe a cet email.</p>
                         <p>Merci pour votre confiance !</p>
                     </div>
-                `
+                `,
+                attachments
             }).catch(err => console.error('[NotificationService] Error sending receipt:', err));
         } catch (error) {
             console.error('[NotificationService] Receipt error:', error);
