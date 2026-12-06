@@ -444,7 +444,22 @@
             ordersBootStarted = true;
 
             // Always listen for future updates (real-time changes, refreshes)
-            window.addEventListener('ordersUpdated', () => { renderAdminOrders(); });
+            window.addEventListener('ordersUpdated', () => {
+                renderAdminOrders();
+                const liveModal = document.getElementById('adminLiveTrackingModal');
+                if (liveModal && !liveModal.classList.contains('hidden') && activeAdminLiveOrder?.id && window.OrderManager) {
+                    const updated = (OrderManager.getOrders() || []).find(o => o.id === activeAdminLiveOrder.id);
+                    if (updated) {
+                        activeAdminLiveOrder = updated;
+                        const statusBadge = document.getElementById('adminLiveStatusBadge');
+                        if (statusBadge) {
+                            const statusLabel = OrderManager.getStatusLabel(updated.status) || updated.status;
+                            statusBadge.textContent = statusLabel;
+                            statusBadge.className = `mt-1 px-3 py-1 rounded-full text-xs font-black inline-block ${getStatusStyle(updated.status)}`;
+                        }
+                    }
+                }
+            });
 
             // If OrderManager is already initialized, render immediately.
             // Otherwise, show skeleton and wait — the ordersUpdated event will arrive.

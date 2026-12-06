@@ -2228,11 +2228,37 @@
                     // the real network fetch completes. Using ordersUpdated/productsUpdated here
                     // to set those flags caused a race: productsUpdated triggers ordersUpdated
                     // (OrderManager re-normalises) → skeleton lifted while orders still loading.
+                    const refreshOpenVendorOrderModals = (options = {}) => {
+                        const activeOrderId = window.currentSelectedOrder?.id || (typeof currentSelectedOrder !== 'undefined' ? currentSelectedOrder?.id : null);
+                        if (!activeOrderId) return;
+
+                        const detailModal = document.getElementById('orderDetailModal');
+                        const isDetailOpen = detailModal && !detailModal.classList.contains('hidden') && detailModal.style.display !== 'none';
+                        if (isDetailOpen && typeof window.openOrderDetailModal === 'function') {
+                            window.openOrderDetailModal(activeOrderId, { isRealtimeRefresh: true, ...options });
+                        }
+
+                        const purchaseModal = document.getElementById('orderModal');
+                        const isPurchaseOpen = purchaseModal && !purchaseModal.classList.contains('hidden') && purchaseModal.style.display !== 'none';
+                        if (isPurchaseOpen && typeof openOrderModal === 'function') {
+                            openOrderModal(activeOrderId, { isRealtimeRefresh: true, ...options });
+                        }
+                    };
+
                     window.addEventListener('ordersUpdated', () => {
                         if (window.OrderManager && window.OrderManager._initialized === true) {
                             window.__newketVendorOrdersReady = true;
                         }
                         scheduleRerender();
+                        refreshOpenVendorOrderModals();
+                    });
+
+                    window.addEventListener('disputesUpdated', (e) => {
+                        const detail = e?.detail;
+                        const activeOrderId = window.currentSelectedOrder?.id || (typeof currentSelectedOrder !== 'undefined' ? currentSelectedOrder?.id : null);
+                        if (!activeOrderId) return;
+                        if (detail && detail.order_id && detail.order_id !== activeOrderId && detail.id !== window.currentDisputeIdForVendor && detail.id !== currentSelectedDispute?.id) return;
+                        refreshOpenVendorOrderModals({ forceDisputeRefresh: true });
                     });
 
                     window.addEventListener('productsUpdated', () => {
@@ -5283,7 +5309,7 @@
                     }
                 };
 
-                window.openOrderDetailModal = async function(orderId) {
+                window.openOrderDetailModal = async function(orderId, options = {}) {
                     const order = OrderManager.getOrderById(orderId);
                     if (!order) return;
                     window.currentSelectedOrder = order;
@@ -5508,7 +5534,9 @@
                         actions.classList.remove('hidden');
                         otpSection.classList.remove('hidden');
                         if (vendorTrackingSection) vendorTrackingSection.classList.remove('hidden');
-                        document.getElementById('vOtpInput').value = '';
+                        if (!options.isRealtimeRefresh) {
+                            document.getElementById('vOtpInput').value = '';
+                        }
                         currentOrderIdForOtp = order.id;
                         document.getElementById('btnVerifyVendorOtp').onclick = () => handleVerifyOTP();
 
@@ -5590,28 +5618,33 @@
                     } else if (order.status === 'DISPUTE_OPEN' || order.status === 'DISPUTED' || order.status === 'FROZEN') {
                         actions.classList.remove('hidden');
                         disputedSection.classList.remove('hidden');
+                        const shouldLoadVendorDispute = !options.isRealtimeRefresh || options.forceDisputeRefresh || window.currentDisputeOrderIdForVendor !== order.id;
                         window.currentDisputeOrderIdForVendor = order.id;
-                        window.loadVendorDisputeChat(order.id);
+                        if (shouldLoadVendorDispute) {
+                            window.loadVendorDisputeChat(order.id);
+                        }
                     }
                     
-                    if (order.status === 'IN_DELIVERY') {
-                        window.switchVendorOrderTab('delivery');
-                    } else {
-                        window.switchVendorOrderTab('items');
-                    }
+                    if (!options.isRealtimeRefresh) {
+                        if (order.status === 'IN_DELIVERY') {
+                            window.switchVendorOrderTab('delivery');
+                        } else {
+                            window.switchVendorOrderTab('items');
+                        }
 
-                    const modal = document.getElementById('orderDetailModal');
-                    if (modal) {
-                        modal.classList.remove('hidden');
-                        modal.classList.add('flex');
-                        modal.style.display = 'flex';
-                        document.documentElement.classList.add('overflow-hidden');
+                        const modal = document.getElementById('orderDetailModal');
+                        if (modal) {
+                            modal.classList.remove('hidden');
+                            modal.classList.add('flex');
+                            modal.style.display = 'flex';
+                            document.documentElement.classList.add('overflow-hidden');
 
-                        // 🛡️ Protection Anti-Ghost Click Tactile (WebKit / iOS)
-                        const modalCard = modal.querySelector('.nk-modal-card');
-                        if (modalCard) {
-                            modalCard.style.pointerEvents = 'none';
-                            setTimeout(() => { if (modalCard) modalCard.style.pointerEvents = ''; }, 750);
+                            // 🛡️ Protection Anti-Ghost Click Tactile (WebKit / iOS)
+                            const modalCard = modal.querySelector('.nk-modal-card');
+                            if (modalCard) {
+                                modalCard.style.pointerEvents = 'none';
+                                setTimeout(() => { if (modalCard) modalCard.style.pointerEvents = ''; }, 750);
+                            }
                         }
                     }
                 };
@@ -8343,8 +8376,10 @@ let currentSelectedOrder = null;
 let currentSelectedDispute = null;
 let releaseCountdownTimer = null;
 
-async function openOrderModal(id) {
-            window._orderModalOpenedAt = Date.now();
+async function openOrderModal(id, options = {}) {
+            if (!options.isRealtimeRefresh) {
+                window._orderModalOpenedAt = Date.now();
+            }
             let order = OrderManager.getOrders().find(o => o.id === id);
             if (!order) return;
             currentSelectedOrder = order;
@@ -8354,20 +8389,22 @@ async function openOrderModal(id) {
                 window.releaseCountdownTimer = null;
             }
 
-            try {
-                if (window.ApiClient) {
-                    const fresh = await ApiClient.get(`/orders/${id}`);
-                    if (fresh && fresh.id) {
-                        order = fresh;
-                        currentSelectedOrder = fresh;
-                        window.currentSelectedOrder = fresh;
-                        // Mettre à jour le cache mémoire
-                        const idx = OrderManager.data?.findIndex?.(o => o.id === id);
-                        if (idx !== undefined && idx !== -1) OrderManager.data[idx] = fresh;
+            if (!options.isRealtimeRefresh) {
+                try {
+                    if (window.ApiClient) {
+                        const fresh = await ApiClient.get(`/orders/${id}`);
+                        if (fresh && fresh.id) {
+                            order = fresh;
+                            currentSelectedOrder = fresh;
+                            window.currentSelectedOrder = fresh;
+                            // Mettre à jour le cache mémoire
+                            const idx = OrderManager.data?.findIndex?.(o => o.id === id);
+                            if (idx !== undefined && idx !== -1) OrderManager.data[idx] = fresh;
+                        }
                     }
+                } catch (e) {
+                    console.warn('[Sync] Impossible de recharger la commande depuis le backend:', e.message);
                 }
-            } catch (e) {
-                console.warn('[Sync] Impossible de recharger la commande depuis le backend:', e.message);
             }
 
 
@@ -8538,21 +8575,25 @@ async function openOrderModal(id) {
 
             if (order.status === 'DISPUTE_OPEN' || order.status === 'DISPUTED' || order.status === 'FROZEN') {
                 document.getElementById('modalDisputeChatSection').classList.remove('hidden');
-                loadDisputeChat(order.id);
+                if (!options.isRealtimeRefresh || options.forceDisputeRefresh || !currentSelectedDispute || currentSelectedDispute.order_id !== order.id) {
+                    loadDisputeChat(order.id);
+                }
             } else {
                 document.getElementById('modalDisputeChatSection').classList.add('hidden');
             }
 
-            const modalEl = document.getElementById('orderModal');
-            modalEl.classList.remove('hidden');
-            modalEl.style.display = 'flex';
-            document.body.style.overflow = 'hidden';
+            if (!options.isRealtimeRefresh) {
+                const modalEl = document.getElementById('orderModal');
+                modalEl.classList.remove('hidden');
+                modalEl.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
 
-            // 🛡️ Protection Anti-Ghost Click Tactile (WebKit / iOS)
-            const modalCard = modalEl.querySelector('.nk-modal-card');
-            if (modalCard) {
-                modalCard.style.pointerEvents = 'none';
-                setTimeout(() => { if (modalCard) modalCard.style.pointerEvents = ''; }, 500);
+                // 🛡️ Protection Anti-Ghost Click Tactile (WebKit / iOS)
+                const modalCard = modalEl.querySelector('.nk-modal-card');
+                if (modalCard) {
+                    modalCard.style.pointerEvents = 'none';
+                    setTimeout(() => { if (modalCard) modalCard.style.pointerEvents = ''; }, 500);
+                }
             }
         }
 
@@ -10518,6 +10559,8 @@ async function openOrderModal(id) {
     </script>
 <script>
         window.respondVendorOrderBargain = async function(orderId, action) {
+            if (window.__bargainInFlight) return;
+            window.__bargainInFlight = true;
             try {
                 const res = await ApiClient.post('/orders/' + encodeURIComponent(orderId) + '/bargain-respond', { action });
                 if (res?.success) {
@@ -10527,6 +10570,8 @@ async function openOrderModal(id) {
                 }
             } catch (e) {
                 if (window.ToastMaker) ToastMaker.error(e?.message || 'Erreur lors du traitement du marchandage.');
+            } finally {
+                window.__bargainInFlight = false;
             }
         };
     </script>

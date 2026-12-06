@@ -1956,11 +1956,33 @@
                 renderStatusBadge(pts);
             }, 600);
 
+            const refreshOpenCustomerOrderModal = (options = {}) => {
+                const modalEl = document.getElementById('orderModal');
+                const isModalOpen = modalEl && !modalEl.classList.contains('hidden') && modalEl.style.display !== 'none';
+                if (!isModalOpen || !currentSelectedOrder?.id || !window.OrderManager) return;
+
+                const updatedOrder = OrderManager.getOrders().find(o => o.id === currentSelectedOrder.id);
+                if (!updatedOrder) return;
+
+                currentSelectedOrder = updatedOrder;
+                window.currentSelectedOrder = updatedOrder;
+                if (typeof renderOrderModalDetails === 'function') {
+                    renderOrderModalDetails(updatedOrder, { isRealtimeRefresh: true, ...options });
+                }
+            };
+
             // Listen to data updates from Supabase
             window.addEventListener('ordersUpdated', () => {
                 window.__newketCustomerOrdersReady = true;
                 renderOrders();
                 renderCustomerDashboardStats();
+                refreshOpenCustomerOrderModal();
+            });
+            window.addEventListener('disputesUpdated', (e) => {
+                const detail = e?.detail;
+                if (!currentSelectedOrder?.id) return;
+                if (detail && detail.order_id && detail.order_id !== currentSelectedOrder.id && detail.id !== currentSelectedDispute?.id) return;
+                refreshOpenCustomerOrderModal({ forceDisputeRefresh: true });
             });
             window.addEventListener('activitiesUpdated', () => {
                 renderCustomerDashboardStats();
@@ -3744,7 +3766,7 @@
             }
         };
 
-        function renderOrderModalDetails(order) {
+        function renderOrderModalDetails(order, options = {}) {
             console.log('[Delivery:Flow] 📦 Commande #' + (order?.id || '?') + ' | status=' + order?.status + ' | trackerExists=' + !!window.deliveryTrackerInstance);
             document.getElementById('modalOrderIdText').textContent = 'Commande #' + order.id;
             const _rawDate = order?.date || order?.created_at || order?.createdAt || order?.timestamp || order?.updated_at;
@@ -4038,7 +4060,9 @@
 
             if (order.status === 'DISPUTE_OPEN' || order.status === 'DISPUTED' || order.status === 'FROZEN') {
                 document.getElementById('modalDisputeChatSection').classList.remove('hidden');
-                loadDisputeChat(order.id);
+                if (!options.isRealtimeRefresh || options.forceDisputeRefresh || !currentSelectedDispute || currentSelectedDispute.order_id !== order.id) {
+                    loadDisputeChat(order.id);
+                }
             } else {
                 document.getElementById('modalDisputeChatSection').classList.add('hidden');
             }

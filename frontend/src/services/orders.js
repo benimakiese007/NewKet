@@ -149,9 +149,10 @@ const OrderManager = {
     },
 
     _setupRealtime() {
-        if (this._realtimeSubscription || !window.supabaseClient) return;
+        const client = window.supabaseClient || (window.SupabaseAdapter && window.SupabaseAdapter.getClient ? window.SupabaseAdapter.getClient() : null);
+        if (this._realtimeSubscription || !client) return;
 
-        this._realtimeSubscription = window.supabaseClient
+        this._realtimeSubscription = client
             .channel('public:orders:manager')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, (payload) => {
                 console.log('[OrderManager] Realtime update received:', payload);
@@ -189,6 +190,10 @@ const OrderManager = {
                 this._realtimeTimeout = setTimeout(() => {
                     this.init({ force: true }).catch(err => console.error('[OrderManager] Realtime sync error:', err));
                 }, 1000);
+            })
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'disputes' }, (payload) => {
+                console.log('[OrderManager] Realtime dispute update received:', payload);
+                window.dispatchEvent(new CustomEvent('disputesUpdated', { detail: payload.new || payload.old || null }));
             })
             .subscribe((status) => {
                 console.log('[OrderManager] Realtime subscription status:', status);

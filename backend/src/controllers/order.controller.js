@@ -813,11 +813,22 @@ export const respondToOrderBargain = async (req, res, next) => {
         clientTotal = Math.round(clientTotal * 100) / 100;
         payinFeeAmount = Math.round(payinFeeAmount * 100) / 100;
 
+        const existingDeliveryFee = Number(order.delivery_fee_amount || order.latest_delivery_quote?.delivery_fee_amount || 0);
+        let newDeliveryFee = existingDeliveryFee;
+        let newMerchandiseAmount = Math.round((agreedTotal - existingDeliveryFee) * 100) / 100;
+        if (newMerchandiseAmount < 0) {
+            newDeliveryFee = 0;
+            newMerchandiseAmount = agreedTotal;
+        }
+
         const { data: updatedOrder, error: accErr } = await client
             .from('orders')
             .update({
                 status: ORDER_STATUSES.READY_FOR_PAYMENT,
                 bargain_status: 'ACCEPTED',
+                merchandise_amount: newMerchandiseAmount,
+                subtotal_amount: newMerchandiseAmount,
+                delivery_fee_amount: newDeliveryFee,
                 total_amount: agreedTotal,
                 final_total_amount: agreedTotal,
                 total: agreedTotal,
