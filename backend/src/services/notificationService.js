@@ -326,7 +326,7 @@ const NotificationService = {
             const currency = process.env.CURRENCY || 'FC';
             const baseUrl = (process.env.FRONTEND_URL || 'https://newket.vercel.app').replace(/\/+$/, '');
             const invoiceUrl = order.id ? `${baseUrl}/facture/${encodeURIComponent(order.id)}` : '';
-            const pdfUrl = order.id ? `${baseUrl}/facture/${encodeURIComponent(order.id)}/pdf?download=1` : '';
+            const pdfUrl = order.id ? `${baseUrl}/api/payments/invoice/${encodeURIComponent(order.id)}/pdf?download=1` : '';
 
             let attachments = [];
             if (order.id) {

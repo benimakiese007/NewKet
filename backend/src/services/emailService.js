@@ -305,7 +305,7 @@ const EmailService = {
         const orderShort = (orderId || '').substring(0, 14);
         const baseUrl = (process.env.FRONTEND_URL || 'https://newket.vercel.app').replace(/\/+$/, '');
         const pageUrl = invoiceUrl || `${baseUrl}/facture/${encodeURIComponent(orderId)}`;
-        const pdfUrl = `${baseUrl}/facture/${encodeURIComponent(orderId)}/pdf?download=1`;
+        const pdfUrl = `${baseUrl}/api/payments/invoice/${encodeURIComponent(orderId)}/pdf?download=1`;
         let attachments = [];
         try {
             const pdf = await generateInvoicePdfBuffer(orderId);
@@ -378,7 +378,7 @@ const EmailService = {
         const orderShort = (orderId || '').substring(0, 14);
         const baseUrl = (process.env.FRONTEND_URL || 'https://newket.vercel.app').replace(/\/+$/, '');
         const pageUrl = invoiceUrl || `${baseUrl}/facture/${encodeURIComponent(orderId)}`;
-        const pdfUrl = `${baseUrl}/facture/${encodeURIComponent(orderId)}/pdf?download=1`;
+        const pdfUrl = `${baseUrl}/api/payments/invoice/${encodeURIComponent(orderId)}/pdf?download=1`;
         let attachments = [];
         try {
             const pdf = await generateInvoicePdfBuffer(orderId);

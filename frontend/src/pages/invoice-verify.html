@@ -423,7 +423,7 @@
             const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                 (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
             const isAndroid = /Android/i.test(navigator.userAgent);
-            const base = `/facture/${encodeURIComponent(orderId)}/pdf`;
+            const base = `/api/payments/invoice/${encodeURIComponent(orderId)}/pdf`;
             const qs = new URLSearchParams();
             if (ref) qs.set('invoice_ref', ref);
             // Sur iOS (Safari / SFSafariViewController), "inline" ouvre le lecteur PDF natif avec Partager / Enregistrer dans Fichiers.
