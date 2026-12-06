@@ -13,7 +13,7 @@
 - [ ] **Activer Leaked Password Protection (Supabase Auth)** : Dès le passage au plan **Supabase Pro**, activer *Prevent use of leaked passwords* (vérification HaveIBeenPwned) dans *Authentication > Sign In / Providers > Email*.
 - [ ] **Vérifier le quota / facturation Supabase** : Contrôler le quota de l'organisation dans *Billing / Usage* (bandeau de restriction signalé pour le **9 décembre 2026**).
 - [ ] **Séparer l'Administration dans une app mobile dédiée (sans site web public)** :
-  - Déplacer le panel `/admin` hors du site web public et de l'app utilisateurs (zéro route `/admin` accessible côté clients/vendeurs).
+  - Déplacer le panel `/admin` hors du site web public et de l'app utilisateurs (zéro route `/admin` accessible côté clients/vendeurs) — **prioritaire car le chargement HTML actuel laisse encore un léger aperçu/flash avant la redirection**.
   - Distribution privée uniquement : **iOS App Store Unlisted** (non répertoriée, lien privé) + **Android APK privé / Test interne Google Play**.
   - **Rôles granulaires (RBAC) :** Super-Admin (accès total) + rôles par métier appliqués côté backend & RLS (équipe actuelle de 7 personnes, extensible) :
     - `super_admin` (Co-fondateur / Lead Dev) : accès total + gestion des comptes Admin & réception des OTP de validation.
