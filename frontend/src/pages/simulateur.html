@@ -86,6 +86,46 @@
                     <input id="promo" type="range" min="0" max="50" value="12" step="1"
                         class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-black">
                 </div>
+
+                <!-- Option Marchandage -->
+                <div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200/80 space-y-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-black text-gray-900">🤝 Option Marchandage</span>
+                                <span id="bargainBadge" class="hidden text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-black">Actif</span>
+                            </div>
+                            <p class="text-[10px] text-gray-500 mt-0.5">Prix négocié global (produits + livraison). Plancher min : 30 %.</p>
+                        </div>
+                        <label class="inline-flex items-center cursor-pointer shrink-0">
+                            <input id="bargainEnabled" type="checkbox" class="sr-only peer" onchange="toggleBargain()">
+                            <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-black relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                        </label>
+                    </div>
+                    <div id="bargainControls" class="hidden space-y-2.5 pt-2 border-t border-amber-200/70">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                            <div>
+                                <label for="bargainAmount" class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-1">Montant négocié (FC)</label>
+                                <input id="bargainAmount" type="number" value="35000" step="500" min="0" inputmode="numeric"
+                                    class="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-base font-black text-gray-900 outline-none focus:border-black">
+                            </div>
+                            <div class="space-y-1 text-xs">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-gray-500 font-bold">Plancher 30 % :</span>
+                                    <span id="bargainMinLabel" class="font-mono font-black text-gray-900">15 000 FC</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-gray-500 font-bold">Remise marchandage :</span>
+                                    <span id="bargainDiscountLabel" class="font-mono font-black text-amber-700">−15 000 FC</span>
+                                </div>
+                            </div>
+                        </div>
+                        <input id="bargainSlider" type="range" min="0" max="50000" value="35000" step="500" class="w-full h-2 bg-amber-200 rounded-lg appearance-none cursor-pointer accent-black">
+                        <div id="bargainWarning" class="hidden text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+                            ⚠️ Montant inférieur au plancher de 30 % — bloqué côté backend.
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <!-- 2. Paramètres des commissions -->
@@ -180,17 +220,35 @@
                         <span>+ Livraison</span>
                         <strong id="r_liv" class="font-mono text-gray-900">+5 000 FC</strong>
                     </div>
-                    <div class="flex justify-between py-1.5 text-emerald-600">
-                        <span>− Réduction promo vendeur</span>
+                    <div id="r_bargain_row" class="hidden flex justify-between py-1.5 text-amber-700 font-bold">
+                        <span>− Remise marchandage</span>
+                        <strong id="r_bargain" class="font-mono">−0 FC</strong>
+                    </div>
+                    <div id="r_after_bargain_row" class="hidden flex justify-between py-1.5 font-bold text-gray-900">
+                        <span>= Montant après marchandage</span>
+                        <strong id="r_after_bargain" class="font-mono">0 FC</strong>
+                    </div>
+                    <div id="r_promo_row" class="flex justify-between py-1.5 text-emerald-600">
+                        <span>− Réduction promo</span>
                         <strong id="r_promo" class="font-mono">−5 400 FC</strong>
                     </div>
                     <div class="flex justify-between py-1.5 font-bold text-gray-900 bg-gray-50 px-3 rounded-xl">
-                        <span>= Vendeur reçoit (après PayOut 2%)</span>
-                        <strong id="r_netVendeur" class="font-mono text-sm">44 600 FC</strong>
+                        <span>= Total avant commission & frais</span>
+                        <strong id="r_base_vendeur" class="font-mono text-sm">44 600 FC</strong>
                     </div>
-                    <div class="flex justify-between py-1.5 text-amber-700">
-                        <span>+ Frais de service & protection</span>
-                        <strong id="r_frais" class="font-mono">+2 871 FC</strong>
+                    <div class="flex justify-between py-1.5 text-blue-700">
+                        <span>+ Commission NewKet (<span id="r_nk_line_pct">2.0%</span>)</span>
+                        <strong id="r_comm_nk" class="font-mono">+892 FC</strong>
+                    </div>
+                    <div class="py-1.5">
+                        <button type="button" onclick="togglePayinDetails()" class="w-full flex justify-between items-center text-left text-amber-700 hover:opacity-80 transition">
+                            <span class="inline-flex items-center gap-1">
+                                <span>+ Frais protection acheteur (<span id="r_payin_line_pct">2.5%</span>)</span>
+                                <span id="payinArrow" class="inline-block transition-transform duration-150 text-[10px]">▼</span>
+                            </span>
+                            <strong id="r_payin_line" class="font-mono">+1 166,46 FC</strong>
+                        </button>
+                        <div id="payinDetailsBox" class="hidden mt-2 p-2.5 rounded-xl bg-gray-50 border border-gray-200 text-[11px] text-gray-600 space-y-1 leading-relaxed"></div>
                     </div>
                 </div>
 
@@ -241,8 +299,26 @@
 
     <script>
         function fmt(n) {
-            return Math.round(n).toLocaleString('fr-FR') + ' FC';
+            return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Math.abs(n)) + ' FC';
         }
+
+        let payinDetailsOpen = false;
+        function togglePayinDetails() {
+            payinDetailsOpen = !payinDetailsOpen;
+            const box = document.getElementById('payinDetailsBox');
+            const arrow = document.getElementById('payinArrow');
+            if (box) box.classList.toggle('hidden', !payinDetailsOpen);
+            if (arrow) arrow.style.transform = payinDetailsOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+        window.togglePayinDetails = togglePayinDetails;
+
+        function toggleBargain() {
+            const enabled = document.getElementById('bargainEnabled').checked;
+            document.getElementById('bargainControls').classList.toggle('hidden', !enabled);
+            document.getElementById('bargainBadge').classList.toggle('hidden', !enabled);
+            calc();
+        }
+        window.toggleBargain = toggleBargain;
 
         function setNewketRate(rate) {
             const el = document.getElementById('commNewket');
@@ -277,28 +353,69 @@
             document.getElementById('payinVal').textContent = (payinRate * 100).toFixed(1) + '%';
             document.getElementById('payoutVal').textContent = (payoutRate * 100).toFixed(1) + '%';
 
-            // Nouvelle logique validée NewKet :
-            // Client absorbe : commission NewKet 2% + frais PayIn 2,5%
-            // Vendeur absorbe : frais PayOut 2% (FlexPay sur virement)
-            const promoAmt = prix * promoRate;
-            const articlesNets = Math.max(0, prix - promoAmt);
-            const grossVendeur = articlesNets + livraison;      // base brute vendeur
+            // Logique validée NewKet :
+            // 1. Total avant commission & frais = base vendeur brute
+            // 2. Commission NewKet (%) toujours calculée sur Total avant commission & frais
+            // 3. Pay-in FlexPay calculé par division (1 - payinRate)
+            // 4. Vendeur absorbe Pay-out (%) sur sa base brute
+            const initialTotal = prix + livraison;
+            const bargainEnabled = Boolean(document.getElementById('bargainEnabled')?.checked);
+            const slider = document.getElementById('bargainSlider');
+            const bargainInput = document.getElementById('bargainAmount');
+            if (slider) slider.max = Math.max(1000, initialTotal);
 
-            const commNewket = articlesNets * nkRate;
+            const minBargain = Math.round(initialTotal * 0.3);
+            const minLabel = document.getElementById('bargainMinLabel');
+            if (minLabel) minLabel.textContent = fmt(minBargain);
+
+            const bargainVal = Math.max(0, parseFloat(bargainInput?.value) || 0);
+            if (bargainEnabled) {
+                if (slider) slider.value = Math.min(slider.max, bargainVal);
+                const isBelowFloor = initialTotal > 0 && bargainVal < minBargain;
+                document.getElementById('bargainWarning')?.classList.toggle('hidden', !isBelowFloor);
+            }
+
+            const bargainDiscount = bargainEnabled ? Math.max(0, initialTotal - bargainVal) : 0;
+            const discountLabel = document.getElementById('bargainDiscountLabel');
+            if (discountLabel) discountLabel.textContent = '−' + fmt(bargainDiscount);
+
+            const baseMerchAndDelivery = bargainEnabled ? bargainVal : initialTotal;
+            const promoAmt = bargainEnabled ? (bargainVal * promoRate) : (prix * promoRate);
+            const grossVendeur = Math.max(0, baseMerchAndDelivery - promoAmt);
+
+            const commNewket = grossVendeur * nkRate;
             const payoutFee = grossVendeur * payoutRate;
-            const netVendeur = grossVendeur - payoutFee;        // vendeur absorbe PayOut
+            const netVendeur = grossVendeur - payoutFee;
 
-            // Client absorbe NK dans la base, puis PayIn par division
-            const baseAvantPayin = articlesNets * (1 + nkRate) + livraison;
+            const baseAvantPayin = grossVendeur + commNewket;
             const totalAcheteur = payinRate < 1 ? baseAvantPayin / (1 - payinRate) : baseAvantPayin;
             const payinFee = totalAcheteur - baseAvantPayin;
-            const fraisService = payinFee + commNewket + payoutFee;
 
             document.getElementById('r_prix').textContent = fmt(prix);
             document.getElementById('r_liv').textContent = '+' + fmt(livraison);
+            document.getElementById('r_bargain_row')?.classList.toggle('hidden', !bargainEnabled);
+            document.getElementById('r_bargain').textContent = '−' + fmt(bargainDiscount);
+            document.getElementById('r_after_bargain_row')?.classList.toggle('hidden', !(bargainEnabled && promoAmt > 0));
+            document.getElementById('r_after_bargain').textContent = fmt(baseMerchAndDelivery);
+            document.getElementById('r_promo_row')?.classList.toggle('hidden', promoAmt <= 0);
             document.getElementById('r_promo').textContent = '−' + fmt(promoAmt);
-            document.getElementById('r_netVendeur').textContent = fmt(netVendeur);
-            document.getElementById('r_frais').textContent = '+' + fmt(fraisService);
+            document.getElementById('r_base_vendeur').textContent = fmt(grossVendeur);
+            document.getElementById('r_nk_line_pct').textContent = (nkRate * 100).toFixed(1) + '%';
+            document.getElementById('r_comm_nk').textContent = '+' + fmt(commNewket);
+            document.getElementById('r_payin_line_pct').textContent = (payinRate * 100).toFixed(1) + '%';
+            document.getElementById('r_payin_line').textContent = '+' + fmt(payinFee);
+
+            const remainPct = Math.round((1 - payinRate) * 1000) / 10;
+            const remainRatio = (1 - payinRate).toFixed(3).replace('.', ',');
+            document.getElementById('payinDetailsBox').innerHTML = `
+                <div class="font-black text-gray-900">Procédure de calcul exacte :</div>
+                <div>1. Montant cible après FlexPaie : <span class="font-mono">${fmt(grossVendeur)}</span>${commNewket > 0 ? ` + <span class="font-mono">${fmt(commNewket)}</span>` : ''} = <strong class="font-mono text-gray-900">${fmt(baseAvantPayin)}</strong></div>
+                <div>2. FlexPaie retient ${(payinRate*100).toFixed(1)} % sur le total → il reste ${remainPct} % (<span class="font-mono">${remainRatio}</span>)</div>
+                <div>3. Total client : <span class="font-mono">${fmt(baseAvantPayin)} ÷ ${remainRatio}</span> = <strong class="font-mono text-gray-900">${fmt(totalAcheteur)}</strong></div>
+                <div>4. Frais exacts : <span class="font-mono">${fmt(totalAcheteur)} − ${fmt(baseAvantPayin)}</span> = <strong class="font-mono text-gray-900">${fmt(payinFee)}</strong></div>
+                <div class="pt-1 border-t border-dashed border-gray-200">Preuve : <span class="font-mono">${fmt(totalAcheteur)} × ${(payinRate*100).toFixed(1)}% = ${fmt(payinFee)}</span></div>
+            `;
+
             document.getElementById('r_total').textContent = fmt(totalAcheteur);
             document.getElementById('r_fp_in').textContent = fmt(payinFee);
             document.getElementById('r_newket').textContent = fmt(commNewket);
@@ -313,9 +430,13 @@
                 : '⚠️ Écart : ' + diff.toFixed(2) + ' FC';
         }
 
-        ['prix', 'livraison', 'promo', 'commNewket', 'payin', 'payout'].forEach(id => {
+        ['prix', 'livraison', 'promo', 'commNewket', 'payin', 'payout', 'bargainAmount'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.addEventListener('input', calc);
+        });
+        document.getElementById('bargainSlider')?.addEventListener('input', e => {
+            document.getElementById('bargainAmount').value = e.target.value;
+            calc();
         });
 
         calc();

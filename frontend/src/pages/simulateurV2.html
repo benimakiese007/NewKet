@@ -198,14 +198,20 @@
 
         <!-- Paramètres financiers -->
         <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="text-xs font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
                     <iconify-icon icon="solar:wallet-money-bold" width="16" class="text-gray-900"></iconify-icon>
                     <span>Paramètres Financiers</span>
                 </div>
-                <button type="button" onclick="resetFlexpayDefaults()" class="text-[11px] font-black px-3 py-1 rounded-full bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors">
-                    ↺ Taux FlexPay
-                </button>
+                <div class="flex items-center gap-2">
+                    <span id="initialTotalPill" class="text-[11px] font-black font-mono text-gray-500">Initial : 50 000 FC</span>
+                    <button type="button" onclick="loadOrderPreset()" class="text-[11px] font-black px-3 py-1 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200 transition-colors">
+                        Cas #ORD_1E9B
+                    </button>
+                    <button type="button" onclick="resetFlexpayDefaults()" class="text-[11px] font-black px-3 py-1 rounded-full bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors">
+                        ↺ Taux FlexPay
+                    </button>
+                </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
@@ -218,6 +224,46 @@
                     <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Livraison (FC)</label>
                     <input id="livraison" type="number" value="5000" step="500" inputmode="numeric"
                         class="w-full bg-transparent text-lg font-black text-gray-900 outline-none border-b-2 border-gray-200 focus:border-black transition-colors pb-1">
+                </div>
+            </div>
+
+            <!-- Option Marchandage -->
+            <div class="bg-amber-50/60 rounded-2xl p-3.5 border border-amber-200/80 space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-black text-gray-900">🤝 Option Marchandage</span>
+                            <span id="bargainBadge" class="hidden text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-black">Actif</span>
+                        </div>
+                        <p class="text-[11px] text-gray-500 mt-0.5">Prix négocié global (produits + livraison). Plancher min : 30 % du total initial.</p>
+                    </div>
+                    <label class="inline-flex items-center cursor-pointer shrink-0">
+                        <input id="bargainEnabled" type="checkbox" class="sr-only peer" onchange="toggleBargain()">
+                        <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-black relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                    </label>
+                </div>
+                <div id="bargainControls" class="hidden space-y-2.5 pt-2 border-t border-amber-200/70">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                        <div>
+                            <label for="bargainAmount" class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-1">Montant négocié proposé (FC)</label>
+                            <input id="bargainAmount" type="number" value="35000" step="500" min="0" inputmode="numeric"
+                                class="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-base font-black text-gray-900 outline-none focus:border-black">
+                        </div>
+                        <div class="space-y-1 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-500 font-bold">Plancher 30 % :</span>
+                                <span id="bargainMinLabel" class="font-mono font-black text-gray-900">15 000 FC</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-500 font-bold">Remise marchandage :</span>
+                                <span id="bargainDiscountLabel" class="font-mono font-black text-amber-700">−15 000 FC</span>
+                            </div>
+                        </div>
+                    </div>
+                    <input id="bargainSlider" type="range" min="0" max="50000" value="35000" step="500" class="w-full h-2 bg-amber-200 rounded-lg appearance-none cursor-pointer">
+                    <div id="bargainWarning" class="hidden text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+                        ⚠️ Montant inférieur au plancher de 30 % — bloqué côté backend.
+                    </div>
                 </div>
             </div>
 
@@ -266,6 +312,9 @@
                 </div>
                 <span id="badgeOutcome" class="text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">—</span>
             </div>
+
+            <!-- Ticket client détaillé -->
+            <div id="ticketBreakdown" class="bg-gray-50 rounded-2xl p-3.5 border border-gray-100 space-y-1.5 text-xs"></div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div class="kpi-card rounded-2xl p-3.5 border border-gray-100">
@@ -492,7 +541,16 @@ let currentMain = 'audit';
 // RENDER HELPERS
 // =====================================================
 function fmt(n){
-    return new Intl.NumberFormat('fr-CD',{style:'currency',currency:'CDF',maximumFractionDigits:0}).format(Math.abs(n));
+    return new Intl.NumberFormat('fr-CD',{style:'currency',currency:'CDF',minimumFractionDigits:0,maximumFractionDigits:2}).format(Math.abs(n));
+}
+
+let payinDetailsOpen = false;
+function togglePayinDetails(){
+    payinDetailsOpen = !payinDetailsOpen;
+    const box = document.getElementById('payinDetailsBox');
+    const arrow = document.getElementById('payinArrow');
+    if(box) box.classList.toggle('hidden', !payinDetailsOpen);
+    if(arrow) arrow.style.transform = payinDetailsOpen ? 'rotate(180deg)' : 'rotate(0deg)';
 }
 
 function statusClass(s){
@@ -625,6 +683,29 @@ function resetFlexpayDefaults(){
     calc();
 }
 
+function loadOrderPreset(){
+    document.getElementById('scenarioSelect').value = 'SUCCESS';
+    document.getElementById('prix').value = 135000;
+    document.getElementById('livraison').value = 7000;
+    document.getElementById('promo').value = 0;
+    document.getElementById('promoVal').textContent = '0%';
+    document.getElementById('commNewket').value = 2;
+    document.getElementById('nkVal').textContent = '2%';
+    document.getElementById('payin').value = 2.5;
+    document.getElementById('payout').value = 2;
+    document.getElementById('bargainEnabled').checked = true;
+    document.getElementById('bargainAmount').value = 6700;
+    toggleBargain();
+    onScenarioChange();
+}
+
+function toggleBargain(){
+    const enabled = document.getElementById('bargainEnabled').checked;
+    document.getElementById('bargainControls').classList.toggle('hidden', !enabled);
+    document.getElementById('bargainBadge').classList.toggle('hidden', !enabled);
+    calc();
+}
+
 function onScenarioChange(){
     const sc = document.getElementById('scenarioSelect').value;
     const info = SCENARIO_INFO[sc];
@@ -677,25 +758,82 @@ function renderTimeline(steps){
 }
 
 function calc(){
-    const prix = parseFloat(document.getElementById('prix').value) || 0;
-    const livraison = parseFloat(document.getElementById('livraison').value) || 0;
-    const promoRate = parseFloat(document.getElementById('promo').value) / 100 || 0;
-    const nkRate = parseFloat(document.getElementById('commNewket').value) / 100 || 0.02;
-    const payinRate = parseFloat(document.getElementById('payin').value) / 100 || 0.025;
-    const payoutRate = parseFloat(document.getElementById('payout').value) / 100 || 0.02;
+    const prix = Math.max(0, parseFloat(document.getElementById('prix').value) || 0);
+    const livraison = Math.max(0, parseFloat(document.getElementById('livraison').value) || 0);
+    const promoRate = (parseFloat(document.getElementById('promo').value) || 0) / 100;
+    const nkRate = (parseFloat(document.getElementById('commNewket').value) || 0) / 100;
+    const payinRate = (parseFloat(document.getElementById('payin').value) || 0) / 100;
+    const payoutRate = (parseFloat(document.getElementById('payout').value) || 0) / 100;
     const sc = document.getElementById('scenarioSelect').value;
 
-    // Base calculations — Nouvelle logique validée :
-    // Client absorbe : commission NewKet 2% + frais PayIn 2,5%
-    // Vendeur absorbe : frais PayOut 2% (FlexPay sur virement)
-    const articlesNets = prix * (1 - promoRate);
-    const grossVendeur = articlesNets + livraison;          // base brute vendeur
-    const baseAvantPayin = articlesNets * (1 + nkRate) + livraison; // client absorbe NK
-    const totalPayeAcheteur = baseAvantPayin / (1 - payinRate);     // client absorbe PayIn
-    const payinFee = totalPayeAcheteur * payinRate;
+    const initialTotal = prix + livraison;
+    const initialPill = document.getElementById('initialTotalPill');
+    if(initialPill) initialPill.textContent = `Initial : ${fmt(initialTotal)}`;
+
+    const bargainEnabled = Boolean(document.getElementById('bargainEnabled')?.checked);
+    const slider = document.getElementById('bargainSlider');
+    const bargainInput = document.getElementById('bargainAmount');
+    if(slider) slider.max = Math.max(1000, initialTotal);
+
+    const minBargain = Math.round(initialTotal * 0.3);
+    const minLabel = document.getElementById('bargainMinLabel');
+    if(minLabel) minLabel.textContent = fmt(minBargain);
+
+    const bargainVal = Math.max(0, parseFloat(bargainInput?.value) || 0);
+    if(bargainEnabled){
+        if(slider) slider.value = Math.min(slider.max, bargainVal);
+        const isBelowFloor = initialTotal > 0 && bargainVal < minBargain;
+        document.getElementById('bargainWarning')?.classList.toggle('hidden', !isBelowFloor);
+    }
+
+    const bargainDiscount = bargainEnabled ? Math.max(0, initialTotal - bargainVal) : 0;
+    const discountLabel = document.getElementById('bargainDiscountLabel');
+    if(discountLabel) discountLabel.textContent = `−${fmt(bargainDiscount)}`;
+
+    // Assiette uniforme : Total avant commission & frais
+    const baseMerchAndDelivery = bargainEnabled ? bargainVal : initialTotal;
+    const promoDiscount = bargainEnabled ? (bargainVal * promoRate) : (prix * promoRate);
+    const articlesNets = Math.max(0, baseMerchAndDelivery - promoDiscount);
+    const grossVendeur = articlesNets;
     const nkComm = articlesNets * nkRate;
-    const netVendeur = grossVendeur * (1 - payoutRate);     // vendeur absorbe PayOut 2%
+    const baseAvantPayin = articlesNets + nkComm;
+    const totalPayeAcheteur = payinRate < 1 ? baseAvantPayin / (1 - payinRate) : baseAvantPayin;
+    const payinFee = totalPayeAcheteur - baseAvantPayin;
     const payoutFee = grossVendeur * payoutRate;
+    const netVendeur = grossVendeur - payoutFee;
+
+    const remainPct = Math.round((1 - payinRate) * 1000) / 10;
+    const remainRatio = (1 - payinRate).toFixed(3).replace('.', ',');
+    const ticketEl = document.getElementById('ticketBreakdown');
+    if(ticketEl){
+        ticketEl.innerHTML = `
+            <div class="flex justify-between"><span class="text-gray-500 font-bold">Sous-total produits</span><span class="font-mono font-black text-gray-900">${fmt(prix)}</span></div>
+            <div class="flex justify-between"><span class="text-gray-500 font-bold">Livraison</span><span class="font-mono font-black text-gray-900">${fmt(livraison)}</span></div>
+            ${bargainEnabled ? `<div class="flex justify-between text-amber-700 font-black"><span>Remise marchandage</span><span class="font-mono">−${fmt(bargainDiscount)}</span></div>` : ''}
+            ${bargainEnabled && promoDiscount > 0 ? `<div class="flex justify-between pt-1 border-t border-dashed border-gray-200 font-black text-gray-900"><span>= Montant après marchandage</span><span class="font-mono">${fmt(baseMerchAndDelivery)}</span></div>` : ''}
+            ${promoDiscount > 0 ? `<div class="flex justify-between text-emerald-700 font-black"><span>Remise promo</span><span class="font-mono">−${fmt(promoDiscount)}</span></div>` : ''}
+            <div class="flex justify-between pt-1 border-t border-dashed border-gray-200 font-black text-gray-900"><span>= Total avant commission & frais</span><span class="font-mono">${fmt(articlesNets)}</span></div>
+            ${nkComm > 0 ? `<div class="flex justify-between"><span class="text-gray-500 font-bold">Commission NewKet (${(nkRate*100).toFixed(1)}%)</span><span class="font-mono font-black text-gray-900">${fmt(nkComm)}</span></div>` : ''}
+            <div>
+                <button type="button" onclick="togglePayinDetails()" class="w-full flex justify-between items-center text-left hover:opacity-80 transition">
+                    <span class="text-gray-500 font-bold inline-flex items-center gap-1">
+                        <span>Frais protection acheteur (${(payinRate*100).toFixed(1)}%)</span>
+                        <span id="payinArrow" class="inline-block transition-transform duration-150 text-[10px]" style="transform:${payinDetailsOpen ? 'rotate(180deg)' : 'rotate(0deg)'}">▼</span>
+                    </span>
+                    <span class="font-mono font-black text-gray-900">${fmt(payinFee)}</span>
+                </button>
+                <div id="payinDetailsBox" class="${payinDetailsOpen ? '' : 'hidden'} mt-1.5 p-2.5 rounded-xl bg-white border border-gray-200 text-[11px] text-gray-600 space-y-1 leading-relaxed">
+                    <div class="font-black text-gray-900">Procédure de calcul exacte :</div>
+                    <div>1. Montant cible après FlexPaie : <span class="font-mono">${fmt(articlesNets)}</span>${nkComm > 0 ? ` + <span class="font-mono">${fmt(nkComm)}</span>` : ''} = <strong class="font-mono text-gray-900">${fmt(baseAvantPayin)}</strong></div>
+                    <div>2. FlexPaie retient ${(payinRate*100).toFixed(1)} % sur le total → il reste ${remainPct} % (<span class="font-mono">${remainRatio}</span>)</div>
+                    <div>3. Total client : <span class="font-mono">${fmt(baseAvantPayin)} ÷ ${remainRatio}</span> = <strong class="font-mono text-gray-900">${fmt(totalPayeAcheteur)}</strong></div>
+                    <div>4. Frais exacts : <span class="font-mono">${fmt(totalPayeAcheteur)} − ${fmt(baseAvantPayin)}</span> = <strong class="font-mono text-gray-900">${fmt(payinFee)}</strong></div>
+                    <div class="pt-1 border-t border-dashed border-gray-200">Preuve : <span class="font-mono">${fmt(totalPayeAcheteur)} × ${(payinRate*100).toFixed(1)}% = ${fmt(payinFee)}</span></div>
+                </div>
+            </div>
+            <div class="flex justify-between pt-1.5 border-t border-gray-200 text-sm font-black text-gray-900"><span>Total à payer par le client</span><span class="font-mono">${fmt(totalPayeAcheteur)}</span></div>
+        `;
+    }
 
     let acheteur, vendeur, flexpay, newket, explanation;
 
@@ -867,9 +1005,13 @@ function updateCounters(){
 document.querySelectorAll('.filter-chip').forEach(el=>{
     // already set via onclick
 });
-['prix','livraison','promo','commNewket','payin','payout'].forEach(id=>{
+['prix','livraison','promo','commNewket','payin','payout','bargainAmount'].forEach(id=>{
     const el = document.getElementById(id);
     if(el) el.addEventListener('input', calc);
+});
+document.getElementById('bargainSlider')?.addEventListener('input', e=>{
+    document.getElementById('bargainAmount').value = e.target.value;
+    calc();
 });
 
 updateCounters();
