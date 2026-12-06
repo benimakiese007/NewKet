@@ -1,8 +1,8 @@
 import crypto from 'crypto';
-import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
 import { supabaseAdmin, supabase } from '../config/supabase.js';
 import { mapLegacyOrderStatus } from './order-workflow.js';
+import { renderNewKetPdfDocument } from './pdf-document.service.js';
 
 export const PAID_INVOICE_STATUSES = new Set([
     'PAID',
@@ -136,104 +136,174 @@ export async function buildInvoicePdfBufferFromData(result) {
         color: { dark: '#0f172a', light: '#ffffff' }
     });
 
-    return new Promise((resolve, reject) => {
-        const doc = new PDFDocument({ size: 'A4', margin: 48 });
-        const chunks = [];
-        doc.on('data', (chunk) => chunks.push(chunk));
-        doc.on('end', () => resolve(Buffer.concat(chunks)));
-        doc.on('error', reject);
+    const dateStr = order.created_at
+        ? new Date(order.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+        : '';
 
-        doc.font('Helvetica-Bold').fontSize(20).fillColor('#0f172a').text('NewKet', 48, 48);
-        doc.font('Helvetica').fontSize(9).fillColor('#64748b').text('FACTURE OFFICIELLE CERTIFIÉE', 48, 72);
+    return renderNewKetPdfDocument(
+        (doc, { startY, drawPageHeader, maxBodyY }) => {
+            const marginLeft = 48;
+            const contentWidth = 499;
+            let y = startY;
 
-        doc.font('Helvetica-Bold').fontSize(10).fillColor('#166534')
-            .text(`STATUT : ${String(order.status || 'PAYÉE').toUpperCase()}`, 340, 50, { align: 'right', width: 207 });
-        const dateStr = order.created_at
-            ? new Date(order.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
-            : '';
-        if (dateStr) {
-            doc.font('Helvetica').fontSize(9).fillColor('#64748b')
-                .text(`Date : ${dateStr}`, 340, 66, { align: 'right', width: 207 });
-        }
+            // ─── Cartes d'information (Commande / Parties) ───────────────────
+            const cardGap = 12;
+            const colWidth = (contentWidth - cardGap) / 2;
+            const col2X = marginLeft + colWidth + cardGap;
 
-        doc.moveTo(48, 96).lineTo(547, 96).strokeColor('#e2e8f0').lineWidth(1).stroke();
+            // Ligne 1 : Commande & Transaction / Paiement
+            doc.roundedRect(marginLeft, y, colWidth, 48, 8).fillColor('#f8fafc').fill();
+            doc.roundedRect(marginLeft, y, colWidth, 48, 8).strokeColor('#e2e8f0').lineWidth(0.75).stroke();
+            doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#64748b').text('COMMANDE', marginLeft + 12, y + 10);
+            doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#0f172a')
+                .text(`#${order.id}`, marginLeft + 12, y + 23, { width: colWidth - 24, ellipsis: true });
 
-        let y = 114;
-        doc.font('Helvetica-Bold').fontSize(8).fillColor('#94a3b8').text('RÉFÉRENCE FACTURE', 48, y);
-        doc.text('COMMANDE', 300, y);
-        y += 12;
-        doc.font('Helvetica-Bold').fontSize(11).fillColor('#0f172a').text(invoiceReference, 48, y);
-        doc.text(`#${order.id}`, 300, y, { width: 247 });
+            doc.roundedRect(col2X, y, colWidth, 48, 8).fillColor('#f8fafc').fill();
+            doc.roundedRect(col2X, y, colWidth, 48, 8).strokeColor('#e2e8f0').lineWidth(0.75).stroke();
+            doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#64748b').text('RÉFÉRENCE & PAIEMENT', col2X + 12, y + 10);
+            const paymentLabel = order.transaction_id ? `${invoiceReference} • ${order.transaction_id}` : invoiceReference;
+            doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#0f172a')
+                .text(paymentLabel, col2X + 12, y + 23, { width: colWidth - 24, ellipsis: true });
 
-        y += 28;
-        doc.font('Helvetica-Bold').fontSize(8).fillColor('#94a3b8').text('VENDEUR', 48, y);
-        doc.text('ACHETEUR', 300, y);
-        y += 12;
-        doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a')
-            .text(vendorUsername ? `${vendorDisplayName} (${vendorUsername})` : vendorDisplayName, 48, y, { width: 235 });
-        doc.text(buyerUsername ? `${buyerDisplayName} (${buyerUsername})` : buyerDisplayName, 300, y, { width: 247 });
+            y += 58;
 
-        y += 32;
-        doc.moveTo(48, y).lineTo(547, y).strokeColor('#e2e8f0').stroke();
-        y += 16;
-
-        doc.font('Helvetica-Bold').fontSize(9).fillColor('#64748b').text('ARTICLES COMMANDÉS', 48, y);
-        y += 18;
-
-        const items = Array.isArray(order.items) ? order.items : [];
-        for (const item of items) {
-            if (y > 680) {
-                doc.addPage();
-                y = 48;
+            // Ligne 2 : Vendeur & Acheteur
+            doc.roundedRect(marginLeft, y, colWidth, 52, 8).fillColor('#ffffff').fill();
+            doc.roundedRect(marginLeft, y, colWidth, 52, 8).strokeColor('#e2e8f0').lineWidth(0.75).stroke();
+            doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#64748b').text('VENDEUR', marginLeft + 12, y + 10);
+            doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a')
+                .text(vendorDisplayName, marginLeft + 12, y + 22, { width: colWidth - 24, ellipsis: true });
+            if (vendorUsername) {
+                doc.font('Helvetica').fontSize(8.5).fillColor('#64748b')
+                    .text(vendorUsername, marginLeft + 12, y + 35, { width: colWidth - 24, ellipsis: true });
             }
-            const qty = Number(item?.quantity || 0);
-            const price = Number(item?.price || 0);
-            const lineTotal = qty * price;
+
+            doc.roundedRect(col2X, y, colWidth, 52, 8).fillColor('#ffffff').fill();
+            doc.roundedRect(col2X, y, colWidth, 52, 8).strokeColor('#e2e8f0').lineWidth(0.75).stroke();
+            doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#64748b').text('ACHETEUR', col2X + 12, y + 10);
             doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a')
-                .text(String(item?.name || 'Article'), 48, y, { width: 320 });
-            doc.font('Helvetica').fontSize(9).fillColor('#64748b')
-                .text(`Qté ${qty} × ${formatPdfAmount(price)}`, 48, y + 13);
-            doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a')
-                .text(formatPdfAmount(lineTotal), 380, y + 4, { align: 'right', width: 167 });
-            y += 34;
+                .text(buyerDisplayName, col2X + 12, y + 22, { width: colWidth - 24, ellipsis: true });
+            if (buyerUsername) {
+                doc.font('Helvetica').fontSize(8.5).fillColor('#64748b')
+                    .text(buyerUsername, col2X + 12, y + 35, { width: colWidth - 24, ellipsis: true });
+            }
+
+            y += 70;
+
+            // ─── Tableau des articles ─────────────────────────────────────────
+            const drawTableHeader = (topY) => {
+                doc.roundedRect(marginLeft, topY, contentWidth, 24, 6).fillColor('#f1f5f9').fill();
+                doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#475569');
+                doc.text('ARTICLE', marginLeft + 12, topY + 8, { width: 230 });
+                doc.text('QTÉ', marginLeft + 255, topY + 8, { width: 45, align: 'center' });
+                doc.text('PRIX UNIT.', marginLeft + 310, topY + 8, { width: 85, align: 'right' });
+                doc.text('TOTAL', marginLeft + 405, topY + 8, { width: 82, align: 'right' });
+                return topY + 28;
+            };
+
+            y = drawTableHeader(y);
+
+            const items = Array.isArray(order.items) ? order.items : [];
+            items.forEach((item, index) => {
+                if (y + 30 > maxBodyY - 110) {
+                    doc.addPage();
+                    y = drawPageHeader();
+                    y = drawTableHeader(y);
+                }
+                const qty = Number(item?.quantity || 0);
+                const price = Number(item?.price || 0);
+                const lineTotal = qty * price;
+                const rowHeight = 28;
+
+                if (index % 2 === 1) {
+                    doc.rect(marginLeft, y, contentWidth, rowHeight).fillColor('#f8fafc').fill();
+                }
+
+                doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#0f172a')
+                    .text(String(item?.name || 'Article'), marginLeft + 12, y + 9, { width: 235, ellipsis: true });
+                doc.font('Helvetica').fontSize(9).fillColor('#334155')
+                    .text(String(qty), marginLeft + 255, y + 9, { width: 45, align: 'center' });
+                doc.text(formatPdfAmount(price), marginLeft + 310, y + 9, { width: 85, align: 'right' });
+                doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#0f172a')
+                    .text(formatPdfAmount(lineTotal), marginLeft + 405, y + 9, { width: 82, align: 'right' });
+
+                y += rowHeight;
+                doc.moveTo(marginLeft, y).lineTo(marginLeft + contentWidth, y)
+                    .strokeColor('#f1f5f9').lineWidth(0.75).stroke();
+            });
+
+            if (items.length === 0) {
+                doc.font('Helvetica').fontSize(9).fillColor('#64748b')
+                    .text('Aucun article listé sur cette commande.', marginLeft + 12, y + 10);
+                y += 30;
+            }
+
+            y += 16;
+
+            // ─── Bloc Totaux (aligné à droite) ───────────────────────────────
+            const hasDiscount = Number(amounts.discount || 0) > 0;
+            const totalsHeight = hasDiscount ? 104 : 84;
+            if (y + totalsHeight + 108 > maxBodyY) {
+                doc.addPage();
+                y = drawPageHeader();
+            }
+
+            const totalsBoxW = 240;
+            const totalsBoxX = marginLeft + contentWidth - totalsBoxW;
+            doc.roundedRect(totalsBoxX, y, totalsBoxW, totalsHeight, 8).fillColor('#f8fafc').fill();
+            doc.roundedRect(totalsBoxX, y, totalsBoxW, totalsHeight, 8).strokeColor('#e2e8f0').lineWidth(0.75).stroke();
+
+            let ty = y + 12;
+            const drawTotalRow = (label, value, color = '#0f172a') => {
+                doc.font('Helvetica').fontSize(9).fillColor('#64748b').text(label, totalsBoxX + 14, ty);
+                doc.font('Helvetica-Bold').fontSize(9).fillColor(color)
+                    .text(value, totalsBoxX + 110, ty, { width: totalsBoxW - 124, align: 'right' });
+                ty += 18;
+            };
+
+            drawTotalRow('Sous-total', formatPdfAmount(amounts.subtotal));
+            drawTotalRow('Livraison', Number(amounts.deliveryFee || 0) > 0 ? formatPdfAmount(amounts.deliveryFee) : 'Gratuit');
+            if (hasDiscount) {
+                drawTotalRow('Réduction promo', `- ${formatPdfAmount(amounts.discount)}`, '#059669');
+            }
+
+            doc.moveTo(totalsBoxX + 14, ty).lineTo(totalsBoxX + totalsBoxW - 14, ty)
+                .strokeColor('#cbd5e1').lineWidth(0.75).stroke();
+            ty += 8;
+
+            doc.font('Helvetica-Bold').fontSize(10.5).fillColor('#0f172a').text('Total payé', totalsBoxX + 14, ty);
+            doc.font('Helvetica-Bold').fontSize(11.5).fillColor('#059669')
+                .text(formatPdfAmount(amounts.total), totalsBoxX + 95, ty - 0.5, { width: totalsBoxW - 109, align: 'right' });
+
+            // ─── Carte QR Code de vérification ───────────────────────────────
+            const qrY = Math.max(y + totalsHeight + 20, 646);
+            if (qrY + 86 <= maxBodyY) {
+                doc.roundedRect(marginLeft, qrY, contentWidth, 86, 10).fillColor('#ffffff').fill();
+                doc.roundedRect(marginLeft, qrY, contentWidth, 86, 10).strokeColor('#e2e8f0').lineWidth(0.75).stroke();
+                doc.image(qrBuffer, marginLeft + 12, qrY + 9, { width: 68, height: 68 });
+                doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a')
+                    .text('Vérification d’authenticité', marginLeft + 94, qrY + 16);
+                doc.font('Helvetica').fontSize(8.5).fillColor('#475569')
+                    .text('Scannez ce QR code pour vérifier en direct le statut et le montant officiel de cette facture sur NewKet.', marginLeft + 94, qrY + 32, { width: 390 });
+                doc.font('Helvetica-Bold').fontSize(8).fillColor('#059669')
+                    .text(`Réf : ${invoiceReference}`, marginLeft + 94, qrY + 61);
+            }
+        },
+        {
+            header: {
+                documentTitle: 'Facture officielle',
+                statusText: String(order.status || 'PAYÉE').toUpperCase(),
+                statusBg: '#dcfce7',
+                statusColor: '#166534',
+                dateText: dateStr ? `Émise le ${dateStr}` : '',
+                referenceText: invoiceReference
+            },
+            footer: {
+                noteText: 'Paiement sécurisé par NewKet Escrow • Facture certifiée numériquement.',
+                referenceText: `Réf : ${invoiceReference}`
+            }
         }
-
-        y += 8;
-        doc.moveTo(48, y).lineTo(547, y).strokeColor('#e2e8f0').stroke();
-        y += 16;
-
-        const drawAmountRow = (label, value, bold = false, color = '#0f172a') => {
-            doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(bold ? 12 : 10).fillColor('#475569')
-                .text(label, 48, y);
-            doc.font('Helvetica-Bold').fontSize(bold ? 12 : 10).fillColor(color)
-                .text(value, 350, y, { align: 'right', width: 197 });
-            y += bold ? 24 : 18;
-        };
-
-        drawAmountRow('Sous-total', formatPdfAmount(amounts.subtotal));
-        drawAmountRow('Livraison', Number(amounts.deliveryFee || 0) > 0 ? formatPdfAmount(amounts.deliveryFee) : 'Gratuit');
-        if (Number(amounts.discount || 0) > 0) {
-            drawAmountRow('Réduction promo', `- ${formatPdfAmount(amounts.discount)}`, false, '#059669');
-        }
-        y += 4;
-        drawAmountRow('Total payé', formatPdfAmount(amounts.total), true, '#0f172a');
-
-        y = Math.max(y + 24, 650);
-        if (y > 720) {
-            doc.addPage();
-            y = 48;
-        }
-        doc.roundedRect(48, y, 499, 92, 8).strokeColor('#e2e8f0').stroke();
-        doc.image(qrBuffer, 60, y + 10, { width: 72, height: 72 });
-        doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a')
-            .text('Vérification d’authenticité', 146, y + 18);
-        doc.font('Helvetica').fontSize(9).fillColor('#475569')
-            .text('Scannez ce QR code pour vérifier en direct le statut et le montant officiel de cette facture sur NewKet.', 146, y + 34, { width: 385 });
-        doc.font('Helvetica').fontSize(8).fillColor('#94a3b8')
-            .text(`Réf : ${invoiceReference}`, 146, y + 66);
-
-        doc.end();
-    });
+    );
 }
 
 export async function generateInvoicePdfBuffer(orderId, invoiceRef = '') {
