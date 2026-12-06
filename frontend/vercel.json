@@ -252,11 +252,11 @@
     },
     {
       "source": "/facture/:order_id/pdf",
-      "destination": "/api/payments/invoice/:order_id/pdf"
+      "destination": "/api/app?path=payments/invoice/:order_id/pdf"
     },
     {
       "source": "/facture/:order_id",
-      "destination": "/src/pages/invoice-verify.html"
+      "destination": "/src/pages/invoice-verify"
     },
     {
       "source": "/invoice-verify",
