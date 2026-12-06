@@ -2945,7 +2945,7 @@
                         : `event.stopPropagation(); (typeof openOrderModal === 'function') && openOrderModal('${order.id}')`;
                     
                     // Déterminer si c'est au client d'agir sur cette commande
-                    const isCustomerTurn = next.required;
+                    const isCustomerTurn = next.required && !(order.status === 'QUOTE' && order.bargain_status === 'PENDING');
                     const yourTurnBadge = isCustomerTurn
                         ? `<span class="nk-your-turn-btn" onclick="event.stopPropagation(); ${actionOnClick}">
                                <span class="nk-your-turn-dot"></span>

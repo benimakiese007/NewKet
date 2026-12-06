@@ -372,7 +372,7 @@ export const getOrders = async (req, res, next) => {
                 customer_city, customer_lat, customer_lng, phone_number, items, 
                 payment_status, transaction_id, user_id, customer_id, vendor_id, 
                 escrow_status, escrow_release_at, proof_status, otp_code, 
-                accepted_delivery_quote_id
+                accepted_delivery_quote_id, bargain_amount, bargain_status, bargain_requested_at
             `)
             .order('created_at', { ascending: false })
             .range(offset, offset + limit - 1);
