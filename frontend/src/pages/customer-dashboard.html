@@ -1102,7 +1102,7 @@
                 </div>
 
                 <!-- Actions -->
-                <div class="pt-4 flex flex-col sm:flex-row gap-3">
+                <div id="customerInvoiceActions" class="hidden pt-4 flex flex-col sm:flex-row gap-3">
                     <button type="button" onclick="downloadInvoice()" data-action="download-invoice"
                         class="flex-1 py-3.5 bg-gray-900 text-white hover:bg-black rounded-xl font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-sm">
                         <iconify-icon icon="solar:document-text-bold" width="20"></iconify-icon>
@@ -3878,6 +3878,11 @@
 
             const customerTrackingSection = document.getElementById('customerDeliveryTrackingSection');
             const _custStatus = String(order?.status || '').toUpperCase();
+            const _custPaymentStatus = String(order?.payment_status || '').toUpperCase();
+            const custInvoiceActions = document.getElementById('customerInvoiceActions');
+            const isCustInvoiceAvailable = ['PAID', 'PAID_HELD', 'IN_DELIVERY', 'SHIPPED', 'DELIVERED', 'COMPLETED', 'RELEASED'].includes(_custStatus) ||
+                ['PAID', 'COMPLETED', 'SUCCEEDED'].includes(_custPaymentStatus);
+            if (custInvoiceActions) custInvoiceActions.classList.toggle('hidden', !isCustInvoiceAvailable);
             const isCustomerOrderInDelivery = _custStatus === 'IN_DELIVERY' || _custStatus === 'SHIPPED';
             if (customerTrackingSection && !isCustomerOrderInDelivery) {
                 customerTrackingSection.classList.add('hidden');

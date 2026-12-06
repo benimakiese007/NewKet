@@ -8529,6 +8529,13 @@ async function openOrderModal(id, options = {}) {
             if (otpHintEl) otpHintEl.textContent = '';
             if (releaseDelayHint) releaseDelayHint.textContent = '';
 
+            const vendorInvoiceActions = document.getElementById('vendorInvoiceActions');
+            const _vendorStatus = String(order?.status || '').toUpperCase();
+            const _vendorPaymentStatus = String(order?.payment_status || '').toUpperCase();
+            const isVendorInvoiceAvailable = ['PAID', 'PAID_HELD', 'IN_DELIVERY', 'SHIPPED', 'DELIVERED', 'COMPLETED', 'RELEASED'].includes(_vendorStatus) ||
+                ['PAID', 'COMPLETED', 'SUCCEEDED'].includes(_vendorPaymentStatus);
+            if (vendorInvoiceActions) vendorInvoiceActions.classList.toggle('hidden', !isVendorInvoiceAvailable);
+
             currentSelectedDispute = null;
             if (window._returnCountdownTimer) {
                 clearInterval(window._returnCountdownTimer);
@@ -9955,7 +9962,7 @@ async function openOrderModal(id, options = {}) {
                 </div>
 
                 <!-- Actions -->
-                <div class="pt-4 flex flex-col sm:flex-row gap-3">
+                <div id="vendorInvoiceActions" class="hidden pt-4 flex flex-col sm:flex-row gap-3">
                     <button type="button" onclick="downloadInvoice()" data-action="download-invoice"
                         class="flex-1 py-3.5 bg-gray-900 text-white hover:bg-black rounded-xl font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-sm">
                         <iconify-icon icon="solar:document-text-bold" width="20"></iconify-icon>

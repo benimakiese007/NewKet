@@ -122,7 +122,11 @@
                     <iconify-icon icon="solar:share-bold" width="16" class="text-gray-600"></iconify-icon>
                     <span>Partager</span>
                 </button>
-                <button type="button" onclick="handlePrintInvoice()" class="px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm shadow-emerald-600/30">
+                <button id="btnDownloadPdf" type="button" onclick="handleDownloadPdf()" class="px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm shadow-emerald-600/30">
+                    <iconify-icon icon="solar:file-download-bold" width="16"></iconify-icon>
+                    <span>PDF</span>
+                </button>
+                <button id="btnPrintInvoice" type="button" onclick="handlePrintInvoice()" class="hidden sm:inline-flex px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 active:scale-95 text-xs font-bold items-center gap-1.5 transition-all shadow-sm">
                     <iconify-icon icon="solar:printer-bold" width="16"></iconify-icon>
                     <span>Imprimer</span>
                 </button>
@@ -166,6 +170,15 @@
 
                 <!-- Contenu certifié -->
                 <div id="contentState" class="hidden space-y-5">
+                    <!-- Avertissement si commande non encore payée -->
+                    <div id="unpaidNotice" class="hidden rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 flex items-start gap-2.5">
+                        <iconify-icon icon="solar:info-circle-bold" width="18" class="text-amber-600 shrink-0 mt-0.5"></iconify-icon>
+                        <div>
+                            <div class="font-bold">Commande en attente de paiement</div>
+                            <p class="mt-0.5 text-amber-800">Cette commande n’est pas encore payée. La facture officielle certifiée et le PDF seront disponibles après confirmation du paiement.</p>
+                        </div>
+                    </div>
+
                     <!-- Grille des informations clés -->
                     <div class="grid gap-3 invoice-grid">
                         <div class="rounded-2xl border border-gray-100 bg-gray-50/60 p-4">
@@ -222,6 +235,16 @@
                         <div id="itemsList" class="space-y-2"></div>
                     </div>
 
+                    <!-- QR Code de vérification -->
+                    <div id="invoiceQrSection" class="hidden rounded-2xl border border-gray-100 bg-gray-50/70 p-4 sm:p-5 flex items-center gap-4">
+                        <img id="invoiceQrImage" alt="QR Code facture NewKet" class="h-24 w-24 rounded-xl border border-gray-200 bg-white p-1.5 shrink-0 object-contain">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-black uppercase tracking-wider text-gray-400">Vérification d’authenticité</div>
+                            <p class="mt-1 text-xs text-gray-600 leading-relaxed">Scannez ce QR code pour vérifier en direct le statut et le montant officiel de cette facture.</p>
+                            <div id="invoiceQrRefText" class="mt-1.5 text-[11px] font-bold text-gray-900 truncate"></div>
+                        </div>
+                    </div>
+
                     <!-- Boutons d'actions épurés -->
                     <div class="flex flex-col sm:flex-row gap-3 pt-2">
                         <a href="/" class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-xs font-bold uppercase tracking-wider text-gray-800 transition-all hover:bg-gray-50 active:scale-95 shadow-sm">
@@ -239,6 +262,8 @@
     </main>
 
     <script type="module">
+        import '/src/services/invoice-qr.js';
+
         const params = new URLSearchParams(window.location.search);
         const pathMatch = window.location.pathname.match(/\/facture\/([^/?#]+)/i);
         const orderId = pathMatch ? pathMatch[1] : (params.get('order_id') || params.get('orderId') || '');
@@ -258,11 +283,19 @@
             return `${Number(value || 0).toLocaleString('fr-FR')} FC`;
         }
 
-        function setStatusBadge(verified, referenceMatches, status) {
+        function setStatusBadge(verified, referenceMatches, status, isPaid) {
             const badge = document.getElementById('statusBadge');
             const refBadge = document.getElementById('referenceMatchBadge');
 
             if (!badge || !refBadge) return;
+
+            if (!isPaid) {
+                badge.textContent = status || 'Non payée';
+                badge.className = 'inline-flex rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider status-warning';
+                refBadge.textContent = 'Non payée';
+                refBadge.className = 'inline-flex rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider status-warning shrink-0';
+                return;
+            }
 
             if (verified || referenceMatches) {
                 badge.textContent = status || 'Vérifiée';
@@ -277,10 +310,10 @@
 
             if (referenceMatches || !invoiceRef) {
                 refBadge.textContent = 'Référence conforme';
-                refBadge.className = 'rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider status-ok shrink-0';
+                refBadge.className = 'inline-flex rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider status-ok shrink-0';
             } else {
                 refBadge.textContent = 'Référence non conforme';
-                refBadge.className = 'rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider status-danger shrink-0';
+                refBadge.className = 'inline-flex rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider status-danger shrink-0';
             }
         }
 
@@ -332,7 +365,35 @@
                 `).join('')
                 : '<div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-4 text-center text-xs text-gray-500">Aucun article listé.</div>';
 
-            setStatusBadge(Boolean(data.verified), Boolean(data.reference_matches), data.order?.status);
+            const isPaid = Boolean(data.is_paid ?? data.verified);
+            const unpaidNotice = document.getElementById('unpaidNotice');
+            const btnDownloadPdf = document.getElementById('btnDownloadPdf');
+            const btnPrintInvoice = document.getElementById('btnPrintInvoice');
+            const qrSection = document.getElementById('invoiceQrSection');
+
+            if (unpaidNotice) unpaidNotice.classList.toggle('hidden', isPaid);
+            if (btnDownloadPdf) btnDownloadPdf.classList.toggle('hidden', !isPaid);
+            if (btnPrintInvoice && !isPaid) btnPrintInvoice.classList.add('hidden');
+
+            setStatusBadge(Boolean(data.verified), Boolean(data.reference_matches), data.order?.status, isPaid);
+
+            if (isPaid && qrSection && window.InvoiceQrService) {
+                const ref = data.invoice_reference || invoiceRef || '';
+                const targetUrl = window.InvoiceQrService.buildInvoiceQrTargetUrl({ id: data.order?.id || orderId }, ref);
+                window.InvoiceQrService.toDataUrl(targetUrl).then((qrSrc) => {
+                    const qrImg = document.getElementById('invoiceQrImage');
+                    const qrRefText = document.getElementById('invoiceQrRefText');
+                    if (qrImg && qrSrc) {
+                        qrImg.src = qrSrc;
+                        if (qrRefText) qrRefText.textContent = ref ? `Réf : ${ref}` : '';
+                        qrSection.classList.remove('hidden');
+                    }
+                }).catch((err) => console.warn('QR generation error:', err));
+            } else if (qrSection) {
+                qrSection.classList.add('hidden');
+            }
+
+            window.__invoiceVerifyData = data;
 
             if (dashboardLink && data.order?.id) {
                 dashboardLink.href = `${window.resolvePath ? window.resolvePath('customer-dashboard') : '/customer-dashboard'}#achat?order_id=${encodeURIComponent(data.order.id)}`;
@@ -353,6 +414,39 @@
                 setTimeout(() => {
                     window.location.href = window.resolvePath ? window.resolvePath('customer-dashboard') : '/customer-dashboard';
                 }, 300);
+            }
+        };
+
+        window.handleDownloadPdf = function() {
+            if (!orderId) return;
+            const ref = window.__invoiceVerifyData?.invoice_reference || invoiceRef || '';
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const isAndroid = /Android/i.test(navigator.userAgent);
+            const base = `/api/payments/invoice/${encodeURIComponent(orderId)}/pdf`;
+            const qs = new URLSearchParams();
+            if (ref) qs.set('invoice_ref', ref);
+            // Sur iOS (Safari / SFSafariViewController), "inline" ouvre le lecteur PDF natif avec Partager / Enregistrer dans Fichiers.
+            // Sur Desktop et Android, "download=1" déclenche le téléchargement direct du PDF.
+            if (!isIOS) qs.set('download', '1');
+            const pdfUrl = `${base}?${qs.toString()}`;
+
+            if (window.Capacitor?.Plugins?.Browser?.open) {
+                const absUrl = new URL(pdfUrl, window.location.origin).toString();
+                window.Capacitor.Plugins.Browser.open({ url: absUrl }).catch(() => {
+                    window.location.href = pdfUrl;
+                });
+                return;
+            }
+            if (isIOS || isAndroid) {
+                window.location.href = pdfUrl;
+            } else {
+                const link = document.createElement('a');
+                link.href = pdfUrl;
+                link.download = `facture-${orderId}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
             }
         };
 
