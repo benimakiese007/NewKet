@@ -5413,6 +5413,7 @@
                         : 'Gratuit';
 
                     let vBargainRow = document.getElementById('vModalOrderBargainRow');
+                    let vAfterBargainRow = document.getElementById('vModalOrderAfterBargainRow');
                     const vDiscountRowEl = document.getElementById('vModalOrderDiscountRow');
                     if (!vBargainRow && vDiscountRowEl && vDiscountRowEl.parentElement) {
                         vBargainRow = document.createElement('div');
@@ -5421,6 +5422,13 @@
                         vBargainRow.innerHTML = '<span>Remise marchandage</span><span id="vModalOrderBargainVal">-0</span>';
                         vDiscountRowEl.parentElement.insertBefore(vBargainRow, vDiscountRowEl);
                     }
+                    if (!vAfterBargainRow && vDiscountRowEl && vDiscountRowEl.parentElement) {
+                        vAfterBargainRow = document.createElement('div');
+                        vAfterBargainRow.id = 'vModalOrderAfterBargainRow';
+                        vAfterBargainRow.className = 'hidden flex justify-between text-xs font-bold text-gray-800 pt-1.5 border-t border-dashed border-gray-200';
+                        vAfterBargainRow.innerHTML = '<span>= Total avant frais</span><span id="vModalOrderAfterBargainVal">0</span>';
+                        vDiscountRowEl.parentElement.insertBefore(vAfterBargainRow, vDiscountRowEl);
+                    }
                     if (vBargainRow) {
                         if (order?.bargain_status === 'ACCEPTED' && Number(order?.bargain_amount) > 0) {
                             const origBase = (itemsSubtotal > 0 ? itemsSubtotal : subtotal) + origQuoteFee;
@@ -5428,11 +5436,17 @@
                             if (bDiff > 0) {
                                 document.getElementById('vModalOrderBargainVal').textContent = '-' + CurrencyManager.formatPrice(bDiff);
                                 vBargainRow.classList.remove('hidden');
+                                if (vAfterBargainRow) {
+                                    document.getElementById('vModalOrderAfterBargainVal').textContent = CurrencyManager.formatPrice(Number(order.bargain_amount));
+                                    vAfterBargainRow.classList.remove('hidden');
+                                }
                             } else {
                                 vBargainRow.classList.add('hidden');
+                                if (vAfterBargainRow) vAfterBargainRow.classList.add('hidden');
                             }
                         } else {
                             vBargainRow.classList.add('hidden');
+                            if (vAfterBargainRow) vAfterBargainRow.classList.add('hidden');
                         }
                     }
                         

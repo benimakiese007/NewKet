@@ -118,7 +118,26 @@ const OrderManager = {
                             .order('created_at', { ascending: false })
                             .limit(100);
                         if (!supErr && Array.isArray(data) && data.length > 0) {
-                            this._rawOrders = data;
+                            const orderIds = data.map(o => o.id).filter(Boolean);
+                            const quotesByOrderId = new Map();
+                            if (orderIds.length > 0) {
+                                try {
+                                    const { data: qRows } = await window.supabaseClient
+                                        .from('delivery_quotes')
+                                        .select('*')
+                                        .in('order_id', orderIds)
+                                        .order('created_at', { ascending: false });
+                                    for (const q of qRows || []) {
+                                        if (!quotesByOrderId.has(q.order_id)) {
+                                            quotesByOrderId.set(q.order_id, q);
+                                        }
+                                    }
+                                } catch (_) {}
+                            }
+                            this._rawOrders = data.map(o => ({
+                                ...o,
+                                latest_delivery_quote: o.latest_delivery_quote || quotesByOrderId.get(o.id) || null
+                            }));
                             this.data = this._rawOrders.map(order => this._normalizeOrder(order));
                             this._initialized = true;
                             localStorage.setItem('newket_orders_sync_time', now.toString());

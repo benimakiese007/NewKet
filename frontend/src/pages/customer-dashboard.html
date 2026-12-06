@@ -922,13 +922,13 @@
                             <span class="text-gray-500">Livraison</span>
                             <span id="modalOrderDelivery" class="font-medium text-green-600"></span>
                         </div>
-                        <div id="modalOrderPayinRow" class="flex justify-between text-sm hidden">
-                            <span class="text-gray-500">Frais de protection</span>
-                            <span id="modalOrderPayin" class="font-medium text-gray-900"></span>
-                        </div>
                         <div id="modalOrderBargainRow" class="flex justify-between text-sm hidden">
                             <span class="text-amber-600 font-bold">Remise marchandage</span>
                             <span id="modalOrderBargain" class="font-bold text-amber-600"></span>
+                        </div>
+                        <div id="modalOrderAfterBargainRow" class="flex justify-between text-sm font-bold text-gray-800 pt-1.5 border-t border-dashed border-gray-200 hidden">
+                            <span>= Total avant frais</span>
+                            <span id="modalOrderAfterBargain" class="font-bold text-gray-900"></span>
                         </div>
                         <div id="modalOrderDiscountRow" class="flex justify-between text-sm hidden">
                             <span class="text-emerald-600 font-bold">Réduction promo</span>
@@ -937,6 +937,10 @@
                         <div id="modalOrderPromoCodeRow" class="flex justify-between text-sm hidden">
                             <span class="text-gray-500">Code promo</span>
                             <span id="modalOrderPromoCode" class="font-bold text-gray-900 uppercase"></span>
+                        </div>
+                        <div id="modalOrderPayinRow" class="flex justify-between text-sm hidden">
+                            <span class="text-gray-500">Frais de protection</span>
+                            <span id="modalOrderPayin" class="font-medium text-gray-900"></span>
                         </div>
                         <div class="flex justify-between pt-3 border-t border-gray-200">
                             <span class="font-bold">Total</span>
@@ -3830,11 +3834,16 @@
             
             const bargainRow = document.getElementById('modalOrderBargainRow');
             const bargainVal = document.getElementById('modalOrderBargain');
+            const afterBargainRow = document.getElementById('modalOrderAfterBargainRow');
+            const afterBargainVal = document.getElementById('modalOrderAfterBargain');
             if (amounts.bargainDiscount > 0) {
                 if (bargainRow) bargainRow.classList.remove('hidden');
                 if (bargainVal) bargainVal.textContent = "-" + fmtModal(amounts.bargainDiscount);
+                if (afterBargainRow) afterBargainRow.classList.remove('hidden');
+                if (afterBargainVal) afterBargainVal.textContent = fmtModal(Math.max(0, amounts.subtotal + amounts.deliveryFee - amounts.bargainDiscount));
             } else {
                 if (bargainRow) bargainRow.classList.add('hidden');
+                if (afterBargainRow) afterBargainRow.classList.add('hidden');
             }
 
             const discountRow = document.getElementById('modalOrderDiscountRow');
