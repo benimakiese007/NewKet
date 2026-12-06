@@ -13,6 +13,7 @@ router.post('/notify', paymentController.paymentWebhook);
 
 router.get('/status/:tx_ref', paymentRateLimit, optionalAuth, paymentController.getPaymentStatus);
 router.get('/verify/:order_id', paymentRateLimit, paymentController.verifyInvoice);
+router.get('/invoice/:order_id/pdf', paymentRateLimit, paymentController.downloadInvoicePdf);
 
 
 export default router;

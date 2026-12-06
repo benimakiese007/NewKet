@@ -121,12 +121,15 @@ export async function calculateVendorPromoPricing({
     dbClient = client
 }) {
     const normalizedCode = normalizePromoCode(promoCode);
-    const subtotalAmount = Number(
-        order?.merchandise_amount
-        ?? order?.subtotal_amount
-        ?? (product ? Number(product.price || 0) * Number(quantity || 1) : 0)
-    );
-    const deliveryFeeAmount = Number(order?.delivery_fee_amount || 0);
+    const isBargained = order?.bargain_status === 'ACCEPTED' && Number(order?.bargain_amount) > 0;
+    const subtotalAmount = isBargained
+        ? Number(order.bargain_amount)
+        : Number(
+            order?.merchandise_amount
+            ?? order?.subtotal_amount
+            ?? (product ? Number(product.price || 0) * Number(quantity || 1) : 0)
+        );
+    const deliveryFeeAmount = isBargained ? 0 : Number(order?.delivery_fee_amount || 0);
     const resolvedVendorId = order?.vendor_id || product?.user_id || vendorId || null;
     const productIds = Array.isArray(order?.items)
         ? order.items.map((item) => item?.product_id).filter(Boolean)

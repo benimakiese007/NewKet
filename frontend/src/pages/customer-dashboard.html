@@ -3947,9 +3947,15 @@
                 if (order.latest_delivery_quote) {
                     const quote = order.latest_delivery_quote;
                     const customRate = parseFloat(order?.items?.[0]?.custom_exchange_rate || 0);
-                    document.getElementById('quoteAmount').textContent = window.CurrencyManager && typeof CurrencyManager.formatPrice === 'function' ? CurrencyManager.formatPrice(Number(quote.delivery_fee_amount || 0), undefined, true, customRate > 0 ? customRate : null) : quote.delivery_fee_amount;
+                    const quoteFeeFormatted = window.CurrencyManager && typeof CurrencyManager.formatPrice === 'function' ? CurrencyManager.formatPrice(Number(quote.delivery_fee_amount || 0), undefined, true, customRate > 0 ? customRate : null) : quote.delivery_fee_amount;
+                    const isBargainAccepted = order?.bargain_status === 'ACCEPTED' && Number(order?.bargain_amount) > 0;
+                    document.getElementById('quoteAmount').textContent = isBargainAccepted
+                        ? `${quoteFeeFormatted} (inclus dans marchandage)`
+                        : quoteFeeFormatted;
                     document.getElementById('quoteDelay').textContent = `${quote.estimated_delay_hours || 0} h`;
-                    document.getElementById('quoteNote').textContent = quote.note || 'Devis accepté. Vous pouvez maintenant payer.';
+                    document.getElementById('quoteNote').textContent = isBargainAccepted
+                        ? `Accord marchandage accepté : ${CurrencyManager.formatPrice(Number(order.bargain_amount), undefined, true, customRate > 0 ? customRate : null)} (produits + livraison inclus).`
+                        : (quote.note || 'Devis accepté. Vous pouvez maintenant payer.');
                 } else {
                     const fallbackRate = parseFloat(order?.items?.[0]?.custom_exchange_rate || 0);
                     document.getElementById('quoteAmount').textContent = CurrencyManager.formatPrice(Number(order.delivery_fee_amount || 0), undefined, true, fallbackRate > 0 ? fallbackRate : null);
