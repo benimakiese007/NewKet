@@ -1,3 +1,15 @@
+(() => {
+    try {
+        if (localStorage.getItem('newketRole') !== 'admin') {
+            document.documentElement.classList.add('nk-admin-auth-gate');
+            const st = document.createElement('style');
+            st.id = 'nk-admin-auth-gate-style';
+            st.textContent = 'html.nk-admin-auth-gate body { display: none !important; }';
+            document.head.appendChild(st);
+        }
+    } catch (_) {}
+})();
+
 /**
  * NewKet Admin Layout Manager
  * Centralizes the Sidebar and Navbar for all Admin pages.

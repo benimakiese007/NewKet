@@ -234,11 +234,11 @@ export const createOrder = async (req, res, next) => {
                 .maybeSingle();
             
             if (!variant || (variant.stock !== null && variant.stock < quantity)) {
-                return res.status(400).json({ success: false, error: 'Stock insuffisant pour cette variante.' });
+                return res.status(400).json({ success: false, error: variant ? `Stock insuffisant (${variant.stock} disponible${variant.stock > 1 ? 's' : ''}).` : 'Variante introuvable.' });
             }
         } else {
             if (product.stock !== null && product.stock < quantity) {
-                return res.status(400).json({ success: false, error: 'Stock insuffisant.' });
+                return res.status(400).json({ success: false, error: `Stock insuffisant (${product.stock} disponible${product.stock > 1 ? 's' : ''}).` });
             }
         }
 
@@ -645,7 +645,17 @@ export const respondToDeliveryQuote = async (req, res, next) => {
 
         const nowIso = new Date().toISOString();
         if (action === 'BARGAIN') {
-            const bargainAmount = toFiniteNumber(req.body?.bargain_amount, 0);
+            const rawBargainAmount = toFiniteNumber(req.body?.bargain_amount, 0);
+            const bargainCurrency = String(req.body?.bargain_currency || 'CDF').trim().toUpperCase();
+            let bargainAmount = rawBargainAmount;
+            if (bargainCurrency === 'USD' && rawBargainAmount > 0) {
+                let rate = Number(order?.items?.[0]?.custom_exchange_rate || 0);
+                if (!(rate > 0)) {
+                    const { data: settingsRow } = await client.from('settings').select('exchange_rate').limit(1).maybeSingle();
+                    rate = Number(settingsRow?.exchange_rate || 2850);
+                }
+                bargainAmount = Math.round(rawBargainAmount * rate * 100) / 100;
+            }
             if (!Number.isFinite(bargainAmount) || bargainAmount <= 0) {
                 return res.status(400).json({ error: 'Veuillez saisir un montant numérique valide.' });
             }

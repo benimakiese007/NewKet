@@ -481,19 +481,25 @@ class CartManager {
             
             this.showInlineRestriction("Création de votre commande en cours...", anchor, 'info');
 
-            const data = await window.ApiClient?.post('/orders', {
-                product_id: item.id,
-                variant_id: item.variant_id || null,
-                vendor_id: item.vendor_id || item.vendor, // Assuming we pass vendor_id when adding
-                quantity: item.quantity,
-                customer_phone: phone,
-                customer_name: name,
-                customer_city: city,
-                customer_email: email || null,
-                customer_lat: lat,
-                customer_lng: lng
-            });
-            
+            let data = null;
+            try {
+                data = await window.ApiClient?.post('/orders', {
+                    product_id: item.id,
+                    variant_id: item.variant_id || null,
+                    vendor_id: item.vendor_id || item.vendor,
+                    quantity: item.quantity,
+                    customer_phone: phone,
+                    customer_name: name,
+                    customer_city: city,
+                    customer_email: email || null,
+                    customer_lat: lat,
+                    customer_lng: lng
+                });
+            } catch (orderErr) {
+                this.showInlineRestriction(orderErr?.message || "L'article n'a pas pu être commandé.", anchor);
+                return;
+            }
+
             if (!data?.success) {
                 console.error("Order error for item", item.id, data?.error);
                 this.showInlineRestriction(data?.error || "L'article n'a pas pu être commandé.", anchor);

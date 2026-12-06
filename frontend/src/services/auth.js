@@ -1358,6 +1358,7 @@ const AuthManager = {
             return;
         }
 
+        if (this.role === 'admin') { document.documentElement.classList.remove('nk-admin-auth-gate'); }
         if (this.role === 'admin' && (path.includes('customer-dashboard') || path.includes('favorites') || path.includes('achat'))) {
             window.location.href = this.getRedirectPathForRole(this.role, this.status);
             return;

@@ -631,7 +631,7 @@
                             <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Indicateurs globaux en direct</p>
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div class="bg-gray-50 rounded-2xl p-5 border border-gray-100">
                             <div class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Ventes Réussies</div>
                             <div class="text-2xl font-black text-gray-900" id="statPlatformSuccess">--</div>
@@ -643,10 +643,6 @@
                         <div class="bg-gray-50 rounded-2xl p-5 border border-gray-100">
                             <div class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Taux de Réussite</div>
                             <div class="text-2xl font-black text-emerald-600" id="statPlatformRate">--</div>
-                        </div>
-                        <div class="bg-gray-50 rounded-2xl p-5 border border-gray-100">
-                            <div class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Catalogue & Vendeurs</div>
-                            <div class="text-sm font-black text-gray-900" id="statPlatformCatalog">--</div>
                         </div>
                     </div>
                 </div>
@@ -4946,14 +4942,15 @@
 
                     // Statuts qui nécessitent une action du VENDEUR
                     const vendorActionStatuses = ['PENDING', 'PAID_HELD', 'PAID', 'IN_DELIVERY'];
-                    const needsActionOrders = recentOrders.filter((o) => vendorActionStatuses.includes(o.status));
+                    const isVendorActionOrder = (o) => vendorActionStatuses.includes(o.status) || (o.status === 'QUOTE' && o.bargain_status === 'PENDING');
+                    const needsActionOrders = recentOrders.filter(isVendorActionOrder);
 
                     // ── Stat-cards (Improvement 1) ──
                     const statsContainer = document.getElementById('vendor-leads-stats');
                     if (statsContainer && recentOrders.length > 0) {
                         const countByGroup = {
-                            action: recentOrders.filter(o => ['PENDING', 'PAID_HELD', 'PAID', 'IN_DELIVERY'].includes(o.status)).length,
-                            awaiting_client: recentOrders.filter(o => ['QUOTE', 'READY_FOR_PAYMENT'].includes(o.status)).length,
+                            action: needsActionOrders.length,
+                            awaiting_client: recentOrders.filter(o => (o.status === 'QUOTE' && o.bargain_status !== 'PENDING') || o.status === 'READY_FOR_PAYMENT').length,
                             delivery: recentOrders.filter(o => ['PAID_HELD', 'PAID', 'IN_DELIVERY'].includes(o.status)).length,
                             done: recentOrders.filter(o => ['DELIVERED', 'COMPLETED', 'RELEASED'].includes(o.status)).length,
                             disputed: recentOrders.filter(o => ['DISPUTE_OPEN', 'DISPUTED', 'FROZEN'].includes(o.status)).length,
@@ -5032,7 +5029,7 @@
                     if (filterMode === 'action') {
                         shownOrders = needsActionOrders;
                     } else if (filterMode === 'awaiting_client') {
-                        shownOrders = recentOrders.filter(o => ['QUOTE', 'READY_FOR_PAYMENT'].includes(o.status));
+                        shownOrders = recentOrders.filter(o => (o.status === 'QUOTE' && o.bargain_status !== 'PENDING') || o.status === 'READY_FOR_PAYMENT');
                     } else if (filterMode === 'delivery') {
                         shownOrders = recentOrders.filter(o => ['PAID_HELD', 'PAID', 'IN_DELIVERY'].includes(o.status));
                     } else if (filterMode === 'done') {
