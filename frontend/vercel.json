@@ -252,7 +252,7 @@
     },
     {
       "source": "/facture/:order_id/pdf",
-      "destination": "/api/facture-pdf?order_id=:order_id"
+      "destination": "/api/index?facture_pdf=:order_id"
     },
     {
       "source": "/facture/:order_id",
