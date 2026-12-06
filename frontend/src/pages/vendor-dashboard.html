@@ -1516,7 +1516,7 @@
                         </div>
 
                         <!-- Facture Vendeur -->
-                        <div class="pt-2 flex flex-col sm:flex-row gap-2">
+                        <div id="vendorDetailInvoiceActions" class="hidden pt-2 flex flex-col sm:flex-row gap-2">
                             <button type="button" onclick="downloadInvoice()" data-action="download-invoice"
                                 class="flex-1 py-3.5 bg-gray-900 hover:bg-black text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2 active:scale-95 shadow-sm">
                                 <iconify-icon icon="solar:document-text-bold" width="20"></iconify-icon>
@@ -5315,6 +5315,13 @@
                     window.currentSelectedOrder = order;
                     if (typeof currentSelectedOrder !== 'undefined') currentSelectedOrder = order;
                     window._orderModalOpenedAt = Date.now();
+
+                    const vendorDetailInvoiceActions = document.getElementById('vendorDetailInvoiceActions');
+                    const _vDetailStatus = String(order?.status || '').toUpperCase();
+                    const _vDetailPaymentStatus = String(order?.payment_status || '').toUpperCase();
+                    const isVDetailInvoiceAvailable = ['PAID', 'PAID_HELD', 'IN_DELIVERY', 'SHIPPED', 'DELIVERED', 'COMPLETED', 'RELEASED'].includes(_vDetailStatus) ||
+                        ['PAID', 'COMPLETED', 'SUCCEEDED'].includes(_vDetailPaymentStatus);
+                    if (vendorDetailInvoiceActions) vendorDetailInvoiceActions.classList.toggle('hidden', !isVDetailInvoiceAvailable);
 
                     // Header Info
                     document.getElementById('vModalOrderId').textContent = `Commande #${order.id.substring(0, 8)}`;
