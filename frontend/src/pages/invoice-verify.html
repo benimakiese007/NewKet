@@ -132,15 +132,15 @@
         <div class="invoice-card bg-white border border-gray-100/80 rounded-3xl sm:rounded-[32px] shadow-xl shadow-gray-200/50 overflow-hidden">
             
             <!-- En-tête épuré et minimaliste (sans bandeau) -->
-            <div class="p-5 sm:p-6 pb-4 border-b border-gray-100 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <img src="/icons/icon-512-v2.png" alt="NewKet" class="h-9 w-9 object-contain rounded-xl shadow-sm border border-gray-100">
-                    <div>
+            <div class="p-5 sm:p-6 pb-4 border-b border-gray-100 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img src="/icons/icon-512-v2.png" alt="NewKet" class="h-9 w-9 object-contain rounded-xl shadow-sm border border-gray-100 shrink-0">
+                    <div class="min-w-0">
                         <div class="text-[10px] font-black uppercase tracking-widest text-gray-400">Certificat officiel</div>
                         <h1 class="text-base sm:text-lg font-bold text-gray-900">Vérification de facture</h1>
                     </div>
                 </div>
-                <div id="referenceMatchBadge" class="rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider status-warning shrink-0">
+                <div id="referenceMatchBadge" class="inline-flex rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider status-warning shrink-0">
                     Contrôle...
                 </div>
             </div>
