@@ -515,13 +515,28 @@ html.is-ios-capacitor #achatWebBackBtn,
             const img = (order?.items?.[0]?.image || order?.product_image || '').split(',')[0];
             const productName = order?.items?.[0]?.name || order?.product_name || 'Produit';
             const qty = order?.items?.[0]?.quantity || 1;
-            const subtotal = order?.subtotal_amount ?? order?.merchandise_amount ?? order?.total ?? 0;
+            const itemsSubtotal = Array.isArray(order?.items)
+                ? order.items.reduce((sum, item) => sum + (Number(item?.price || 0) * Number(item?.quantity || 0)), 0)
+                : 0;
+            let subtotal = order?.subtotal_amount ?? order?.merchandise_amount ?? order?.total ?? 0;
             // Always use the accepted delivery quote as the source of truth for delivery fee
-            const deliveryFee = order?.latest_delivery_quote?.delivery_fee_amount ?? order?.delivery_fee_amount ?? 0;
+            let deliveryFee = order?.latest_delivery_quote?.delivery_fee_amount ?? order?.delivery_fee_amount ?? 0;
             const discount = order?.promo_discount_amount ?? 0;
             const payinFee = order?.payin_fee_amount ?? 0;
+            let bargainDiscount = 0;
+            if (order?.bargain_status === 'ACCEPTED' && Number(order?.bargain_amount) > 0) {
+                const agreedTotal = Number(order.bargain_amount);
+                const origDelivery = Number(order?.latest_delivery_quote?.delivery_fee_amount ?? order?.delivery_fee_amount ?? 0);
+                const origMerch = itemsSubtotal > 0 ? itemsSubtotal : Number(subtotal);
+                const origCombined = origMerch + origDelivery;
+                if (origCombined > agreedTotal) {
+                    bargainDiscount = Math.round((origCombined - agreedTotal) * 100) / 100;
+                    subtotal = origMerch;
+                    deliveryFee = origDelivery;
+                }
+            }
             // Recalculate total from components to stay consistent
-            const total = Math.max(0, Number(subtotal) + Number(deliveryFee) + Number(payinFee) - Number(discount));
+            const total = Math.max(0, Number(subtotal) + Number(deliveryFee) + Number(payinFee) - Number(bargainDiscount) - Number(discount));
             const statusLabel = window.OrderManager ? OrderManager.getStatusLabel(order.status) : (order.status || '');
             const appliedCode = safeText(order?.promo_code || '');
             // Exchange rate: per-product rate or fallback
@@ -570,6 +585,12 @@ html.is-ios-capacitor #achatWebBackBtn,
                                 <div class="flex justify-between gap-3">
                                     <span class="muted">Frais de protection acheteur</span>
                                     <span class="font-bold text-gray-900" data-price-raw="${payinFee}">${formatAmount(payinFee)}</span>
+                                </div>
+                                ` : ''}
+                                ${bargainDiscount > 0 ? `
+                                <div class="flex justify-between gap-3">
+                                    <span class="muted">Remise marchandage</span>
+                                    <span class="font-bold text-amber-700" data-price-raw="${bargainDiscount}" data-discount="true">-${formatAmount(bargainDiscount)}</span>
                                 </div>
                                 ` : ''}
                                 <div class="flex justify-between gap-3">

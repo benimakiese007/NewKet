@@ -5399,10 +5399,35 @@
                         total = Math.max(0, subtotal + deliveryFee - discount + payinFee);
                     }
 
-                    document.getElementById('vModalOrderSubtotal').textContent = CurrencyManager.formatPrice(subtotal);
-                    document.getElementById('vModalOrderDelivery').textContent = deliveryFee > 0
-                        ? CurrencyManager.formatPrice(deliveryFee)
+                    document.getElementById('vModalOrderSubtotal').textContent = CurrencyManager.formatPrice(itemsSubtotal > 0 ? itemsSubtotal : subtotal);
+                    const origQuoteFee = Number(order?.latest_delivery_quote?.delivery_fee_amount ?? deliveryFee ?? 0);
+                    document.getElementById('vModalOrderDelivery').textContent = (order?.bargain_status === 'ACCEPTED' ? origQuoteFee : deliveryFee) > 0
+                        ? CurrencyManager.formatPrice(order?.bargain_status === 'ACCEPTED' ? origQuoteFee : deliveryFee)
                         : 'Gratuit';
+
+                    let vBargainRow = document.getElementById('vModalOrderBargainRow');
+                    const vDiscountRowEl = document.getElementById('vModalOrderDiscountRow');
+                    if (!vBargainRow && vDiscountRowEl && vDiscountRowEl.parentElement) {
+                        vBargainRow = document.createElement('div');
+                        vBargainRow.id = 'vModalOrderBargainRow';
+                        vBargainRow.className = 'hidden flex justify-between text-xs font-bold text-amber-700';
+                        vBargainRow.innerHTML = '<span>Remise marchandage</span><span id="vModalOrderBargainVal">-0</span>';
+                        vDiscountRowEl.parentElement.insertBefore(vBargainRow, vDiscountRowEl);
+                    }
+                    if (vBargainRow) {
+                        if (order?.bargain_status === 'ACCEPTED' && Number(order?.bargain_amount) > 0) {
+                            const origBase = (itemsSubtotal > 0 ? itemsSubtotal : subtotal) + origQuoteFee;
+                            const bDiff = Math.max(0, Math.round((origBase - Number(order.bargain_amount)) * 100) / 100);
+                            if (bDiff > 0) {
+                                document.getElementById('vModalOrderBargainVal').textContent = '-' + CurrencyManager.formatPrice(bDiff);
+                                vBargainRow.classList.remove('hidden');
+                            } else {
+                                vBargainRow.classList.add('hidden');
+                            }
+                        } else {
+                            vBargainRow.classList.add('hidden');
+                        }
+                    }
                         
                     const discountRow = document.getElementById('vModalOrderDiscountRow');
                     if (discount > 0) {

@@ -648,8 +648,9 @@ export const respondToDeliveryQuote = async (req, res, next) => {
             const rawBargainAmount = toFiniteNumber(req.body?.bargain_amount, 0);
             const bargainCurrency = String(req.body?.bargain_currency || 'CDF').trim().toUpperCase();
             let bargainAmount = rawBargainAmount;
+            let rate = 0;
             if (bargainCurrency === 'USD' && rawBargainAmount > 0) {
-                let rate = Number(order?.items?.[0]?.custom_exchange_rate || 0);
+                rate = Number(order?.items?.[0]?.custom_exchange_rate || 0);
                 if (!(rate > 0)) {
                     const { data: settingsRow } = await client.from('settings').select('exchange_rate').limit(1).maybeSingle();
                     rate = Number(settingsRow?.exchange_rate || 2850);
@@ -658,6 +659,18 @@ export const respondToDeliveryQuote = async (req, res, next) => {
             }
             if (!Number.isFinite(bargainAmount) || bargainAmount <= 0) {
                 return res.status(400).json({ error: 'Veuillez saisir un montant numérique valide.' });
+            }
+            const baseMerch = Number(order.merchandise_amount || order.subtotal_amount || order.total || 0);
+            const baseDelivery = Number(quote.delivery_fee_amount || 0);
+            const baseOrderTotal = Math.max(0, baseMerch + baseDelivery);
+            const minBargainAmount = Math.round(baseOrderTotal * 0.3 * 100) / 100;
+            if (baseOrderTotal > 0 && bargainAmount < minBargainAmount) {
+                const minDisplay = bargainCurrency === 'USD' && rate > 0
+                    ? `${(minBargainAmount / rate).toFixed(2)}`
+                    : `${Math.ceil(minBargainAmount).toLocaleString('fr-FR')} FC`;
+                return res.status(400).json({
+                    error: `Le montant proposé est trop bas (minimum 30% du total initial, soit ${minDisplay}).`
+                });
             }
             const { data: updatedOrder, error: bargainErr } = await client
                 .from('orders')
