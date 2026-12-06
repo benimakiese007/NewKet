@@ -1060,7 +1060,7 @@ export const downloadInvoicePdf = async (req, res, next) => {
             buyerUsername
         } = result;
 
-        const verifyUrl = `https://newket.vercel.app/src/pages/invoice-verify.html?order_id=${encodeURIComponent(order.id)}&invoice_ref=${encodeURIComponent(invoiceReference)}`;
+        const verifyUrl = `https://newket.vercel.app/facture/${encodeURIComponent(order.id)}?invoice_ref=${encodeURIComponent(invoiceReference)}`;
         const qrBuffer = await QRCode.toBuffer(verifyUrl, {
             errorCorrectionLevel: 'M',
             margin: 1,

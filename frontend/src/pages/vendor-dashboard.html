@@ -5535,6 +5535,11 @@
                     otpSection.classList.add('hidden');
                     disputedSection.classList.add('hidden');
                     deliveredSection.classList.add('hidden');
+                    const existingBargainBox = document.getElementById('vendorBargainRequestBox');
+                    if (existingBargainBox) {
+                        existingBargainBox.className = 'hidden';
+                        existingBargainBox.innerHTML = '';
+                    }
 
                     if (order.status === 'PENDING' || order.status === 'QUOTE') {
                         actions.classList.remove('hidden');
@@ -9345,8 +9350,7 @@ async function openOrderModal(id, options = {}) {
                                     window.location.origin.includes('localhost') ||
                                     window.location.protocol === 'capacitor:';
             const baseUrl = isNativeOrLocal ? 'https://newket.vercel.app' : window.location.origin;
-            const url = new URL('/src/pages/invoice-verify.html', baseUrl);
-            url.searchParams.set('order_id', orderId);
+            const url = new URL(`/facture/${encodeURIComponent(orderId)}`, baseUrl);
             if (autoPrint) url.searchParams.set('print', '1');
             return url.toString();
         }
@@ -10617,7 +10621,23 @@ async function openOrderModal(id, options = {}) {
             try {
                 const res = await ApiClient.post('/orders/' + encodeURIComponent(orderId) + '/bargain-respond', { action });
                 if (res?.success) {
+                    const localBox = document.getElementById('vendorBargainRequestBox');
+                    if (localBox) {
+                        localBox.className = 'hidden';
+                        localBox.innerHTML = '';
+                    }
+                    const cachedOrder = window.OrderManager?.getOrderById?.(orderId);
+                    if (cachedOrder) {
+                        cachedOrder.bargain_status = action === 'ACCEPT' ? 'ACCEPTED' : 'REJECTED';
+                        if (action === 'ACCEPT') {
+                            cachedOrder.status = 'READY_FOR_PAYMENT';
+                            if (res.order?.total !== undefined) cachedOrder.total = res.order.total;
+                            if (res.order?.final_total_amount !== undefined) cachedOrder.final_total_amount = res.order.final_total_amount;
+                            if (res.order?.payin_fee_amount !== undefined) cachedOrder.payin_fee_amount = res.order.payin_fee_amount;
+                        }
+                    }
                     if (window.ToastMaker) ToastMaker.success(action === 'ACCEPT' ? 'Marchandage accepté !' : 'Marchandage refusé.');
+                    if (window.OrderManager?.fetchOrders) await window.OrderManager.fetchOrders(true).catch(() => {});
                     if (typeof window.openVendorOrderModal === 'function') window.openVendorOrderModal(orderId);
                     if (typeof window.loadVendorOrders === 'function') window.loadVendorOrders();
                 }

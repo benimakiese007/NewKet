@@ -4996,8 +4996,7 @@
                                     window.location.origin.includes('localhost') ||
                                     window.location.protocol === 'capacitor:';
             const baseUrl = isNativeOrLocal ? 'https://newket.vercel.app' : window.location.origin;
-            const url = new URL('/src/pages/invoice-verify.html', baseUrl);
-            url.searchParams.set('order_id', orderId);
+            const url = new URL(`/facture/${encodeURIComponent(orderId)}`, baseUrl);
             if (autoPrint) url.searchParams.set('print', '1');
             return url.toString();
         }

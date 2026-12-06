@@ -250,6 +250,14 @@ export default defineConfig({
               return next();
             }
 
+            // /facture/:orderId/pdf → /api/payments/invoice/:orderId/pdf
+            const facturePdfMatch = originalUrl.match(/^\/facture\/([^/?#]+)\/pdf(?:\?(.*))?$/i);
+            if (facturePdfMatch) {
+              const qs = facturePdfMatch[2] ? `?${facturePdfMatch[2]}` : '';
+              req.url = `/api/payments/invoice/${encodeURIComponent(facturePdfMatch[1])}/pdf${qs}`;
+              return next();
+            }
+
             // /facture/:orderId → invoice-verify
             const factureMatch = originalUrl.match(/^\/facture\/([^/?#]+)(?:\?.*)?$/i);
             if (factureMatch) {

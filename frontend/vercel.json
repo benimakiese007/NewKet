@@ -251,6 +251,14 @@
       "destination": "/src/pages/payment-cancel"
     },
     {
+      "source": "/facture/:order_id/pdf",
+      "destination": "/api/payments/invoice/:order_id/pdf"
+    },
+    {
+      "source": "/facture/:order_id",
+      "destination": "/src/pages/invoice-verify.html"
+    },
+    {
       "source": "/invoice-verify",
       "destination": "/src/pages/invoice-verify"
     },

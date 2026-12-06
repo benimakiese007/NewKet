@@ -6,10 +6,9 @@ function buildInvoiceQrTargetUrl(order, qrReference) {
                             window.location.protocol === 'capacitor:';
     const baseUrl = isNativeOrLocal ? 'https://newket.vercel.app' : window.location.origin;
     if (!order?.id) {
-        return new URL('/src/pages/invoice-verify.html', baseUrl).toString();
+        return new URL('/invoice-verify', baseUrl).toString();
     }
-    const url = new URL('/src/pages/invoice-verify.html', baseUrl);
-    url.searchParams.set('order_id', order.id);
+    const url = new URL(`/facture/${encodeURIComponent(order.id)}`, baseUrl);
     if (qrReference) url.searchParams.set('invoice_ref', qrReference);
     return url.toString();
 }
