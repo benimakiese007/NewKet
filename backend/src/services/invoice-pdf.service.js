@@ -137,7 +137,15 @@ export async function buildInvoicePdfBufferFromData(result) {
     });
 
     const dateStr = order.created_at
-        ? new Date(order.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+        ? new Date(order.created_at).toLocaleString('fr-FR', {
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            timeZone: 'Africa/Kinshasa'
+        })
         : '';
 
     return renderNewKetPdfDocument(
@@ -151,17 +159,17 @@ export async function buildInvoicePdfBufferFromData(result) {
             const colWidth = (contentWidth - cardGap) / 2;
             const col2X = marginLeft + colWidth + cardGap;
 
-            // Ligne 1 : Commande & Transaction / Paiement
+            // Ligne 1 : Commande & Transaction de paiement
             doc.roundedRect(marginLeft, y, colWidth, 48, 8).fillColor('#f8fafc').fill();
             doc.roundedRect(marginLeft, y, colWidth, 48, 8).strokeColor('#e2e8f0').lineWidth(0.75).stroke();
-            doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#64748b').text('COMMANDE', marginLeft + 12, y + 10);
+            doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#64748b').text('N° DE COMMANDE', marginLeft + 12, y + 10);
             doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#0f172a')
                 .text(`#${order.id}`, marginLeft + 12, y + 23, { width: colWidth - 24, ellipsis: true });
 
             doc.roundedRect(col2X, y, colWidth, 48, 8).fillColor('#f8fafc').fill();
             doc.roundedRect(col2X, y, colWidth, 48, 8).strokeColor('#e2e8f0').lineWidth(0.75).stroke();
-            doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#64748b').text('RÉFÉRENCE & PAIEMENT', col2X + 12, y + 10);
-            const paymentLabel = order.transaction_id ? `${invoiceReference} • ${order.transaction_id}` : invoiceReference;
+            doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#64748b').text('TRANSACTION DE PAIEMENT', col2X + 12, y + 10);
+            const paymentLabel = order.transaction_id ? String(order.transaction_id) : 'Paiement validé';
             doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#0f172a')
                 .text(paymentLabel, col2X + 12, y + 23, { width: colWidth - 24, ellipsis: true });
 
@@ -276,17 +284,15 @@ export async function buildInvoicePdfBufferFromData(result) {
                 .text(formatPdfAmount(amounts.total), totalsBoxX + 95, ty - 0.5, { width: totalsBoxW - 109, align: 'right' });
 
             // ─── Carte QR Code de vérification ───────────────────────────────
-            const qrY = Math.max(y + totalsHeight + 20, 646);
+            const qrY = Math.max(y + totalsHeight + 20, 626);
             if (qrY + 86 <= maxBodyY) {
                 doc.roundedRect(marginLeft, qrY, contentWidth, 86, 10).fillColor('#ffffff').fill();
                 doc.roundedRect(marginLeft, qrY, contentWidth, 86, 10).strokeColor('#e2e8f0').lineWidth(0.75).stroke();
                 doc.image(qrBuffer, marginLeft + 12, qrY + 9, { width: 68, height: 68 });
                 doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a')
-                    .text('Vérification d’authenticité', marginLeft + 94, qrY + 16);
+                    .text('Vérification d’authenticité', marginLeft + 94, qrY + 18);
                 doc.font('Helvetica').fontSize(8.5).fillColor('#475569')
-                    .text('Scannez ce QR code pour vérifier en direct le statut et le montant officiel de cette facture sur NewKet.', marginLeft + 94, qrY + 32, { width: 390 });
-                doc.font('Helvetica-Bold').fontSize(8).fillColor('#059669')
-                    .text(`Réf : ${invoiceReference}`, marginLeft + 94, qrY + 61);
+                    .text('Scannez ce QR code pour vérifier en direct le statut et le montant officiel de cette facture sur NewKet.', marginLeft + 94, qrY + 35, { width: 390 });
             }
         },
         {
@@ -296,11 +302,10 @@ export async function buildInvoicePdfBufferFromData(result) {
                 statusBg: '#dcfce7',
                 statusColor: '#166534',
                 dateText: dateStr ? `Émise le ${dateStr}` : '',
-                referenceText: invoiceReference
+                referenceText: `Réf. : ${invoiceReference}`
             },
             footer: {
-                noteText: 'Paiement sécurisé par NewKet Escrow • Facture certifiée numériquement.',
-                referenceText: `Réf : ${invoiceReference}`
+                noteText: 'Paiement sécurisé par NewKet Escrow • Facture certifiée numériquement.'
             }
         }
     );
