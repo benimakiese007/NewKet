@@ -27,15 +27,36 @@ function getVendorDisplayName(order) {
     return 'Vendeur NewKet';
 }
 
-export function getOrderAmountSummary(order) {
+export function getOrderAmountSummary(order, latestQuote = null) {
     const itemsSubtotal = Array.isArray(order?.items)
         ? order.items.reduce((sum, item) => sum + (Number(item?.price || 0) * Number(item?.quantity || 0)), 0)
         : 0;
     const subtotal = Number(order?.merchandise_amount ?? itemsSubtotal ?? 0);
-    const deliveryFee = Number(order?.delivery_fee_amount ?? 0);
+    const origQuoteFee = Number(latestQuote?.delivery_fee_amount ?? order?.delivery_fee_amount ?? 0);
+    const isBargained = String(order?.bargain_status || '').toUpperCase() === 'ACCEPTED' && Number(order?.bargain_amount) > 0;
+    const deliveryFee = isBargained ? origQuoteFee : Number(order?.delivery_fee_amount ?? 0);
+    const initialPrice = itemsSubtotal > 0 ? itemsSubtotal : subtotal;
+    const bargainDiscount = isBargained
+        ? Math.max(0, Math.round((initialPrice + origQuoteFee - Number(order.bargain_amount)) * 100) / 100)
+        : 0;
+    const afterBargain = isBargained ? Number(order.bargain_amount) : subtotal;
     const discount = Number(order?.promo_discount_amount ?? 0);
-    const total = Number(order?.final_total_amount ?? order?.total ?? order?.total_amount ?? Math.max(0, subtotal + deliveryFee - discount));
-    return { subtotal, deliveryFee, discount, total };
+    let payinFee = Number(order?.payin_fee_amount ?? 0);
+    const total = Number(order?.client_total_paid ?? order?.final_total_amount ?? order?.total ?? order?.total_amount ?? Math.max(0, afterBargain + (isBargained ? 0 : deliveryFee) - discount + payinFee));
+    if (!(payinFee > 0) && total > afterBargain + (isBargained ? 0 : deliveryFee) - discount + 0.01) {
+        payinFee = total - afterBargain - (isBargained ? 0 : deliveryFee) + discount;
+    }
+    return {
+        itemsSubtotal: initialPrice,
+        subtotal,
+        isBargained,
+        bargainDiscount,
+        afterBargain,
+        deliveryFee,
+        discount,
+        payinFee,
+        total
+    };
 }
 
 export function computeInvoiceReference(order, amounts) {
@@ -69,7 +90,7 @@ export async function fetchInvoiceVerificationData(client, orderId, invoiceRef =
     const dbClient = client || supabaseAdmin || supabase;
     const { data: order, error } = await dbClient
         .from('orders')
-        .select('id, created_at, status, payment_status, total, total_amount, subtotal_amount, merchandise_amount, delivery_fee_amount, promo_discount_amount, final_total_amount, items, customer_name, customer_email, vendor_id, user_id, customer_id, transaction_id, payment_locked_at, updated_at')
+        .select('id, created_at, status, payment_status, bargain_status, bargain_amount, payin_fee_amount, total, total_amount, subtotal_amount, merchandise_amount, delivery_fee_amount, promo_discount_amount, final_total_amount, items, customer_name, customer_email, vendor_id, user_id, customer_id, transaction_id, payment_locked_at, updated_at')
         .eq('id', orderId)
         .maybeSingle();
 
@@ -77,17 +98,25 @@ export async function fetchInvoiceVerificationData(client, orderId, invoiceRef =
         return { error, order: null };
     }
 
-    const [vendorRes, buyerRes] = await Promise.all([
+    const [vendorRes, buyerRes, quoteRes] = await Promise.all([
         order.vendor_id
             ? dbClient.from('users').select('name, company_name, shop_slug, username').eq('id', order.vendor_id).maybeSingle()
             : Promise.resolve({ data: null }),
         order.customer_id
             ? dbClient.from('users').select('name, shop_slug, username').eq('id', order.customer_id).maybeSingle()
-            : Promise.resolve({ data: null })
+            : Promise.resolve({ data: null }),
+        dbClient
+            .from('delivery_quotes')
+            .select('delivery_fee_amount, status, created_at')
+            .eq('order_id', order.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle()
     ]);
 
     const vendorUser = vendorRes.data;
     const buyerUser = buyerRes.data;
+    const latestQuote = quoteRes?.data || null;
 
     const vendorDisplayName = vendorUser?.company_name || vendorUser?.name || 'Vendeur NewKet';
     const vendorUsername = vendorUser?.username ? `@${vendorUser.username}` : (vendorUser?.shop_slug ? `@${vendorUser.shop_slug}` : null);
@@ -96,7 +125,7 @@ export async function fetchInvoiceVerificationData(client, orderId, invoiceRef =
     const buyerUsername = buyerUser?.username ? `@${buyerUser.username}` : (buyerUser?.shop_slug ? `@${buyerUser.shop_slug}` : null);
 
     order.status = mapLegacyOrderStatus(order.status);
-    const amounts = getOrderAmountSummary(order);
+    const amounts = getOrderAmountSummary(order, latestQuote);
     const invoiceReference = computeInvoiceReference(order, amounts);
     const referenceMatches = !invoiceRef || invoiceRef === invoiceReference;
     const isPaid = isOrderPaidForInvoice(order);
@@ -249,30 +278,41 @@ export async function buildInvoicePdfBufferFromData(result) {
             y += 16;
 
             // ─── Bloc Totaux (aligné à droite) ───────────────────────────────
+            const hasBargain = Boolean(amounts.isBargained) && Number(amounts.bargainDiscount || 0) > 0;
             const hasDiscount = Number(amounts.discount || 0) > 0;
-            const totalsHeight = hasDiscount ? 104 : 84;
-            if (y + totalsHeight + 108 > maxBodyY) {
+            const hasPayinFee = Number(amounts.payinFee || 0) > 0;
+            const totalRowsCount = 2 + (hasBargain ? 2 : 0) + (hasDiscount ? 1 : 0) + (hasPayinFee ? 1 : 0);
+            const totalsHeight = (totalRowsCount * 16) + 42;
+            if (y + totalsHeight + 100 > maxBodyY) {
                 doc.addPage();
                 y = drawPageHeader();
             }
 
-            const totalsBoxW = 240;
+            const totalsBoxW = 256;
             const totalsBoxX = marginLeft + contentWidth - totalsBoxW;
             doc.roundedRect(totalsBoxX, y, totalsBoxW, totalsHeight, 8).fillColor('#f8fafc').fill();
             doc.roundedRect(totalsBoxX, y, totalsBoxW, totalsHeight, 8).strokeColor('#e2e8f0').lineWidth(0.75).stroke();
 
-            let ty = y + 12;
-            const drawTotalRow = (label, value, color = '#0f172a') => {
-                doc.font('Helvetica').fontSize(9).fillColor('#64748b').text(label, totalsBoxX + 14, ty);
-                doc.font('Helvetica-Bold').fontSize(9).fillColor(color)
-                    .text(value, totalsBoxX + 110, ty, { width: totalsBoxW - 124, align: 'right' });
-                ty += 18;
+            let ty = y + 10;
+            const drawTotalRow = (label, value, color = '#0f172a', boldLabel = false) => {
+                doc.font(boldLabel ? 'Helvetica-Bold' : 'Helvetica').fontSize(8.5).fillColor(boldLabel ? '#0f172a' : '#64748b')
+                    .text(label, totalsBoxX + 14, ty);
+                doc.font('Helvetica-Bold').fontSize(8.5).fillColor(color)
+                    .text(value, totalsBoxX + 125, ty, { width: totalsBoxW - 139, align: 'right' });
+                ty += 16;
             };
 
-            drawTotalRow('Sous-total', formatPdfAmount(amounts.subtotal));
+            drawTotalRow(hasBargain ? 'Prix initial' : 'Sous-total', formatPdfAmount(hasBargain ? amounts.itemsSubtotal : amounts.subtotal));
             drawTotalRow('Livraison', Number(amounts.deliveryFee || 0) > 0 ? formatPdfAmount(amounts.deliveryFee) : 'Gratuit');
+            if (hasBargain) {
+                drawTotalRow('Remise marchandage', `- ${formatPdfAmount(amounts.bargainDiscount)}`, '#b45309');
+                drawTotalRow('= Total avant frais', formatPdfAmount(amounts.afterBargain), '#0f172a', true);
+            }
             if (hasDiscount) {
                 drawTotalRow('Réduction promo', `- ${formatPdfAmount(amounts.discount)}`, '#059669');
+            }
+            if (hasPayinFee) {
+                drawTotalRow('Frais de protection', formatPdfAmount(amounts.payinFee));
             }
 
             doc.moveTo(totalsBoxX + 14, ty).lineTo(totalsBoxX + totalsBoxW - 14, ty)
@@ -284,7 +324,7 @@ export async function buildInvoicePdfBufferFromData(result) {
                 .text(formatPdfAmount(amounts.total), totalsBoxX + 95, ty - 0.5, { width: totalsBoxW - 109, align: 'right' });
 
             // ─── Carte QR Code de vérification ───────────────────────────────
-            const qrY = Math.max(y + totalsHeight + 20, 626);
+            const qrY = Math.max(y + totalsHeight + 20, 616);
             if (qrY + 86 <= maxBodyY) {
                 doc.roundedRect(marginLeft, qrY, contentWidth, 86, 10).fillColor('#ffffff').fill();
                 doc.roundedRect(marginLeft, qrY, contentWidth, 86, 10).strokeColor('#e2e8f0').lineWidth(0.75).stroke();

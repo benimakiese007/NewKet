@@ -208,16 +208,28 @@
                         <div class="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-3">Montants vérifiés</div>
                         <div class="grid gap-2 text-xs sm:text-sm">
                             <div class="flex items-center justify-between gap-3 py-1 border-b border-gray-50">
-                                <span class="text-gray-500">Sous-total</span>
+                                <span id="subtotalLabel" class="text-gray-500">Sous-total</span>
                                 <strong id="subtotalValue" class="text-gray-900 font-bold"></strong>
                             </div>
                             <div class="flex items-center justify-between gap-3 py-1 border-b border-gray-50">
                                 <span class="text-gray-500">Livraison</span>
                                 <strong id="deliveryValue" class="text-gray-900 font-bold"></strong>
                             </div>
+                            <div id="bargainRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-50">
+                                <span class="text-amber-700 font-medium">Remise marchandage</span>
+                                <strong id="bargainValue" class="text-amber-700 font-bold"></strong>
+                            </div>
+                            <div id="afterBargainRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-100">
+                                <span class="text-gray-800 font-bold">= Total avant frais</span>
+                                <strong id="afterBargainValue" class="text-gray-900 font-bold"></strong>
+                            </div>
                             <div id="discountRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-50">
                                 <span class="text-gray-500">Réduction promo</span>
                                 <strong id="discountValue" class="text-emerald-600 font-bold"></strong>
+                            </div>
+                            <div id="payinFeeRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-50">
+                                <span class="text-gray-500">Frais de protection</span>
+                                <strong id="payinFeeValue" class="text-gray-900 font-bold"></strong>
                             </div>
                             <div class="flex items-center justify-between gap-3 pt-2 text-sm sm:text-base">
                                 <span class="font-bold text-gray-900">Total payé</span>
@@ -334,9 +346,28 @@
             document.getElementById('orderId').textContent = `#${data.order?.id || orderId}`;
             document.getElementById('vendorName').textContent = data.order?.vendor_username || data.order?.vendor_name || 'Vendeur NewKet';
             document.getElementById('buyerName').textContent = data.order?.buyer_username || data.order?.buyer_name || 'Acheteur';
-            document.getElementById('subtotalValue').textContent = formatAmount(data.order?.subtotal);
+            const hasBargain = Boolean(data.order?.is_bargained) && Number(data.order?.bargain_discount || 0) > 0;
+            const subtotalLabel = document.getElementById('subtotalLabel');
+            if (subtotalLabel) subtotalLabel.textContent = hasBargain ? 'Prix initial' : 'Sous-total';
+            document.getElementById('subtotalValue').textContent = formatAmount(hasBargain ? data.order?.items_subtotal : data.order?.subtotal);
             document.getElementById('deliveryValue').textContent = Number(data.order?.delivery_fee || 0) > 0 ? formatAmount(data.order.delivery_fee) : 'Gratuit';
-            
+
+            const bargainRow = document.getElementById('bargainRow');
+            const afterBargainRow = document.getElementById('afterBargainRow');
+            if (bargainRow) {
+                if (hasBargain) {
+                    bargainRow.classList.remove('hidden');
+                    document.getElementById('bargainValue').textContent = `- ${formatAmount(data.order.bargain_discount)}`;
+                    if (afterBargainRow) {
+                        afterBargainRow.classList.remove('hidden');
+                        document.getElementById('afterBargainValue').textContent = formatAmount(data.order?.after_bargain ?? data.order?.subtotal);
+                    }
+                } else {
+                    bargainRow.classList.add('hidden');
+                    if (afterBargainRow) afterBargainRow.classList.add('hidden');
+                }
+            }
+
             const discount = Number(data.order?.discount || 0);
             const discountRow = document.getElementById('discountRow');
             if (discountRow) {
@@ -345,6 +376,17 @@
                     document.getElementById('discountValue').textContent = `- ${formatAmount(discount)}`;
                 } else {
                     discountRow.classList.add('hidden');
+                }
+            }
+
+            const payinFee = Number(data.order?.payin_fee || 0);
+            const payinFeeRow = document.getElementById('payinFeeRow');
+            if (payinFeeRow) {
+                if (payinFee > 0) {
+                    payinFeeRow.classList.remove('hidden');
+                    document.getElementById('payinFeeValue').textContent = formatAmount(payinFee);
+                } else {
+                    payinFeeRow.classList.add('hidden');
                 }
             }
 
@@ -451,7 +493,38 @@
         };
 
         window.handlePrintInvoice = function() {
-            try { window.print(); } catch (_) {}
+            const isPaid = Boolean(window.__invoiceVerifyData?.is_paid ?? window.__invoiceVerifyData?.verified);
+            if (!orderId || !isPaid) {
+                try { window.print(); } catch (_) {}
+                return;
+            }
+            const ref = window.__invoiceVerifyData?.invoice_reference || invoiceRef || '';
+            const qs = new URLSearchParams();
+            if (ref) qs.set('invoice_ref', ref);
+            const pdfUrl = `/api/payments/invoice/${encodeURIComponent(orderId)}/pdf${qs.toString() ? `?${qs.toString()}` : ''}`;
+
+            let printFrame = document.getElementById('nkPdfPrintFrame');
+            if (printFrame) printFrame.remove();
+            printFrame = document.createElement('iframe');
+            printFrame.id = 'nkPdfPrintFrame';
+            printFrame.style.position = 'fixed';
+            printFrame.style.right = '0';
+            printFrame.style.bottom = '0';
+            printFrame.style.width = '0';
+            printFrame.style.height = '0';
+            printFrame.style.border = '0';
+            printFrame.src = pdfUrl;
+            printFrame.onload = () => {
+                setTimeout(() => {
+                    try {
+                        printFrame.contentWindow?.focus();
+                        printFrame.contentWindow?.print();
+                    } catch (_) {
+                        try { window.print(); } catch (__) {}
+                    }
+                }, 250);
+            };
+            document.body.appendChild(printFrame);
         };
 
         window.handleShareInvoice = function() {

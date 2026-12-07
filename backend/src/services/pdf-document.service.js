@@ -119,28 +119,33 @@ export function drawCompanyFooter(doc, options = {}) {
 
     const marginLeft = 48;
     const contentWidth = 499;
-    const footerLineY = 762;
+    const footerLineY = 748;
+
+    const previousBottomMargin = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
 
     doc.moveTo(marginLeft, footerLineY).lineTo(marginLeft + contentWidth, footerLineY)
         .strokeColor('#e2e8f0').lineWidth(0.75).stroke();
 
     doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#334155')
-        .text(`${NEWKET_DOCUMENT_BRAND.name} EMarket`, marginLeft, footerLineY + 8, { lineBreak: false });
+        .text(`${NEWKET_DOCUMENT_BRAND.name} EMarket`, marginLeft, footerLineY + 7, { lineBreak: false });
 
     doc.font('Helvetica').fontSize(7.5).fillColor('#64748b')
-        .text(`${NEWKET_DOCUMENT_BRAND.website}  •  ${NEWKET_DOCUMENT_BRAND.email}`, marginLeft, footerLineY + 19, { lineBreak: false });
+        .text(`${NEWKET_DOCUMENT_BRAND.website}  •  ${NEWKET_DOCUMENT_BRAND.email}`, marginLeft, footerLineY + 18, { lineBreak: false });
 
     doc.font('Helvetica').fontSize(7).fillColor('#94a3b8')
-        .text(noteText, marginLeft, footerLineY + 30, { width: 360, lineBreak: false });
+        .text(noteText, marginLeft, footerLineY + 29, { lineBreak: false });
 
     const pageLabel = `Page ${pageNumber} / ${totalPages}`;
     doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#475569')
-        .text(pageLabel, 400, footerLineY + 8, { align: 'right', width: 147, lineBreak: false });
+        .text(pageLabel, 400, footerLineY + 7, { align: 'right', width: 147, lineBreak: false });
 
     if (referenceText) {
         doc.font('Helvetica').fontSize(7).fillColor('#94a3b8')
-            .text(referenceText, 380, footerLineY + 19, { align: 'right', width: 167, lineBreak: false });
+            .text(referenceText, 380, footerLineY + 18, { align: 'right', width: 167, lineBreak: false });
     }
+
+    doc.page.margins.bottom = previousBottomMargin;
 }
 
 /**
@@ -150,7 +155,7 @@ export function renderNewKetPdfDocument(renderBodyFn, layoutOptions = {}) {
     return new Promise((resolve, reject) => {
         const doc = new PDFDocument({
             size: 'A4',
-            margin: 48,
+            margins: { top: 42, bottom: 20, left: 48, right: 48 },
             bufferPages: true
         });
         const chunks = [];
