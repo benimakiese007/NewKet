@@ -1191,7 +1191,16 @@ const ComponentLoader = {
         if (debugPanel && debugPanel.style.display !== 'none') return true;
         const isElementVisible = (el) => {
             if (!el) return false;
-            if (el.id === 'nk-cookie-banner' || el.id === 'mobileMenu' || el.id === 'nk-splash' || el.id === 'confettiContainer') return false;
+            if (
+                el.id === 'nk-cookie-banner' ||
+                el.id === 'mobileMenu' ||
+                el.id === 'nk-splash' ||
+                el.id === 'confettiContainer' ||
+                el.id === 'adminOverlay' ||
+                el.id === 'customerSidebarOverlay' ||
+                el.id === 'vendorSidebarOverlay' ||
+                el.id === 'sidebarOverlay'
+            ) return false;
             if (el.classList.contains('hidden') || el.classList.contains('invisible') || el.classList.contains('opacity-0') || el.classList.contains('pointer-events-none')) return false;
             if (el.style.display === 'none' || el.style.visibility === 'hidden' || el.style.opacity === '0') return false;
             if (el.getAttribute('aria-hidden') === 'true') return false;
