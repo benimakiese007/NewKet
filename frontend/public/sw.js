@@ -1,4 +1,4 @@
-const BUILD_VERSION = 'v20261004';
+const BUILD_VERSION = 'v20261208';
 const CACHE_NAME = `newket-cache-${BUILD_VERSION}`;
 const ASSETS_TO_CACHE = [
     '/',
