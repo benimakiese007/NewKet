@@ -41,11 +41,24 @@ export function getOrderAmountSummary(order, latestQuote = null) {
         : 0;
     const afterBargain = isBargained ? Number(order.bargain_amount) : subtotal;
     const discount = Number(order?.promo_discount_amount ?? 0);
-    let payinFee = Number(order?.payin_fee_amount ?? 0);
-    const total = Number(order?.client_total_paid ?? order?.final_total_amount ?? order?.total ?? order?.total_amount ?? Math.max(0, afterBargain + (isBargained ? 0 : deliveryFee) - discount + payinFee));
-    if (!(payinFee > 0) && total > afterBargain + (isBargained ? 0 : deliveryFee) - discount + 0.01) {
-        payinFee = total - afterBargain - (isBargained ? 0 : deliveryFee) + discount;
+    const baseBeforeFees = Math.max(0, afterBargain + (isBargained ? 0 : deliveryFee) - discount);
+    const commissionAmount = Number(order?.commission_amount ?? 0);
+    const payinFee = Number(order?.payin_fee_amount ?? 0);
+    const rawClientTotal = Number(order?.client_total_paid ?? 0);
+    const total = rawClientTotal > 0
+        ? rawClientTotal
+        : Number(order?.final_total_amount ?? order?.total ?? order?.total_amount ?? baseBeforeFees);
+    let serviceFee = Math.round((commissionAmount + payinFee) * 100) / 100;
+    if (total > baseBeforeFees + 0.01) {
+        const diff = Math.round((total - baseBeforeFees) * 100) / 100;
+        if (serviceFee <= 0 || Math.abs(diff - serviceFee) > 1) {
+            serviceFee = diff;
+        }
     }
+    const finalTotal = serviceFee > 0 && Math.abs(total - (baseBeforeFees + serviceFee)) > 1
+        ? Math.round((baseBeforeFees + serviceFee) * 100) / 100
+        : total;
+
     return {
         itemsSubtotal: initialPrice,
         subtotal,
@@ -54,8 +67,11 @@ export function getOrderAmountSummary(order, latestQuote = null) {
         afterBargain,
         deliveryFee,
         discount,
+        baseBeforeFees,
+        serviceFee,
         payinFee,
-        total
+        commissionAmount,
+        total: finalTotal
     };
 }
 
@@ -90,7 +106,7 @@ export async function fetchInvoiceVerificationData(client, orderId, invoiceRef =
     const dbClient = client || supabaseAdmin || supabase;
     const { data: order, error } = await dbClient
         .from('orders')
-        .select('id, created_at, status, payment_status, bargain_status, bargain_amount, payin_fee_amount, total, total_amount, subtotal_amount, merchandise_amount, delivery_fee_amount, promo_discount_amount, final_total_amount, items, customer_name, customer_email, vendor_id, user_id, customer_id, transaction_id, payment_locked_at, updated_at')
+        .select('id, created_at, status, payment_status, bargain_status, bargain_amount, payin_fee_amount, client_total_paid, total, total_amount, subtotal_amount, merchandise_amount, delivery_fee_amount, promo_discount_amount, final_total_amount, items, customer_name, customer_email, vendor_id, user_id, customer_id, transaction_id, payment_locked_at, updated_at')
         .eq('id', orderId)
         .maybeSingle();
 
@@ -280,15 +296,15 @@ export async function buildInvoicePdfBufferFromData(result) {
             // ─── Bloc Totaux (aligné à droite) ───────────────────────────────
             const hasBargain = Boolean(amounts.isBargained) && Number(amounts.bargainDiscount || 0) > 0;
             const hasDiscount = Number(amounts.discount || 0) > 0;
-            const hasPayinFee = Number(amounts.payinFee || 0) > 0;
-            const totalRowsCount = 2 + (hasBargain ? 2 : 0) + (hasDiscount ? 1 : 0) + (hasPayinFee ? 1 : 0);
-            const totalsHeight = (totalRowsCount * 16) + 42;
-            if (y + totalsHeight + 100 > maxBodyY) {
+            const hasServiceFee = Number(amounts.serviceFee || 0) > 0;
+            const totalRowsCount = 2 + (hasBargain ? 2 : 0) + (hasDiscount ? 1 : 0) + (hasServiceFee ? 2 : 0);
+            const totalsHeight = (totalRowsCount * 15) + 42;
+            if (y + totalsHeight + 96 > maxBodyY) {
                 doc.addPage();
                 y = drawPageHeader();
             }
 
-            const totalsBoxW = 256;
+            const totalsBoxW = 264;
             const totalsBoxX = marginLeft + contentWidth - totalsBoxW;
             doc.roundedRect(totalsBoxX, y, totalsBoxW, totalsHeight, 8).fillColor('#f8fafc').fill();
             doc.roundedRect(totalsBoxX, y, totalsBoxW, totalsHeight, 8).strokeColor('#e2e8f0').lineWidth(0.75).stroke();
@@ -298,21 +314,22 @@ export async function buildInvoicePdfBufferFromData(result) {
                 doc.font(boldLabel ? 'Helvetica-Bold' : 'Helvetica').fontSize(8.5).fillColor(boldLabel ? '#0f172a' : '#64748b')
                     .text(label, totalsBoxX + 14, ty);
                 doc.font('Helvetica-Bold').fontSize(8.5).fillColor(color)
-                    .text(value, totalsBoxX + 125, ty, { width: totalsBoxW - 139, align: 'right' });
-                ty += 16;
+                    .text(value, totalsBoxX + 145, ty, { width: totalsBoxW - 159, align: 'right' });
+                ty += 15;
             };
 
             drawTotalRow(hasBargain ? 'Prix initial' : 'Sous-total', formatPdfAmount(hasBargain ? amounts.itemsSubtotal : amounts.subtotal));
             drawTotalRow('Livraison', Number(amounts.deliveryFee || 0) > 0 ? formatPdfAmount(amounts.deliveryFee) : 'Gratuit');
             if (hasBargain) {
                 drawTotalRow('Remise marchandage', `- ${formatPdfAmount(amounts.bargainDiscount)}`, '#b45309');
-                drawTotalRow('= Total avant frais', formatPdfAmount(amounts.afterBargain), '#0f172a', true);
+                drawTotalRow('= Montant après marchandage', formatPdfAmount(amounts.afterBargain), '#0f172a', true);
             }
             if (hasDiscount) {
                 drawTotalRow('Réduction promo', `- ${formatPdfAmount(amounts.discount)}`, '#059669');
             }
-            if (hasPayinFee) {
-                drawTotalRow('Frais de protection', formatPdfAmount(amounts.payinFee));
+            if (hasServiceFee) {
+                drawTotalRow('= Total avant frais', formatPdfAmount(amounts.baseBeforeFees), '#0f172a', true);
+                drawTotalRow('Frais de service & protection', `+ ${formatPdfAmount(amounts.serviceFee)}`);
             }
 
             doc.moveTo(totalsBoxX + 14, ty).lineTo(totalsBoxX + totalsBoxW - 14, ty)

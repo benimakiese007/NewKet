@@ -220,15 +220,19 @@
                                 <strong id="bargainValue" class="text-amber-700 font-bold"></strong>
                             </div>
                             <div id="afterBargainRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-100">
-                                <span class="text-gray-800 font-bold">= Total avant frais</span>
+                                <span class="text-gray-800 font-bold">= Montant après marchandage</span>
                                 <strong id="afterBargainValue" class="text-gray-900 font-bold"></strong>
                             </div>
                             <div id="discountRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-50">
                                 <span class="text-gray-500">Réduction promo</span>
                                 <strong id="discountValue" class="text-emerald-600 font-bold"></strong>
                             </div>
+                            <div id="baseBeforeFeesRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-100">
+                                <span class="text-gray-800 font-bold">= Total avant frais</span>
+                                <strong id="baseBeforeFeesValue" class="text-gray-900 font-bold"></strong>
+                            </div>
                             <div id="payinFeeRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-50">
-                                <span class="text-gray-500">Frais de protection</span>
+                                <span class="text-gray-500">Frais de service &amp; protection</span>
                                 <strong id="payinFeeValue" class="text-gray-900 font-bold"></strong>
                             </div>
                             <div class="flex items-center justify-between gap-3 pt-2 text-sm sm:text-base">
@@ -379,12 +383,21 @@
                 }
             }
 
-            const payinFee = Number(data.order?.payin_fee || 0);
+            const serviceFee = Number(data.order?.service_fee ?? data.order?.payin_fee ?? 0);
+            const baseBeforeFeesRow = document.getElementById('baseBeforeFeesRow');
             const payinFeeRow = document.getElementById('payinFeeRow');
+            if (baseBeforeFeesRow) {
+                if (serviceFee > 0) {
+                    baseBeforeFeesRow.classList.remove('hidden');
+                    document.getElementById('baseBeforeFeesValue').textContent = formatAmount(data.order?.base_before_fees ?? 0);
+                } else {
+                    baseBeforeFeesRow.classList.add('hidden');
+                }
+            }
             if (payinFeeRow) {
-                if (payinFee > 0) {
+                if (serviceFee > 0) {
                     payinFeeRow.classList.remove('hidden');
-                    document.getElementById('payinFeeValue').textContent = formatAmount(payinFee);
+                    document.getElementById('payinFeeValue').textContent = `+ ${formatAmount(serviceFee)}`;
                 } else {
                     payinFeeRow.classList.add('hidden');
                 }

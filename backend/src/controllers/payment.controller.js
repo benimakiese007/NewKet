@@ -805,6 +805,8 @@ export const verifyInvoice = async (req, res, next) => {
                 subtotal: amounts.subtotal,
                 delivery_fee: amounts.deliveryFee,
                 discount: amounts.discount,
+                base_before_fees: amounts.baseBeforeFees,
+                service_fee: amounts.serviceFee,
                 final_total: amounts.total,
                 items: Array.isArray(order.items) ? order.items.map((item) => ({
                     name: item?.name || 'Article',
