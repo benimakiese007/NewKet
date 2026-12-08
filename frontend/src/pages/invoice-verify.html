@@ -580,7 +580,7 @@
 
             try {
                 const endpoint = `/api/payments/verify/${encodeURIComponent(orderId)}${invoiceRef ? `?invoice_ref=${encodeURIComponent(invoiceRef)}` : ''}`;
-                const response = await fetch(endpoint, { headers: { 'Accept': 'application/json' } });
+                const response = await fetch(endpoint, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
                 const data = await response.json().catch(() => null);
 
                 if (!response.ok) {
