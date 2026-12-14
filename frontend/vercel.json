@@ -285,10 +285,6 @@
     {
       "source": "/notifications",
       "destination": "/src/pages/notifications"
-    },
-    {
-      "source": "/admin/:path*",
-      "destination": "/src/pages/admin/:path*"
     }
   ],
   "crons": [

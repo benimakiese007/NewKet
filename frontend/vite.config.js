@@ -12,6 +12,7 @@ function getHtmlPages(dir, baseDir = '') {
       const fullPath = resolve(dir, file);
       const stat = statSync(fullPath);
       if (stat && stat.isDirectory()) {
+        if (file === 'admin' && process.env.NEWKET_APP_TARGET !== 'admin') return;
         results = { ...results, ...getHtmlPages(fullPath, `${baseDir}${file}_`) };
       } else if (file.endsWith('.html')) {
         const name = file.replace('.html', '');
@@ -215,7 +216,7 @@ export default defineConfig({
 
         const adminSrc = resolve(__dirname, 'dist/src/pages/admin');
         const adminDest = resolve(__dirname, 'dist/admin');
-        if (existsSync(adminSrc)) {
+        if (process.env.NEWKET_APP_TARGET === 'admin' && existsSync(adminSrc)) {
           mkdirSync(adminDest, { recursive: true });
           cpSync(adminSrc, adminDest, { recursive: true });
           if (process.env.NEWKET_APP_TARGET === 'admin') {
