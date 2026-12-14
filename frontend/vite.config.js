@@ -218,6 +218,12 @@ export default defineConfig({
         if (existsSync(adminSrc)) {
           mkdirSync(adminDest, { recursive: true });
           cpSync(adminSrc, adminDest, { recursive: true });
+          if (process.env.NEWKET_APP_TARGET === 'admin') {
+            const adminIndex = resolve(adminSrc, 'index.html');
+            const adminLogin = resolve(adminSrc, 'login.html');
+            if (existsSync(adminIndex)) copyFileSync(adminIndex, resolve(__dirname, 'dist/index.html'));
+            if (existsSync(adminLogin)) copyFileSync(adminLogin, resolve(__dirname, 'dist/login.html'));
+          }
           console.log('[NewKet] Admin pages copied to dist/admin for Capacitor / local scheme fallbacks.');
         }
       }
@@ -334,8 +340,8 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
-        ...getHtmlPages(resolve(__dirname, 'src/pages'))
+        ...(process.env.NEWKET_APP_TARGET === 'admin' ? {} : { main: resolve(__dirname, 'index.html') }),
+        ...getHtmlPages(process.env.NEWKET_APP_TARGET === 'admin' ? resolve(__dirname, 'src/pages/admin') : resolve(__dirname, 'src/pages'))
       },
       output: {
         manualChunks(id) {

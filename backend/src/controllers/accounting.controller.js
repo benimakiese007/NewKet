@@ -3,14 +3,14 @@ import { ORDER_STATUSES, ESCROW_STATUSES } from '../services/order-workflow.js';
 
 const client = supabaseAdmin || supabase;
 
-// Utility to check admin access
+// Utility to check admin access (never trust user_metadata which is client-editable)
 function assertAdmin(req, res) {
     const user = req.user;
     if (!user) {
         res.status(401).json({ error: 'Non autorisé' });
         return false;
     }
-    const role = user.app_metadata?.role || user.user_metadata?.role || '';
+    const role = user.app_metadata?.role || '';
     if (role !== 'admin') {
         res.status(403).json({ error: 'Accès refusé. Réservé aux administrateurs.' });
         return false;

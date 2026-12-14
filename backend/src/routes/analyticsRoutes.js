@@ -2,7 +2,8 @@ import express from 'express';
 import dotenv from 'dotenv';
 import rateLimit from 'express-rate-limit';
 import crypto from 'crypto';
-import { requireAuth, requireAdmin } from '../middlewares/auth.js';
+import { requireAuth } from '../middlewares/auth.js';
+import { requirePermission } from '../middlewares/admin-rbac.middleware.js';
 import { supabaseAdmin } from '../config/supabase.js';
 dotenv.config();
 
@@ -857,7 +858,7 @@ router.get('/vendor/shop-metrics', async (req, res) => {
     }
 });
 
-router.get('/admin/behavior', requireAuth, requireAdmin, async (req, res) => {
+router.get('/admin/behavior', requireAuth, requirePermission('analytics:read'), async (req, res) => {
     const period = parsePeriod(req);
     const limit = clampInt(req.query.limit, 20, 500, 120);
     const filters = parseBehaviorFilters(req);
@@ -927,7 +928,7 @@ router.get('/admin/behavior', requireAuth, requireAdmin, async (req, res) => {
     }
 });
 
-router.get('/admin/behavior/drilldown', requireAuth, requireAdmin, async (req, res) => {
+router.get('/admin/behavior/drilldown', requireAuth, requirePermission('analytics:read'), async (req, res) => {
     const period = parsePeriod(req);
     const limit = clampInt(req.query.limit, 20, 500, 120);
     const maxRows = clampInt(req.query.max_rows, 200, 20000, 6000);
@@ -984,7 +985,7 @@ router.get('/admin/behavior/drilldown', requireAuth, requireAdmin, async (req, r
     }
 });
 
-router.post('/admin/behavior/reset', requireAuth, requireAdmin, async (req, res) => {
+router.post('/admin/behavior/reset', requireAuth, requirePermission('settings:manage'), async (req, res) => {
     const mode = sanitizeText(req.body?.mode, 16) || 'all'; // all | period
     const period = parsePeriod({
         query: {

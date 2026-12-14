@@ -183,6 +183,18 @@ const getAdminEmails = async () => {
 };
 
 /**
+ * Vérifie si un utilisateur authentifié possède les droits administrateur
+ * via app_metadata (non modifiable par le client) ou la liste BDD.
+ */
+export const isUserAdmin = async (user) => {
+    if (!user) return false;
+    if (user.app_metadata?.role === 'admin') return true;
+    const adminEmails = await getAdminEmails();
+    const userEmail = user.email?.toLowerCase();
+    return Boolean(userEmail && adminEmails.includes(userEmail));
+};
+
+/**
  * Middleware pour exiger les droits administrateur.
  * Doit être utilisé APRÈS requireAuth.
  */
@@ -192,19 +204,7 @@ export const requireAdmin = async (req, res, next) => {
             return res.status(401).json({ error: 'Non autorisé: Utilisateur introuvable.' });
         }
 
-        // 1. Vérification rapide via les métadonnées JWT (App Metadata uniquement)
-        // Les user_metadata sont modifiables par l'utilisateur via le client, on ne doit pas leur faire confiance pour les rôles.
-        const isAdminMetadata = req.user.app_metadata?.role === 'admin';
-        
-        if (isAdminMetadata) {
-            return next();
-        }
-
-        // 2. Fallback: Vérification via la liste des emails admins (mise en cache)
-        const adminEmails = await getAdminEmails();
-        const userEmail = req.user.email?.toLowerCase();
-        
-        if (adminEmails.includes(userEmail)) {
+        if (await isUserAdmin(req.user)) {
             return next();
         }
         

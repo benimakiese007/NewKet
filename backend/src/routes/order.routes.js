@@ -13,7 +13,8 @@ import {
     releaseEscrow,
     reportClientNoShow
 } from '../controllers/order.controller.js';
-import { requireAuth, requireAdmin } from '../middlewares/auth.js';
+import { requireAuth } from '../middlewares/auth.js';
+import { requirePermission } from '../middlewares/admin-rbac.middleware.js';
 import { body } from 'express-validator';
 import { validate } from '../middlewares/validation.js';
 import { otpRateLimit } from '../middlewares/otp-rate-limit.js';
@@ -52,6 +53,6 @@ router.post('/:id/start-delivery', requireAuth, markOrderInDelivery);
 router.post('/:id/verify-delivery', requireAuth, otpRateLimit, verifyDelivery);
 router.post('/:id/report-no-show', requireAuth, reportClientNoShow);
 router.post('/:id/confirm-completion', requireAuth, confirmOrderCompletion);
-router.post('/:id/release-escrow', requireAuth, requireAdmin, releaseEscrow);
+router.post('/:id/release-escrow', requireAuth, requirePermission('orders:manage'), releaseEscrow);
 
 export default router;

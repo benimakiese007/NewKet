@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Connexion Sécurisée | Administration NewKet</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="stylesheet" href="/src/assets/css/input.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/assets/css/style.css">
+    <script src="/vendor/iconify-icon.min.js"></script>
+    <script type="module" src="/src/services/supabase-client.js"></script>
+</head>
+<body class="bg-[#f8fafc] text-gray-900 min-h-screen flex items-center justify-center p-4" style="font-family: 'Inter', sans-serif;">
+    <div class="w-full max-w-md bg-white rounded-3xl border border-gray-100 shadow-xl p-8 space-y-6">
+        <div class="text-center space-y-2">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-black text-white shadow-md">
+                <iconify-icon icon="solar:shield-keyhole-bold-duotone" width="26"></iconify-icon>
+            </div>
+            <h1 class="text-2xl font-black tracking-tight text-gray-900">NewKet ControlAdmin</h1>
+            <p class="text-xs font-medium text-gray-500">Accès réservé aux collaborateurs autorisés (Double validation OTP)</p>
+        </div>
+
+        <div id="alertBox" class="hidden rounded-2xl p-3 text-xs font-semibold"></div>
+
+        <!-- Étape 1 : Email + Mot de passe -->
+        <form id="step1Form" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Email professionnel</label>
+                <input id="emailInput" type="email" required autocomplete="email" placeholder="collaborateur@newket.market"
+                    class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium focus:border-black focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Mot de passe</label>
+                <input id="passwordInput" type="password" required autocomplete="current-password" placeholder="••••••••••••"
+                    class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium focus:border-black focus:outline-none">
+            </div>
+            <button id="step1Btn" type="submit"
+                class="w-full rounded-xl bg-black text-white py-3.5 text-sm font-bold hover:bg-gray-800 transition-all">
+                Continuer vers la vérification OTP
+            </button>
+            <div class="text-center pt-1">
+                <button type="button" id="openRecoveryBtn" class="text-xs font-semibold text-gray-400 hover:text-gray-700 underline">
+                    Récupération d'urgence Super Admin
+                </button>
+            </div>
+        </form>
+
+        <!-- Étape 2 : Double OTP -->
+        <form id="step2Form" class="hidden space-y-4">
+            <div class="rounded-2xl bg-gray-50 border border-gray-100 p-3.5 text-xs text-gray-600 space-y-1">
+                <p id="otpModeHint" class="font-bold text-gray-900"></p>
+                <p id="otpExpiryHint" class="text-gray-500"></p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
+                    Code OTP 1 (votre email personnel)
+                </label>
+                <input id="staffOtpInput" type="text" inputmode="numeric" maxlength="6" required placeholder="000000"
+                    class="w-full rounded-xl border border-gray-200 px-4 py-3 text-center text-lg font-black tracking-[0.4em] focus:border-black focus:outline-none">
+            </div>
+
+            <div id="superAdminOtpGroup" class="hidden">
+                <label class="block text-xs font-bold uppercase tracking-wider text-red-600 mb-1.5">
+                    Code OTP 2 (validation Super Admin)
+                </label>
+                <input id="superAdminOtpInput" type="text" inputmode="numeric" maxlength="6" placeholder="000000"
+                    class="w-full rounded-xl border border-red-200 bg-red-50/30 px-4 py-3 text-center text-lg font-black tracking-[0.4em] focus:border-red-600 focus:outline-none">
+                <p class="text-[11px] text-gray-500 mt-1">Nouvel appareil ou 1re connexion : demandez le code 2 au Super Admin.</p>
+            </div>
+
+            <button id="step2Btn" type="submit"
+                class="w-full rounded-xl bg-black text-white py-3.5 text-sm font-bold hover:bg-gray-800 transition-all">
+                Valider et accéder au centre d'administration
+            </button>
+
+            <div class="flex items-center justify-between text-xs pt-1">
+                <button type="button" id="resendBtn" class="font-bold text-gray-700 hover:text-black">Renvoyer les codes</button>
+                <button type="button" id="backToStep1Btn" class="font-medium text-gray-400 hover:text-gray-700">Changer de compte</button>
+            </div>
+        </form>
+
+        <!-- Mode Récupération d'urgence Super Admin -->
+        <form id="recoveryForm" class="hidden space-y-4">
+            <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 font-medium">
+                Mode urgence Super Admin : utilisez un de vos 8 codes de secours à usage unique.
+            </div>
+            <input id="recEmail" type="email" required placeholder="Email Super Admin" class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium">
+            <input id="recPassword" type="password" required placeholder="Mot de passe" class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium">
+            <input id="recCode" type="text" required placeholder="NK-XXXX-XXXX" class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-mono uppercase">
+            <button type="submit" class="w-full rounded-xl bg-red-600 text-white py-3.5 text-sm font-bold hover:bg-red-700">
+                Débloquer l'accès d'urgence
+            </button>
+            <button type="button" id="closeRecoveryBtn" class="w-full text-xs font-semibold text-gray-500 hover:text-black">Retour</button>
+        </form>
+    </div>
+
+    <script type="module">
+        const alertBox = document.getElementById('alertBox');
+        const step1Form = document.getElementById('step1Form');
+        const step2Form = document.getElementById('step2Form');
+        const recoveryForm = document.getElementById('recoveryForm');
+        let currentChallenge = null;
+        let currentAccessToken = null;
+        let currentSession = null;
+
+        function showAlert(msg, type = 'error') {
+            alertBox.textContent = msg;
+            alertBox.className = type === 'success'
+                ? 'rounded-2xl p-3 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'rounded-2xl p-3 text-xs font-semibold bg-red-50 text-red-700 border border-red-200';
+            alertBox.classList.remove('hidden');
+        }
+
+        function hideAlert() { alertBox.classList.add('hidden'); }
+
+        step1Form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideAlert();
+            const btn = document.getElementById('step1Btn');
+            btn.disabled = true;
+            btn.textContent = 'Vérification en cours...';
+            try {
+                const res = await fetch('/api/admin/auth/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email: document.getElementById('emailInput').value.trim(),
+                        password: document.getElementById('passwordInput').value,
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Connexion refusée.');
+
+                currentChallenge = data;
+                currentSession = data.session;
+                currentAccessToken = data.session?.access_token;
+
+                document.getElementById('otpModeHint').textContent = data.requiresSuperAdminOtp
+                    ? 'Double validation requise (nouvel appareil ou 1re connexion)'
+                    : 'Appareil reconnu — validation OTP personnel uniquement';
+                document.getElementById('otpExpiryHint').textContent = `Validité des codes : ${data.expiresInMinutes} minutes.`;
+                document.getElementById('superAdminOtpGroup').classList.toggle('hidden', !data.requiresSuperAdminOtp);
+                document.getElementById('superAdminOtpInput').required = Boolean(data.requiresSuperAdminOtp);
+
+                step1Form.classList.add('hidden');
+                step2Form.classList.remove('hidden');
+                showAlert('Code(s) OTP envoyé(s) par email.', 'success');
+            } catch (err) {
+                showAlert(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Continuer vers la vérification OTP';
+            }
+        });
+
+        step2Form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideAlert();
+            const btn = document.getElementById('step2Btn');
+            btn.disabled = true;
+            btn.textContent = 'Validation...';
+            try {
+                const res = await fetch('/api/admin/auth/verify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${currentAccessToken}`,
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        challengeId: currentChallenge.challengeId,
+                        staffOtp: document.getElementById('staffOtpInput').value.trim(),
+                        superAdminOtp: document.getElementById('superAdminOtpInput').value.trim(),
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Validation OTP échouée.');
+
+                if (window.supabaseClient && currentSession?.access_token && currentSession?.refresh_token) {
+                    await window.supabaseClient.auth.setSession({
+                        access_token: currentSession.access_token,
+                        refresh_token: currentSession.refresh_token,
+                    });
+                }
+                localStorage.setItem('newketRole', 'admin');
+                window.location.href = window.location.pathname.includes('/src/pages/')
+                    ? '/src/pages/admin/index.html'
+                    : '/admin/index';
+            } catch (err) {
+                showAlert(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Valider et accéder au centre d'administration";
+            }
+        });
+
+        document.getElementById('resendBtn').addEventListener('click', async () => {
+            if (!currentChallenge?.challengeId || !currentAccessToken) return;
+            hideAlert();
+            try {
+                const res = await fetch('/api/admin/auth/resend', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${currentAccessToken}`,
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({ challengeId: currentChallenge.challengeId }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Impossible de renvoyer.');
+                currentChallenge.challengeId = data.challengeId;
+                showAlert('Nouveaux codes OTP envoyés.', 'success');
+            } catch (err) {
+                showAlert(err.message);
+            }
+        });
+
+        document.getElementById('backToStep1Btn').addEventListener('click', () => {
+            step2Form.classList.add('hidden');
+            step1Form.classList.remove('hidden');
+            hideAlert();
+        });
+
+        document.getElementById('openRecoveryBtn').addEventListener('click', () => {
+            step1Form.classList.add('hidden');
+            recoveryForm.classList.remove('hidden');
+            hideAlert();
+        });
+
+        document.getElementById('closeRecoveryBtn').addEventListener('click', () => {
+            recoveryForm.classList.add('hidden');
+            step1Form.classList.remove('hidden');
+            hideAlert();
+        });
+
+        recoveryForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideAlert();
+            try {
+                const res = await fetch('/api/admin/auth/recovery', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email: document.getElementById('recEmail').value.trim(),
+                        password: document.getElementById('recPassword').value,
+                        recoveryCode: document.getElementById('recCode').value.trim(),
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Récupération refusée.');
+                if (window.supabaseClient && data.session) {
+                    await window.supabaseClient.auth.setSession({
+                        access_token: data.session.access_token,
+                        refresh_token: data.session.refresh_token,
+                    });
+                }
+                localStorage.setItem('newketRole', 'admin');
+                window.location.href = window.location.pathname.includes('/src/pages/')
+                    ? '/src/pages/admin/index.html'
+                    : '/admin/index';
+            } catch (err) {
+                showAlert(err.message);
+            }
+        });
+    </script>
+</body>
+</html>

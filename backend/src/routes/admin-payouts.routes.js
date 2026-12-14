@@ -1,17 +1,18 @@
 import express from 'express';
 import { supabaseAdmin } from '../config/supabase.js';
-import { requireAdmin } from '../middlewares/auth.js';
+import { requireAuth } from '../middlewares/auth.js';
+import { requireAdminContext, requirePermission } from '../middlewares/admin-rbac.middleware.js';
 
 const router = express.Router();
 
-// Toutes les routes de ce fichier sont réservées aux admins
-router.use(requireAdmin);
+// Toutes les routes de ce fichier exigent une session admin valide
+router.use(requireAuth, requireAdminContext);
 
 /**
  * GET /api/admin/payouts
  * Liste toutes les commandes dont le payout est en attente (PENDING) ou en échec (FAILED)
  */
-router.get('/', async (req, res) => {
+router.get('/', requirePermission('payouts:read'), async (req, res) => {
     try {
         const { status = 'PENDING' } = req.query;
 
@@ -87,7 +88,7 @@ router.get('/', async (req, res) => {
  * L'admin confirme qu'il a effectué le paiement manuellement
  * Body: { note?: string }
  */
-router.post('/:orderId/confirm', async (req, res) => {
+router.post('/:orderId/confirm', requirePermission('payouts:manage'), async (req, res) => {
     try {
         const { orderId } = req.params;
         const { note = '' } = req.body;
@@ -155,7 +156,7 @@ router.post('/:orderId/confirm', async (req, res) => {
  * POST /api/admin/payouts/:orderId/retry
  * L'admin marque un payout FAILED comme PENDING pour le réessayer
  */
-router.post('/:orderId/retry', async (req, res) => {
+router.post('/:orderId/retry', requirePermission('payouts:manage'), async (req, res) => {
     try {
         const { orderId } = req.params;
 

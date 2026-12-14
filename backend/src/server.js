@@ -45,6 +45,8 @@ import vendorPayoutRoutes from './routes/vendor-payout.routes.js';
 import categoryRoutes from './routes/category.routes.js';
 import accountingRoutes from './routes/accounting.routes.js';
 import adminPayoutsRoutes from './routes/admin-payouts.routes.js';
+import adminAuthRoutes from './routes/admin-auth.routes.js';
+import adminRbacRoutes from './routes/admin-rbac.routes.js';
 import metaRoutes from './routes/meta.routes.js';
 import gdprRoutes from './routes/gdpr.routes.js';
 import verificationRoutes from './routes/verification.routes.js';
@@ -79,11 +81,29 @@ function isAllowedVercelOrigin(origin) {
     const { protocol, hostname } = new URL(origin);
     if (protocol !== 'https:') return false;
 
-    return hostname === 'newket.market'
-      || hostname === 'newket.vercel.app'
-      || hostname === 'new-ket-benimakiese1234-8436s-projects.vercel.app'
-      || hostname === 'new-ket-git-main-benimakiese1234-8436s-projects.vercel.app'
-      || hostname.endsWith('.vercel.app');
+    const extraOrigins = (process.env.ADMIN_ORIGIN || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+
+    const exactAllowed = new Set([
+      'newket.market',
+      'www.newket.market',
+      'controladmin.newket.market',
+      'newket.vercel.app',
+      'newket-controladmin.vercel.app',
+      'new-ket-benimakiese1234-8436s-projects.vercel.app',
+      'new-ket-git-main-benimakiese1234-8436s-projects.vercel.app',
+      ...extraOrigins.map((o) => {
+        try { return new URL(o).hostname.toLowerCase(); } catch { return o; }
+      }),
+    ]);
+
+    const lowerHost = hostname.toLowerCase();
+    if (exactAllowed.has(lowerHost)) return true;
+
+    // Autoriser uniquement les Preview Deployments de ce projet Vercel précis
+    return /^new-ket(-[a-z0-9-]+)?-benimakiese1234-8436s-projects\.vercel\.app$/i.test(lowerHost);
   } catch {
     return false;
   }
@@ -279,6 +299,8 @@ app.use('/api/vendor-payouts', vendorPayoutRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/admin/accounting', accountingRoutes);
 app.use('/api/admin/payouts', adminPayoutsRoutes);
+app.use('/api/admin/auth', adminAuthRoutes);
+app.use('/api/admin/rbac', adminRbacRoutes);
 app.use('/api/meta', metaRoutes);
 app.use('/api/gdpr', gdprRoutes);
 app.use('/api/consent', consentRoutes);

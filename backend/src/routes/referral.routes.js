@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
 import { claimReferral, getAdminReferralOverview, getMyReferralSummary } from '../controllers/referral.controller.js';
-import { requireAdmin, requireAuth } from '../middlewares/auth.js';
+import { requireAuth } from '../middlewares/auth.js';
+import { requirePermission } from '../middlewares/admin-rbac.middleware.js';
 import { validate } from '../middlewares/validation.js';
 
 const router = Router();
 
 router.get('/me', requireAuth, getMyReferralSummary);
-router.get('/admin/overview', requireAuth, requireAdmin, getAdminReferralOverview);
+router.get('/admin/overview', requireAuth, requirePermission('marketing:read'), getAdminReferralOverview);
 router.post(
     '/claim',
     requireAuth,

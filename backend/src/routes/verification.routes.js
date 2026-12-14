@@ -19,7 +19,8 @@ import {
     rejectVerification,
     getMyVerificationStatus
 } from '../controllers/verification.controller.js';
-import { requireAuth, requireAdmin } from '../middlewares/auth.js';
+import { requireAuth } from '../middlewares/auth.js';
+import { requirePermission } from '../middlewares/admin-rbac.middleware.js';
 import { body } from 'express-validator';
 import { validate } from '../middlewares/validation.js';
 
@@ -63,7 +64,7 @@ router.post(
 router.get(
     '/pending',
     requireAuth,
-    requireAdmin,
+    requirePermission('users:read'),
     getPendingVerifications
 );
 
@@ -71,7 +72,7 @@ router.get(
 router.put(
     '/:id/approve',
     requireAuth,
-    requireAdmin,
+    requirePermission('users:manage'),
     approveVerification
 );
 
@@ -79,7 +80,7 @@ router.put(
 router.put(
     '/:id/reject',
     requireAuth,
-    requireAdmin,
+    requirePermission('users:manage'),
     [
         body('reason')
             .trim()

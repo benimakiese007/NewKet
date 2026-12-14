@@ -42,6 +42,7 @@ const AdminLayout = {
         support: 'support',
         referrals: 'referrals',
         security: 'security',
+        'access-control': 'access-control',
         hero: 'hero',
         settings: 'settings',
         comptabilite: 'comptabilite',
@@ -265,6 +266,7 @@ const AdminLayout = {
         // 3. Inject Layout Components
         if (!nativeNavbarShown) this.renderNavbar();
         this.renderSidebar();
+        this.syncRbacSidebar();
 
         // 3.5 Initialize Sidebar State
         if (window.SidebarManager) {
@@ -290,13 +292,25 @@ const AdminLayout = {
         const storedRole = localStorage.getItem('newketRole');
         const role = authReady ? liveRole : (liveRole || storedRole);
 
+        const redirectToLogin = () => {
+            const isDedicatedAdminHost = /controladmin/i.test(window.location.hostname || '');
+            const target = isDedicatedAdminHost ? '/admin/login' : this.resolveAppPath('login');
+            try {
+                if (window.top && window.top !== window.self) {
+                    window.top.location.href = target;
+                    return;
+                }
+            } catch (_) {}
+            window.location.href = target;
+        };
+
         if (!role) {
             if (authReady) {
                 try {
                     localStorage.removeItem('newketRole');
                 } catch (_) {}
                 console.error('[NewKet] No role found after initialization.');
-                window.location.href = this.resolveAppPath('login');
+                redirectToLogin();
             }
             return;
         }
@@ -308,13 +322,13 @@ const AdminLayout = {
                 }
             } catch (_) {}
             console.error('[NewKet] Unauthorized access to Admin CMS after auth resolution. Role:', liveRole);
-            window.location.href = this.resolveAppPath('login');
+            redirectToLogin();
             return;
         }
 
         if (!authReady && role !== 'admin') {
             console.error('[NewKet] Unauthorized access to Admin CMS. Role:', role);
-            window.location.href = this.resolveAppPath('login');
+            redirectToLogin();
         }
     },
 
@@ -627,32 +641,33 @@ const AdminLayout = {
         }
 
         const links = [
-            { href: this.getShellHref('overview'), icon: 'solar:home-smile-bold', label: "Vue d'ensemble", view: 'overview', section: 'Général' },
-            { href: this.getShellHref('realtime'), icon: 'solar:users-group-two-rounded-bold-duotone', label: 'Temps réel', view: 'realtime', section: 'Général' },
+            { href: this.getShellHref('overview'), icon: 'solar:home-smile-bold', label: "Vue d'ensemble", view: 'overview', section: 'Général', permission: 'overview:read' },
+            { href: this.getShellHref('realtime'), icon: 'solar:users-group-two-rounded-bold-duotone', label: 'Temps réel', view: 'realtime', section: 'Général', permission: 'analytics:read' },
 
-            { href: this.getShellHref('analytics'), icon: 'solar:graph-up-bold', label: 'Comportements', view: 'analytics', section: 'Analytique' },
-            { href: this.getShellHref('comptabilite'), icon: 'solar:wallet-bold', label: 'Comptabilité', view: 'comptabilite', section: 'Analytique' },
-            { href: this.getShellHref('activities'), icon: 'solar:history-bold', label: "Journal d'Activités", view: 'activities', section: 'Analytique' },
-            { href: this.getShellHref('diagnostics'), icon: 'solar:chart-square-bold', label: 'Audit & Diagnostics', view: 'diagnostics', section: 'Analytique' },
+            { href: this.getShellHref('analytics'), icon: 'solar:graph-up-bold', label: 'Comportements', view: 'analytics', section: 'Analytique', permission: 'analytics:read' },
+            { href: this.getShellHref('comptabilite'), icon: 'solar:wallet-bold', label: 'Comptabilité', view: 'comptabilite', section: 'Analytique', permission: 'accounting:read' },
+            { href: this.getShellHref('activities'), icon: 'solar:history-bold', label: "Journal d'Activités", view: 'activities', section: 'Analytique', permission: 'analytics:read' },
+            { href: this.getShellHref('diagnostics'), icon: 'solar:chart-square-bold', label: 'Audit & Diagnostics', view: 'diagnostics', section: 'Analytique', permission: 'diagnostics:read' },
 
-            { href: this.getShellHref('user'), icon: 'solar:users-group-two-rounded-bold', label: 'Gestion Users', view: 'user', section: 'Catalogue' },
-            { href: this.getShellHref('products'), icon: 'solar:box-bold', label: 'Contrôle Catalogue', view: 'products', section: 'Catalogue' },
-            { href: this.getShellHref('reviews'), icon: 'solar:star-bold', label: 'Avis & Modération', view: 'reviews', section: 'Catalogue' },
+            { href: this.getShellHref('user'), icon: 'solar:users-group-two-rounded-bold', label: 'Gestion Users', view: 'user', section: 'Catalogue', permission: 'users:read' },
+            { href: this.getShellHref('products'), icon: 'solar:box-bold', label: 'Contrôle Catalogue', view: 'products', section: 'Catalogue', permission: 'products:read' },
+            { href: this.getShellHref('reviews'), icon: 'solar:star-bold', label: 'Avis & Modération', view: 'reviews', section: 'Catalogue', permission: 'support:read' },
 
-            { href: this.getShellHref('orders'), icon: 'solar:bag-bold', label: 'Commandes & Retraits', view: 'orders', section: 'Opérations' },
-            { href: this.getShellHref('disputes'), icon: 'solar:shield-warning-bold', label: 'Gestion des Litiges', view: 'disputes', section: 'Opérations' },
-            { href: this.getShellHref('payouts'), icon: 'solar:wallet-money-bold', label: 'Payouts Vendeurs', view: 'payouts', section: 'Opérations' },
-            { href: this.getShellHref('payout-security'), icon: 'solar:shield-check-bold', label: 'Sécurité Payouts', view: 'payout-security', section: 'Opérations' },
-            { href: this.getShellHref('notifications-admin'), icon: 'solar:bell-bing-bold', label: 'Notifications', view: 'notifications-admin', section: 'Opérations' },
-            { href: this.getShellHref('support'), icon: 'solar:chat-round-dots-bold', label: 'Support Platform', view: 'support', section: 'Opérations' },
-            { href: this.getShellHref('newsletter'), icon: 'solar:letter-bold', label: 'Newsletter', view: 'newsletter', section: 'Opérations' },
+            { href: this.getShellHref('orders'), icon: 'solar:bag-bold', label: 'Commandes & Retraits', view: 'orders', section: 'Opérations', permission: 'orders:read' },
+            { href: this.getShellHref('disputes'), icon: 'solar:shield-warning-bold', label: 'Gestion des Litiges', view: 'disputes', section: 'Opérations', permission: 'disputes:read' },
+            { href: this.getShellHref('payouts'), icon: 'solar:wallet-money-bold', label: 'Payouts Vendeurs', view: 'payouts', section: 'Opérations', permission: 'payouts:read' },
+            { href: this.getShellHref('payout-security'), icon: 'solar:shield-check-bold', label: 'Sécurité Payouts', view: 'payout-security', section: 'Opérations', permission: 'payouts:read' },
+            { href: this.getShellHref('notifications-admin'), icon: 'solar:bell-bing-bold', label: 'Notifications', view: 'notifications-admin', section: 'Opérations', permission: 'marketing:manage' },
+            { href: this.getShellHref('support'), icon: 'solar:chat-round-dots-bold', label: 'Support Platform', view: 'support', section: 'Opérations', permission: 'support:read' },
+            { href: this.getShellHref('newsletter'), icon: 'solar:letter-bold', label: 'Newsletter', view: 'newsletter', section: 'Opérations', permission: 'marketing:read' },
 
-            { href: this.getShellHref('referrals'), icon: 'solar:gift-bold', label: 'Parrainage Système', view: 'referrals', section: 'Système' },
-            { href: this.getShellHref('security'), icon: 'solar:shield-keyhole-bold-duotone', label: 'Sécurité & Admins', view: 'security', section: 'Système' },
-            { href: this.getShellHref('otp-guide'), icon: 'solar:password-bold', label: 'Guide', view: 'otp-guide', section: 'Système' },
-            { href: this.getShellHref('otp-tracker'), icon: 'solar:password-minimalistic-input-bold-duotone', label: 'OTP Tracker', view: 'otp-tracker', section: 'Système' },
-            { href: this.getShellHref('hero'), icon: 'solar:gallery-wide-bold-duotone', label: 'HERO (Accueil)', view: 'hero', section: 'Système' },
-            { href: this.getShellHref('settings'), icon: 'solar:settings-bold', label: 'Paramètres', view: 'settings', sub: true, section: 'Système' }
+            { href: this.getShellHref('referrals'), icon: 'solar:gift-bold', label: 'Parrainage Système', view: 'referrals', section: 'Système', permission: 'marketing:read' },
+            { href: this.getShellHref('access-control'), icon: 'solar:users-group-rounded-bold-duotone', label: 'Équipe & RBAC', view: 'access-control', section: 'Système', permission: 'security:manage' },
+            { href: this.getShellHref('security'), icon: 'solar:shield-keyhole-bold-duotone', label: 'Sécurité & Admins', view: 'security', section: 'Système', permission: 'security:read' },
+            { href: this.getShellHref('otp-guide'), icon: 'solar:password-bold', label: 'Guide', view: 'otp-guide', section: 'Système', permission: 'diagnostics:read' },
+            { href: this.getShellHref('otp-tracker'), icon: 'solar:password-minimalistic-input-bold-duotone', label: 'OTP Tracker', view: 'otp-tracker', section: 'Système', permission: 'diagnostics:read' },
+            { href: this.getShellHref('hero'), icon: 'solar:gallery-wide-bold-duotone', label: 'HERO (Accueil)', view: 'hero', section: 'Système', permission: 'marketing:manage' },
+            { href: this.getShellHref('settings'), icon: 'solar:settings-bold', label: 'Paramètres', view: 'settings', sub: true, section: 'Système', permission: 'settings:read' }
         ];
 
         let sidebarHTML = `
@@ -746,7 +761,7 @@ const AdminLayout = {
                 // --- Regular Link ---
                 const isActive = currentView === (link.view || 'overview') ? 'active' : '';
                 sidebarHTML += `
-                    <a href="${link.href}" class="sidebar-link ${isActive} group/link relative flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 mb-1 hover:bg-gray-50">
+                    <a href="${link.href}" data-required-permission="${link.permission || ''}" class="sidebar-link ${isActive} group/link relative flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 mb-1 hover:bg-gray-50">
                         <div class="sidebar-icon-container flex items-center justify-center w-8 h-8 rounded-xl transition-all duration-300 ${isActive ? 'bg-slate-900 text-white shadow-lg' : 'bg-gray-100/50 text-gray-400 group-hover/link:bg-white group-hover/link:text-black group-hover/link:shadow-sm'}">
                             <iconify-icon icon="${link.icon}" width="20"></iconify-icon>
                         </div>
@@ -815,6 +830,41 @@ const AdminLayout = {
             dropdown.classList.add('sidebar-dropdown--open');
             if (body) { body.style.maxHeight = body.scrollHeight + 'px'; body.style.opacity = '1'; }
             if (chevron) chevron.classList.add('rotate-180');
+        }
+    },
+
+    async syncRbacSidebar() {
+        try {
+            const session = window.getStoredSupabaseSession?.();
+            if (!session?.access_token) return;
+
+            const res = await fetch('/api/admin/auth/me', {
+                headers: { Authorization: `Bearer ${session.access_token}` },
+                credentials: 'include',
+            });
+            if (!res.ok) {
+                const errPayload = await res.json().catch(() => ({}));
+                if (/controladmin/i.test(window.location.hostname || '') || errPayload?.code === 'ADMIN_OTP_REQUIRED' || errPayload?.code === 'ADMIN_SESSION_INVALID' || errPayload?.code === 'ADMIN_SESSION_REVOKED' || errPayload?.code === 'DEVICE_REVOKED' || errPayload?.code === 'NOT_WHITELISTED') {
+                    const target = /controladmin/i.test(window.location.hostname || '') ? '/admin/login' : this.resolveAppPath('login');
+                    (window.top || window).location.href = target;
+                }
+                return;
+            }
+
+            const data = await res.json();
+            window.NewKetAdminAccess = data;
+
+            if (data.isSuperAdmin) return;
+
+            const permSet = new Set(Array.isArray(data.permissions) ? data.permissions : []);
+            document.querySelectorAll('#adminSidebar a[data-required-permission]').forEach((el) => {
+                const reqPerm = el.getAttribute('data-required-permission');
+                if (reqPerm && !permSet.has(reqPerm)) {
+                    el.style.display = 'none';
+                }
+            });
+        } catch (_) {
+            // Non-blocking fallback
         }
     },
 

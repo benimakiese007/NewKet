@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { getSettings, saveSettings, requestTransactionResetOTP, verifyTransactionResetOTP } from '../controllers/settings.controller.js';
-import { requireAuth, requireAdmin, optionalAuth } from '../middlewares/auth.js';
+import { requireAuth, optionalAuth } from '../middlewares/auth.js';
+import { requirePermission } from '../middlewares/admin-rbac.middleware.js';
 
 import { body } from 'express-validator';
 import { validate } from '../middlewares/validation.js';
@@ -13,7 +14,7 @@ router.get('/', optionalAuth, getSettings);
 // Seul l'admin peut modifier
 router.put('/', 
     requireAuth, 
-        requireAdmin, 
+        requirePermission('settings:manage'), 
         [
             body('exchangeRate').optional().isNumeric(),
             body('adminEmails').optional().isArray(),
@@ -26,7 +27,7 @@ router.put('/',
 );
 
 // Danger Zone: Transaction Reset
-router.post('/reset-transactions/request-otp', requireAuth, requireAdmin, requestTransactionResetOTP);
-router.post('/reset-transactions/verify', requireAuth, requireAdmin, verifyTransactionResetOTP);
+router.post('/reset-transactions/request-otp', requireAuth, requirePermission('settings:manage'), requestTransactionResetOTP);
+router.post('/reset-transactions/verify', requireAuth, requirePermission('settings:manage'), verifyTransactionResetOTP);
 
 export default router;

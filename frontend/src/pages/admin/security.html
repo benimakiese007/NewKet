@@ -68,92 +68,30 @@
                 </div>
             </div>
 
-            <!-- Management Card -->
+            <!-- Personal Security (Passkey) Only — Role & Whitelist management moved to Équipe & RBAC -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <!-- Admin List -->
                 <div class="glass-panel p-8">
-                    <div class="flex items-center gap-3 mb-8">
-                        <span class="w-2 h-8 bg-black rounded-full"></span>
-                        <h3 class="font-black text-xl text-gray-900">Admins autorisés</h3>
-                    </div>
+                    <h3 class="font-black text-xl mb-2">Sécurité Personnelle</h3>
+                    <p class="text-sm text-gray-400 mb-6">Sécurisez votre propre accès Administrateur avec une Clé d'accès (Face ID, Empreinte).</p>
+                    
+                    <div id="adminPasskeysList" class="space-y-3 mb-6 hidden"></div>
+                    <p id="adminPasskeyFeedback" class="hidden mb-4 text-xs font-bold rounded-xl px-3 py-2" role="status" aria-live="polite"></p>
 
-                    <div id="adminList" class="space-y-2">
-                        <!-- Iterated by JS -->
-                        <div class="admin-item pointer-events-none">
-                            <div class="flex items-center gap-3 w-full">
-                                <div class="w-10 h-10 rounded-full overflow-hidden"><div class="skeleton skeleton-shimmer w-10 h-10"></div></div>
-                                <div class="flex-1">
-                                    <div class="skeleton skeleton-text" style="width:65%;height:12px;margin:0 0 10px 0;"></div>
-                                    <div class="skeleton skeleton-text" style="width:40%;height:10px;margin:0;"></div>
-                                </div>
-                                <div class="w-8 h-8 rounded-lg overflow-hidden"><div class="skeleton skeleton-shimmer w-8 h-8"></div></div>
-                            </div>
-                        </div>
-                        <div class="admin-item pointer-events-none">
-                            <div class="flex items-center gap-3 w-full">
-                                <div class="w-10 h-10 rounded-full overflow-hidden"><div class="skeleton skeleton-shimmer w-10 h-10"></div></div>
-                                <div class="flex-1">
-                                    <div class="skeleton skeleton-text" style="width:58%;height:12px;margin:0 0 10px 0;"></div>
-                                    <div class="skeleton skeleton-text" style="width:35%;height:10px;margin:0;"></div>
-                                </div>
-                                <div class="w-8 h-8 rounded-lg overflow-hidden"><div class="skeleton skeleton-shimmer w-8 h-8"></div></div>
-                            </div>
-                        </div>
-                        <div class="admin-item pointer-events-none">
-                            <div class="flex items-center gap-3 w-full">
-                                <div class="w-10 h-10 rounded-full overflow-hidden"><div class="skeleton skeleton-shimmer w-10 h-10"></div></div>
-                                <div class="flex-1">
-                                    <div class="skeleton skeleton-text" style="width:72%;height:12px;margin:0 0 10px 0;"></div>
-                                    <div class="skeleton skeleton-text" style="width:42%;height:10px;margin:0;"></div>
-                                </div>
-                                <div class="w-8 h-8 rounded-lg overflow-hidden"><div class="skeleton skeleton-shimmer w-8 h-8"></div></div>
-                            </div>
-                        </div>
-                    </div>
+                    <button id="registerPasskeyBtnAdmin" type="button" class="w-full border-2 border-black text-black py-3 rounded-xl font-bold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                        <iconify-icon icon="solar:fingerprint-bold" width="20"></iconify-icon>
+                        Créer une clé d'accès
+                    </button>
                 </div>
 
-                <!-- Control Panel -->
-                <div class="space-y-6">
-                    <div class="glass-panel p-8 premium-gradient-dark text-white">
-                        <h3 class="font-black text-xl mb-4 text-white">Ajouter un Admin</h3>
-                        <p class="text-white/90 text-sm mb-6">Si le compte existe déjà sur NewKet, il est promu administrateur. Sinon, le premier compte créé avec cette adresse recevra directement le rôle admin.</p>
-                        
-                        <div class="space-y-4">
-                            <div>
-                                <label class="text-[10px] font-black uppercase tracking-widest text-white/80 mb-2 block">Adresse E-mail</label>
-                                <input type="email" id="newAdminEmail" placeholder="admin@newket.com" 
-                                    class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-white transition-all">
-                            </div>
-                            <p id="adminEmailFeedback" class="hidden text-xs font-bold rounded-xl px-3 py-2" role="status" aria-live="polite"></p>
-                            <button onclick="handleAddAdmin()" data-track-action="admin_security:add_admin_click" class="w-full bg-white text-black font-black py-3 rounded-xl hover:scale-[1.02] active:scale-95 transition-all shadow-xl">
-                                Ajouter un Admin
-                            </button>
-                        </div>
+                <div class="glass-panel p-8 flex flex-col justify-between gap-4 border border-gray-100">
+                    <div class="space-y-2">
+                        <h3 class="font-black text-xl text-gray-900">Gestion des accès & Postes (RBAC)</h3>
+                        <p class="text-sm text-gray-500">La liste blanche des collaborateurs, les postes, les permissions individuelles et les appareils approuvés sont gérés exclusivement dans l'espace Super Admin <strong>Équipe & RBAC</strong>.</p>
                     </div>
-
-                    <div class="glass-panel p-6 border-l-4 border-amber-500">
-                        <div class="flex gap-4">
-                            <iconify-icon icon="solar:danger-bold" class="text-amber-500" width="24"></iconify-icon>
-                            <div>
-                                <h4 class="font-bold text-gray-900 text-sm">Zone Critique</h4>
-                                <p class="text-xs text-gray-500 mt-1">Les modifications sont appliquées instantanément. Retirer votre propre e-mail vous fera perdre l'accès immédiatement.</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Personal Security (Passkey) -->
-                    <div class="glass-panel p-8">
-                        <h3 class="font-black text-xl mb-2">Sécurité Personnelle</h3>
-                        <p class="text-sm text-gray-400 mb-6">Sécurisez votre propre accès Administrateur avec une Clé d'accès (Face ID, Empreinte).</p>
-                        
-                        <div id="adminPasskeysList" class="space-y-3 mb-6 hidden"></div>
-                        <p id="adminPasskeyFeedback" class="hidden mb-4 text-xs font-bold rounded-xl px-3 py-2" role="status" aria-live="polite"></p>
-
-                        <button id="registerPasskeyBtnAdmin" type="button" class="w-full border-2 border-black text-black py-3 rounded-xl font-bold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
-                            <iconify-icon icon="solar:fingerprint-bold" width="20"></iconify-icon>
-                            Créer une clé d'accès
-                        </button>
-                    </div>
+                    <button type="button" onclick="if (window.self !== window.top && window.parent) { window.parent.postMessage({ type: 'newket-admin-embed-navigate', view: 'access-control' }, window.location.origin); } else { window.location.href = '/admin/index?view=access-control'; }" class="inline-flex items-center justify-center gap-2 bg-black text-white font-bold text-sm py-3 px-5 rounded-xl hover:bg-gray-800 transition-all cursor-pointer">
+                        <iconify-icon icon="solar:users-group-rounded-bold-duotone" width="18"></iconify-icon>
+                        Ouvrir Équipe & RBAC
+                    </button>
                 </div>
             </div>
         </main>

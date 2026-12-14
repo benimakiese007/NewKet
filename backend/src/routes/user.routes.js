@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { getPublicUserStats, getUsers, getUserReferralSummary, updateStatus, updateSellerType, deleteUser, registerSession } from '../controllers/user.controller.js';
-import { requireAuth, requireAdmin } from '../middlewares/auth.js';
+import { requireAuth } from '../middlewares/auth.js';
+import { requirePermission } from '../middlewares/admin-rbac.middleware.js';
 import { body } from 'express-validator';
 import { validate } from '../middlewares/validation.js';
 
@@ -10,11 +11,11 @@ const router = Router();
 router.get('/public-stats', getPublicUserStats);
 router.post('/session', requireAuth, registerSession);
 
-router.get('/', requireAuth, requireAdmin, getUsers);
-router.get('/:id/referral-summary', requireAuth, requireAdmin, getUserReferralSummary);
+router.get('/', requireAuth, requirePermission('users:read'), getUsers);
+router.get('/:id/referral-summary', requireAuth, requirePermission('users:read'), getUserReferralSummary);
 router.put('/:id/status', 
     requireAuth, 
-    requireAdmin, 
+    requirePermission('users:manage'), 
     [
         body('status').trim().notEmpty().isIn(['pending', 'approved', 'rejected']).withMessage('Statut invalide')
     ],
@@ -23,7 +24,7 @@ router.put('/:id/status',
 );
 router.put('/:id/seller-type',
     requireAuth,
-    requireAdmin,
+    requirePermission('users:manage'),
     [
         body('seller_type')
             .trim()
@@ -34,6 +35,6 @@ router.put('/:id/seller-type',
     validate,
     updateSellerType
 );
-router.delete('/:id', requireAuth, requireAdmin, deleteUser);
+router.delete('/:id', requireAuth, requirePermission('users:manage'), deleteUser);
 
 export default router;

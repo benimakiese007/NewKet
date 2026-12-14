@@ -15,7 +15,8 @@ import {
     getReturnOtp,
     confirmReturn
 } from '../controllers/dispute.controller.js';
-import { requireAuth, requireAdmin } from '../middlewares/auth.js';
+import { requireAuth } from '../middlewares/auth.js';
+import { requirePermission } from '../middlewares/admin-rbac.middleware.js';
 
 const router = express.Router();
 
@@ -41,9 +42,9 @@ router.get('/:id/return-otp', requireAuth, getReturnOtp);   // Vendeur/Admin uni
 router.post('/:id/confirm-return', requireAuth, confirmReturn);
 
 // SÉCURITÉ : Résolution de litige réservée aux administrateurs (double couche : route + contrôleur)
-router.patch('/:id/resolve', requireAuth, requireAdmin, resolveDispute);
+router.patch('/:id/resolve', requireAuth, requirePermission('disputes:manage'), resolveDispute);
 
 // SÉCURITÉ : Rejet de litige réservé aux administrateurs (litige abusif/non fondé)
-router.patch('/:id/reject', requireAuth, requireAdmin, rejectDispute);
+router.patch('/:id/reject', requireAuth, requirePermission('disputes:manage'), rejectDispute);
 
 export default router;

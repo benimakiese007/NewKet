@@ -9,7 +9,8 @@ import {
     updateVendorPromo,
     validateVendorPromo
 } from '../controllers/promo.controller.js';
-import { requireAuth, optionalAuth, requireAdmin } from '../middlewares/auth.js';
+import { requireAuth, optionalAuth } from '../middlewares/auth.js';
+import { requirePermission } from '../middlewares/admin-rbac.middleware.js';
 import { promoRateLimit } from '../middlewares/rate-limits.js';
 
 import { body } from 'express-validator';
@@ -17,7 +18,7 @@ import { validate } from '../middlewares/validation.js';
 
 const router = Router();
 
-router.get('/', requireAuth, requireAdmin, getPromos);
+router.get('/', requireAuth, requirePermission('marketing:read'), getPromos);
 router.get('/vendor', requireAuth, getVendorPromos);
 router.post('/vendor', requireAuth, createVendorPromo);
 router.put('/vendor/:id', requireAuth, updateVendorPromo);

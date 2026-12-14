@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Équipe, Postes & RBAC | NewKet Admin</title>
+    <link rel="stylesheet" href="/src/assets/css/input.css">
+    <script src="/vendor/iconify-preload.js"></script>
+    <script src="/vendor/iconify-icon.min.js"></script>
+    <script type="module" src="/src/services/app.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/assets/css/style.css">
+    <link rel="stylesheet" href="/src/assets/css/responsive.css">
+    <link rel="stylesheet" href="/src/assets/css/admin.css">
+    <script type="module" src="/src/services/admin-layout.js"></script>
+</head>
+<body class="text-gray-900 bg-[#f8fafc] min-h-screen flex flex-col">
+    <div id="adminNavbarPlaceholder"></div>
+    <div class="admin-shell max-w-[1800px] mx-auto flex flex-col lg:flex-row gap-8 relative justify-start w-full">
+        <div id="adminSidebarPlaceholder" class="flex-shrink-0"></div>
+        <main class="flex-1 min-w-0 space-y-6 px-4 sm:px-6 lg:px-8 pt-28 sm:pt-36 lg:pt-40 pb-16">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="admin-page-title text-2xl font-black text-gray-900">Équipe, Postes & Sécurité RBAC</h1>
+                    <p class="text-sm text-gray-500 font-medium">Gouvernance Super Admin : liste blanche, postes, permissions individuelles, appareils et codes de secours.</p>
+                </div>
+                <button id="regenRecoveryBtn" type="button"
+                    class="rounded-xl bg-red-600 text-white px-4 py-2.5 text-xs font-bold hover:bg-red-700 transition-all shadow-sm">
+                    Régénérer mes 8 codes de secours
+                </button>
+            </div>
+
+            <div id="statusBanner" class="hidden rounded-2xl p-4 text-xs font-semibold"></div>
+            <div id="recoveryCodesBox" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-5 space-y-3">
+                <div class="font-bold text-sm text-amber-900">Vos 8 codes de secours Super Admin (à noter maintenant — affichés une seule fois) :</div>
+                <div id="recoveryCodesList" class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs font-bold text-amber-950"></div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex flex-wrap gap-2 border-b border-gray-200 pb-3">
+                <button class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-black text-white" data-tab="staff">Collaborateurs (Whitelist)</button>
+                <button class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-gray-600 border border-gray-200" data-tab="roles">Postes & Permissions</button>
+                <button class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-gray-600 border border-gray-200" data-tab="audit">Journal d'audit</button>
+            </div>
+
+            <!-- TAB 1: COLLABORATEURS -->
+            <section id="tab-staff" class="space-y-6">
+                <form id="addStaffForm" class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-gray-500 mb-1">Email autorisé</label>
+                        <input id="newStaffEmail" type="email" required placeholder="nom@newket.market" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-gray-500 mb-1">Nom complet</label>
+                        <input id="newStaffName" type="text" placeholder="Ex: Marc K." class="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-gray-500 mb-1">Poste</label>
+                        <select id="newStaffRole" required class="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-gray-500 mb-1">Mot de passe initial (min 10)</label>
+                        <input id="newStaffPassword" type="password" minlength="10" placeholder="Optionnel si déjà inscrit" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs">
+                    </div>
+                    <button type="submit" class="rounded-xl bg-black text-white px-4 py-2.5 text-xs font-bold hover:bg-gray-800">
+                        + Ajouter à la liste blanche
+                    </button>
+                </form>
+
+                <div id="staffList" class="space-y-3"></div>
+            </section>
+
+            <!-- TAB 2: POSTES -->
+            <section id="tab-roles" class="hidden space-y-6">
+                <form id="addRoleForm" class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <input id="newRoleName" type="text" required placeholder="Nom du poste (ex: Data Analyst, Comptable)" class="rounded-xl border border-gray-200 px-3 py-2 text-xs">
+                        <input id="newRoleDesc" type="text" placeholder="Description du rôle" class="rounded-xl border border-gray-200 px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-gray-700 mb-2">Permissions du poste :</div>
+                        <div id="newRolePermsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                    </div>
+                    <button type="submit" class="rounded-xl bg-black text-white px-5 py-2.5 text-xs font-bold hover:bg-gray-800">
+                        + Créer le poste
+                    </button>
+                </form>
+
+                <div id="rolesList" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+            </section>
+
+            <!-- TAB 3: AUDIT -->
+            <section id="tab-audit" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl border border-gray-100 p-4 flex flex-wrap gap-3 items-center">
+                    <input id="auditActionFilter" type="text" placeholder="Filtrer par action..." class="rounded-xl border border-gray-200 px-3 py-2 text-xs">
+                    <select id="auditSeverityFilter" class="rounded-xl border border-gray-200 px-3 py-2 text-xs bg-white">
+                        <option value="">Toutes gravités</option>
+                        <option value="info">Info</option>
+                        <option value="warning">Warning</option>
+                        <option value="critical">Critical</option>
+                    </select>
+                    <button id="refreshAuditBtn" type="button" class="rounded-xl bg-black text-white px-4 py-2 text-xs font-bold">Actualiser</button>
+                </div>
+                <div class="bg-white rounded-2xl border border-gray-100 overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-gray-50 text-gray-500 uppercase text-[10px]">
+                            <tr>
+                                <th class="p-3">Date</th>
+                                <th class="p-3">Acteur</th>
+                                <th class="p-3">Action</th>
+                                <th class="p-3">Gravité</th>
+                                <th class="p-3">Résultat</th>
+                                <th class="p-3">IP</th>
+                            </tr>
+                        </thead>
+                        <tbody id="auditTableBody" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module">
+        let allPermissions = [];
+        let allRoles = [];
+        let allStaff = [];
+
+        async function api(path, options = {}) {
+            const session = window.getStoredSupabaseSession?.();
+            const headers = {
+                'Content-Type': 'application/json',
+                ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+                ...(options.headers || {}),
+            };
+            const res = await fetch(`/api/admin/rbac${path}`, { ...options, headers, credentials: 'include' });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Erreur API');
+            return data;
+        }
+
+        function notify(msg, ok = true) {
+            const box = document.getElementById('statusBanner');
+            box.textContent = msg;
+            box.className = ok
+                ? 'rounded-2xl p-4 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'rounded-2xl p-4 text-xs font-semibold bg-red-50 text-red-700 border border-red-200';
+            box.classList.remove('hidden');
+        }
+
+        async function loadAll() {
+            try {
+                const [permRes, roleRes, staffRes] = await Promise.all([
+                    api('/permissions'),
+                    api('/roles'),
+                    api('/staff'),
+                ]);
+                allPermissions = permRes.permissions || [];
+                allRoles = roleRes.roles || [];
+                allStaff = staffRes.staff || [];
+                renderRoleSelect();
+                renderNewRolePerms();
+                renderStaff();
+                renderRoles();
+            } catch (err) {
+                notify(err.message, false);
+            }
+        }
+
+        function renderRoleSelect() {
+            const sel = document.getElementById('newStaffRole');
+            sel.innerHTML = allRoles
+                .filter((r) => r.slug !== 'super_admin')
+                .map((r) => `<option value="${r.id}">${r.name}</option>`)
+                .join('');
+        }
+
+        function renderNewRolePerms() {
+            const grid = document.getElementById('newRolePermsGrid');
+            grid.innerHTML = allPermissions.map((p) => `
+                <label class="flex items-start gap-2 p-2 rounded-xl border border-gray-100 hover:bg-gray-50 cursor-pointer text-xs">
+                    <input type="checkbox" value="${p.code}" class="new-role-perm mt-0.5">
+                    <span>
+                        <strong class="block text-gray-800">${p.label}</strong>
+                        <span class="text-[10px] text-gray-400">${p.code}</span>
+                    </span>
+                </label>
+            `).join('');
+        }
+
+        function renderStaff() {
+            const list = document.getElementById('staffList');
+            list.innerHTML = allStaff.map((m) => `
+                <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-gray-900">${m.full_name || m.email}</span>
+                                ${m.is_super_admin ? '<span class="px-2 py-0.5 rounded-full bg-black text-white text-[10px] font-bold">SUPER ADMIN</span>' : ''}
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m.status === 'active' ? 'bg-emerald-50 text-emerald-700' : m.status === 'invited' ? 'bg-blue-50 text-blue-700' : 'bg-red-50 text-red-700'}">${m.status}</span>
+                            </div>
+                            <div class="text-xs text-gray-500">${m.email} • Poste : <strong>${m.role?.name || 'AUCUN (Bloqué)'}</strong></div>
+                        </div>
+                        ${m.is_super_admin ? '' : `
+                        <div class="flex flex-wrap gap-2 items-center">
+                            <select class="staff-role-select rounded-xl border border-gray-200 px-2.5 py-1.5 text-xs bg-white" data-id="${m.id}">
+                                <option value="">-- Sans poste (Bloqué) --</option>
+                                ${allRoles.filter(r => r.slug !== 'super_admin').map(r => `<option value="${r.id}" ${m.role_id === r.id ? 'selected' : ''}>${r.name}</option>`).join('')}
+                            </select>
+                            <button class="staff-status-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-gray-200 hover:bg-gray-50" data-id="${m.id}" data-status="${m.status === 'suspended' ? 'active' : 'suspended'}">
+                                ${m.status === 'suspended' ? 'Réactiver' : 'Suspendre'}
+                            </button>
+                            <button class="staff-status-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-red-50 text-red-700 hover:bg-red-100" data-id="${m.id}" data-status="revoked">
+                                Révoquer
+                            </button>
+                        </div>`}
+                    </div>
+                    ${(m.devices || []).length ? `
+                    <div class="pt-2 border-t border-gray-100 space-y-1.5">
+                        <div class="text-[11px] font-bold uppercase text-gray-400">Appareils approuvés</div>
+                        ${m.devices.map(d => `
+                            <div class="flex items-center justify-between text-xs bg-gray-50 rounded-xl px-3 py-2">
+                                <span>${d.device_label || 'Appareil'} • IP: ${d.last_ip || '-'} • Dernière activité: ${new Date(d.last_seen_at).toLocaleString('fr-FR')}</span>
+                                ${d.revoked_at
+                                    ? '<span class="text-red-500 font-bold">Révoqué</span>'
+                                    : `<button class="revoke-device-btn text-red-600 font-bold hover:underline" data-device="${d.id}">Révoquer</button>`}
+                            </div>
+                        `).join('')}
+                    </div>` : ''}
+                </div>
+            `).join('');
+
+            document.querySelectorAll('.staff-role-select').forEach((sel) => {
+                sel.addEventListener('change', async () => {
+                    try {
+                        await api(`/staff/${sel.dataset.id}`, { method: 'PUT', body: JSON.stringify({ role_id: sel.value || null }) });
+                        notify('Poste mis à jour et session réinitialisée.');
+                        loadAll();
+                    } catch (err) { notify(err.message, false); }
+                });
+            });
+
+            document.querySelectorAll('.staff-status-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    if (!confirm(`Confirmer le passage au statut "${btn.dataset.status}" ?`)) return;
+                    try {
+                        await api(`/staff/${btn.dataset.id}`, { method: 'PUT', body: JSON.stringify({ status: btn.dataset.status }) });
+                        notify('Statut mis à jour.');
+                        loadAll();
+                    } catch (err) { notify(err.message, false); }
+                });
+            });
+
+            document.querySelectorAll('.revoke-device-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        await api(`/devices/${btn.dataset.device}/revoke`, { method: 'POST' });
+                        notify('Appareil révoqué.');
+                        loadAll();
+                    } catch (err) { notify(err.message, false); }
+                });
+            });
+        }
+
+        function renderRoles() {
+            const list = document.getElementById('rolesList');
+            list.innerHTML = allRoles.map((r) => `
+                <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-sm text-gray-900">${r.name} ${r.is_system ? '<span class="text-[10px] bg-gray-100 px-2 py-0.5 rounded-full">Système</span>' : ''}</h3>
+                            <p class="text-xs text-gray-500">${r.description || ''}</p>
+                            <p class="text-[11px] text-gray-400 mt-1">${r.members.length} collaborateur(s) affecté(s)</p>
+                        </div>
+                        ${r.is_system ? '' : `<button class="delete-role-btn text-xs font-bold text-red-600 hover:underline" data-id="${r.id}" data-name="${r.name}">Supprimer</button>`}
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${(r.permissions || []).map(p => `<span class="px-2 py-0.5 rounded-lg bg-gray-100 text-[10px] font-semibold text-gray-700">${p}</span>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            document.querySelectorAll('.delete-role-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    if (!confirm(`Supprimer le poste "${btn.dataset.name}" ? Les collaborateurs associés seront immédiatement bloqués sans être supprimés.`)) return;
+                    try {
+                        await api(`/roles/${btn.dataset.id}`, { method: 'DELETE' });
+                        notify('Poste supprimé et accès associés bloqués.');
+                        loadAll();
+                    } catch (err) { notify(err.message, false); }
+                });
+            });
+        }
+
+        async function loadAudit() {
+            try {
+                const action = document.getElementById('auditActionFilter').value.trim();
+                const severity = document.getElementById('auditSeverityFilter').value;
+                const qs = new URLSearchParams();
+                if (action) qs.set('action', action);
+                if (severity) qs.set('severity', severity);
+                const data = await api(`/audit-logs?${qs.toString()}`);
+                document.getElementById('auditTableBody').innerHTML = (data.logs || []).map(l => `
+                    <tr>
+                        <td class="p-3 whitespace-nowrap">${new Date(l.created_at).toLocaleString('fr-FR')}</td>
+                        <td class="p-3">${l.actor_email || '-'}</td>
+                        <td class="p-3 font-mono">${l.action}</td>
+                        <td class="p-3 font-bold ${l.severity === 'critical' ? 'text-red-600' : l.severity === 'warning' ? 'text-amber-600' : 'text-gray-600'}">${l.severity}</td>
+                        <td class="p-3">${l.outcome}</td>
+                        <td class="p-3 text-gray-400">${l.ip_address || '-'}</td>
+                    </tr>
+                `).join('');
+            } catch (err) { notify(err.message, false); }
+        }
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.className = 'tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-gray-600 border border-gray-200';
+                });
+                btn.className = 'tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-black text-white';
+                ['staff', 'roles', 'audit'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', btn.dataset.tab !== t));
+                if (btn.dataset.tab === 'audit') loadAudit();
+            });
+        });
+
+        document.getElementById('addStaffForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await api('/staff', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        email: document.getElementById('newStaffEmail').value.trim(),
+                        full_name: document.getElementById('newStaffName').value.trim(),
+                        role_id: document.getElementById('newStaffRole').value,
+                        password: document.getElementById('newStaffPassword').value || undefined,
+                    }),
+                });
+                e.target.reset();
+                notify('Collaborateur ajouté à la liste blanche.');
+                loadAll();
+            } catch (err) { notify(err.message, false); }
+        });
+
+        document.getElementById('addRoleForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const permissions = Array.from(document.querySelectorAll('.new-role-perm:checked')).map(c => c.value);
+                await api('/roles', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        name: document.getElementById('newRoleName').value.trim(),
+                        description: document.getElementById('newRoleDesc').value.trim(),
+                        permissions,
+                    }),
+                });
+                e.target.reset();
+                notify('Poste créé avec succès.');
+                loadAll();
+            } catch (err) { notify(err.message, false); }
+        });
+
+        document.getElementById('regenRecoveryBtn').addEventListener('click', async () => {
+            if (!confirm('Régénérer 8 nouveaux codes de secours ? Les anciens codes inutilisés seront invalidés.')) return;
+            try {
+                const data = await api('/recovery-codes/regenerate', { method: 'POST' });
+                document.getElementById('recoveryCodesList').innerHTML = (data.codes || []).map(c => `<div class="bg-white px-3 py-2 rounded-xl border border-amber-200 text-center">${c}</div>`).join('');
+                document.getElementById('recoveryCodesBox').classList.remove('hidden');
+            } catch (err) { notify(err.message, false); }
+        });
+
+        document.getElementById('refreshAuditBtn').addEventListener('click', loadAudit);
+        window.addEventListener('load', () => setTimeout(loadAll, 300));
+    </script>
+</body>
+</html>

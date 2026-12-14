@@ -1,4 +1,5 @@
 import { supabase, supabaseAdmin } from '../config/supabase.js';
+import { isUserAdmin } from '../middlewares/auth.js';
 
 const normalizeSocialUrl = (value, network) => {
     const raw = String(value || '').trim();
@@ -24,9 +25,12 @@ const getSocialLinks = (row = {}) => {
     };
 };
 
-const mapSettingsRow = (row) => {
+const mapSettingsRow = (row, includeAdminEmails = false) => {
     const usesCamelSchema = ('shopName' in row) || ('socialLinks' in row);
     const debugMode = Boolean(row.debugMode ?? row.debug_mode ?? false);
+    const adminEmailsField = includeAdminEmails
+        ? { adminEmails: Array.isArray(row.adminEmails) ? row.adminEmails : Array.isArray(row.admin_emails) ? row.admin_emails : [] }
+        : {};
 
     if (usesCamelSchema) {
         return {
@@ -41,7 +45,7 @@ const mapSettingsRow = (row) => {
             freeShippingThreshold: row.freeShippingThreshold,
             maintenanceMode: row.maintenanceMode,
             debugMode,
-            adminEmails: Array.isArray(row.adminEmails) ? row.adminEmails : Array.isArray(row.admin_emails) ? row.admin_emails : [],
+            ...adminEmailsField,
             socialLinks: getSocialLinks(row)
         };
     }
@@ -58,7 +62,7 @@ const mapSettingsRow = (row) => {
         freeShippingThreshold: row.free_shipping_threshold,
         maintenanceMode: row.maintenance_mode,
         debugMode,
-        adminEmails: Array.isArray(row.admin_emails) ? row.admin_emails : Array.isArray(row.adminEmails) ? row.adminEmails : [],
+        ...adminEmailsField,
         socialLinks: getSocialLinks(row)
     };
 };
@@ -71,7 +75,8 @@ export const getSettings = async (req, res, next) => {
 
         if (error) throw error;
 
-        const mappedData = (data || []).map(mapSettingsRow);
+        const includeAdminEmails = await isUserAdmin(req.user);
+        const mappedData = (data || []).map((row) => mapSettingsRow(row, includeAdminEmails));
 
         res.json(mappedData);
     } catch (err) {
