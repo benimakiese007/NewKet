@@ -92,6 +92,8 @@ function isAllowedVercelOrigin(origin) {
       'controladmin.newket.market',
       'newket.vercel.app',
       'newket-controladmin.vercel.app',
+      'newket-controladmin-benimakiese1234-8436s-projects.vercel.app',
+      'newket-controladmin-git-main-benimakiese1234-8436s-projects.vercel.app',
       'new-ket-benimakiese1234-8436s-projects.vercel.app',
       'new-ket-git-main-benimakiese1234-8436s-projects.vercel.app',
       ...extraOrigins.map((o) => {

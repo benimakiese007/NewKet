@@ -22,3 +22,14 @@ fs.mkdirSync(apiBackendRoot, { recursive: true });
 fs.cpSync(backendSrc, apiBackendSrc, { recursive: true, force: true });
 
 console.log(`[sync-backend-for-vercel] Copied ${backendSrc} -> ${apiBackendSrc}`);
+
+// Sur le déploiement isolé ControlAdmin (plan Hobby limité à 12 fonctions serverless),
+// toutes les routes /api/* passent par api/app.js : on retire les wrappers redondants du build dist/deploy.
+if (process.env.NEWKET_APP_TARGET === 'admin') {
+  const apiDir = path.join(frontendRoot, 'api');
+  for (const entry of fs.readdirSync(apiDir)) {
+    if (entry === 'app.js' || entry === '_backend') continue;
+    fs.rmSync(path.join(apiDir, entry), { recursive: true, force: true });
+  }
+  console.log('[sync-backend-for-vercel] ControlAdmin mode: kept only api/app.js + api/_backend.');
+}
