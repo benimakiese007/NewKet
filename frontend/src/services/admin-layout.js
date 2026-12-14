@@ -287,6 +287,13 @@ const AdminLayout = {
     checkAccess() {
         if (!this.isAdminPageContext()) return;
 
+        const isDedicatedAdminHost = /controladmin/i.test(window.location.hostname || '');
+        if (isDedicatedAdminHost) {
+            // Sur ControlAdmin, la sécurité est gouvernée par /api/admin/auth/me (liste blanche + Double OTP + RBAC),
+            // même si le compte a le rôle 'customer' ou 'supplier' sur la marketplace publique.
+            return;
+        }
+
         const authReady = window.newketInitialized === true;
         const liveRole = window.AuthManager?.role || null;
         const storedRole = localStorage.getItem('newketRole');
