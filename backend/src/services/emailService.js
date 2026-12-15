@@ -50,11 +50,11 @@ const EmailService = {
                 ...(Array.isArray(attachments) && attachments.length ? { attachments } : {})
             });
             console.log(`[EmailService] Email sent to ${to}: ${info.messageId}`);
-            void logEmailAttempt(category, 'sent');
+            await logEmailAttempt(category, 'sent');
             return { success: true, messageId: info.messageId };
         } catch (error) {
             console.error(`[EmailService] Error sending email to ${to}:`, error);
-            void logEmailAttempt(category, 'failed');
+            await logEmailAttempt(category, 'failed');
             return { success: false, error: error.message };
         }
     },
