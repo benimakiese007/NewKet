@@ -3,19 +3,17 @@ import { ORDER_STATUSES, ESCROW_STATUSES } from '../services/order-workflow.js';
 
 const client = supabaseAdmin || supabase;
 
-// Utility to check admin access (never trust user_metadata which is client-editable)
+// Utility to check admin access (RBAC req.adminAccess set by requirePermission middleware)
 function assertAdmin(req, res) {
-    const user = req.user;
-    if (!user) {
+    if (!req.user) {
         res.status(401).json({ error: 'Non autorisé' });
         return false;
     }
-    const role = user.app_metadata?.role || '';
-    if (role !== 'admin') {
-        res.status(403).json({ error: 'Accès refusé. Réservé aux administrateurs.' });
-        return false;
+    if (req.adminAccess?.allowed || req.user.app_metadata?.role === 'admin') {
+        return true;
     }
-    return true;
+    res.status(403).json({ error: 'Accès refusé. Réservé aux administrateurs.' });
+    return false;
 }
 
 export const getKPIs = async (req, res, next) => {
