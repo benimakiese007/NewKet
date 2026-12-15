@@ -1348,8 +1348,9 @@ const AuthManager = {
             return;
         }
 
+        const isDedicatedAdminHost = /controladmin/i.test(window.location.hostname || '');
         const isAdminRoute = path === '/admin' || path.startsWith('/admin/') || path.includes('/pages/admin/');
-        if (isAdminRoute && this.role !== 'admin') {
+        if (isAdminRoute && !isDedicatedAdminHost && this.role !== 'admin') {
             document.body.style.opacity = '0';
             document.body.style.pointerEvents = 'none';
             window.location.href = this.role
@@ -1358,7 +1359,7 @@ const AuthManager = {
             return;
         }
 
-        if (this.role === 'admin') { document.documentElement.classList.remove('nk-admin-auth-gate'); }
+        if (this.role === 'admin' || (isDedicatedAdminHost && this.currentUser)) { document.documentElement.classList.remove('nk-admin-auth-gate'); }
         if (this.role === 'admin' && (path.includes('customer-dashboard') || path.includes('favorites') || path.includes('achat'))) {
             window.location.href = this.getRedirectPathForRole(this.role, this.status);
             return;
@@ -1476,7 +1477,7 @@ const AuthManager = {
                 this.showRejectedNotice();
             }
 
-            if (path.includes('/admin/')) {
+            if (!isDedicatedAdminHost && path.includes('/admin/')) {
                 window.location.href = window.resolvePath('vendor-dashboard');
             }
         }
@@ -1486,7 +1487,7 @@ const AuthManager = {
                 el.style.display = 'none';
             });
 
-            if (window.location.pathname.includes('/admin/')) {
+            if (!isDedicatedAdminHost && window.location.pathname.includes('/admin/')) {
                 window.location.href = window.resolvePath('customer-dashboard');
             }
 
