@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
+import { supabaseAdmin } from '../config/supabase.js';
 import { generateInvoicePdfBuffer } from './invoice-pdf.service.js';
 dotenv.config();
 
@@ -22,11 +23,24 @@ const transporter = nodemailer.createTransport({
 const SENDER_EMAIL = process.env.BREVO_SENDER_EMAIL || 'newketmarket@gmail.com';
 const SENDER_NAME = process.env.BREVO_SENDER_NAME || 'NewKet';
 
+async function logEmailAttempt(category, status) {
+    try {
+        await supabaseAdmin
+            .from('email_logs')
+            .insert({
+                category: String(category || 'general').slice(0, 64),
+                status: status === 'failed' ? 'failed' : 'sent'
+            });
+    } catch (err) {
+        console.warn('[EmailService] Non-blocking email_logs insert skipped:', err?.message || err);
+    }
+}
+
 const EmailService = {
     /**
      * Common method to send an email with custom HTML.
      */
-    async sendMail({ to, subject, html, attachments }) {
+    async sendMail({ to, subject, html, attachments, category = 'general' }) {
         try {
             const info = await transporter.sendMail({
                 from: `"${SENDER_NAME}" <${SENDER_EMAIL}>`,
@@ -36,9 +50,11 @@ const EmailService = {
                 ...(Array.isArray(attachments) && attachments.length ? { attachments } : {})
             });
             console.log(`[EmailService] Email sent to ${to}: ${info.messageId}`);
+            void logEmailAttempt(category, 'sent');
             return { success: true, messageId: info.messageId };
         } catch (error) {
             console.error(`[EmailService] Error sending email to ${to}:`, error);
+            void logEmailAttempt(category, 'failed');
             return { success: false, error: error.message };
         }
     },

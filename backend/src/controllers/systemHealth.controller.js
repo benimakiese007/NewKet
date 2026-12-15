@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { supabaseAdmin } from '../config/supabase.js';
+import { getBrevoAccountQuota } from '../services/brevo.service.js';
 
 function sha256(input) {
   return crypto.createHash('sha256').update(String(input)).digest('hex');
@@ -158,6 +159,89 @@ export async function resolveIncident(req, res, next) {
       .single();
     if (error) throw error;
     res.json({ ok: true, incident: data });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function countEmailLogs(sinceIso, status) {
+  const { count, error } = await supabaseAdmin
+    .from('email_logs')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', status)
+    .gte('created_at', sinceIso);
+
+  if (error) {
+    console.warn('[SystemHealth] email_logs count warning:', error.message);
+    return 0;
+  }
+  return count || 0;
+}
+
+export async function getEmailHealth(_req, res, next) {
+  try {
+    const now = new Date();
+    const startOfTodayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+    const last7dIso = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const last30dIso = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+    const [
+      brevo,
+      todaySent,
+      todayFailed,
+      weekSent,
+      weekFailed,
+      monthSent,
+      monthFailed
+    ] = await Promise.all([
+      getBrevoAccountQuota(),
+      countEmailLogs(startOfTodayUtc, 'sent'),
+      countEmailLogs(startOfTodayUtc, 'failed'),
+      countEmailLogs(last7dIso, 'sent'),
+      countEmailLogs(last7dIso, 'failed'),
+      countEmailLogs(last30dIso, 'sent'),
+      countEmailLogs(last30dIso, 'failed')
+    ]);
+
+    let usagePercent = null;
+    let estimatedTotal = null;
+    let alertLevel = 'unknown';
+
+    if (brevo.available && typeof brevo.creditsRemaining === 'number') {
+      const remaining = Math.max(0, brevo.creditsRemaining);
+      const isFreePlan = String(brevo.planType || '').toLowerCase() === 'free';
+      estimatedTotal = isFreePlan
+        ? Math.max(300, todaySent + remaining)
+        : (todaySent + remaining);
+      usagePercent = estimatedTotal > 0
+        ? Math.min(100, Math.round(((estimatedTotal - remaining) / estimatedTotal) * 100))
+        : 0;
+
+      if (usagePercent >= 90 || remaining === 0) {
+        alertLevel = 'critical';
+      } else if (usagePercent >= 80 || todayFailed > 0) {
+        alertLevel = 'warning';
+      } else {
+        alertLevel = 'normal';
+      }
+    } else if (todayFailed > 0) {
+      alertLevel = 'warning';
+    }
+
+    res.json({
+      ok: true,
+      brevo,
+      counts: {
+        today: { sent: todaySent, failed: todayFailed },
+        last7d: { sent: weekSent, failed: weekFailed },
+        last30d: { sent: monthSent, failed: monthFailed }
+      },
+      quota: {
+        estimatedTotal,
+        usagePercent,
+        alertLevel
+      }
+    });
   } catch (error) {
     next(error);
   }

@@ -288,3 +288,43 @@ function contactAllowed(contact) {
     if (contact.emailBlacklisted === true) return false;
     return Boolean(contact.email);
 }
+
+/**
+ * Récupère les informations de forfait et crédits restants depuis Brevo (/v3/account).
+ * Ne lève jamais d'exception : retourne { available: false, reason } en cas d'indisponibilité.
+ */
+export async function getBrevoAccountQuota() {
+    try {
+        const res = await brevoRequest('/account', { method: 'GET' });
+        if (!res?.success || !res?.data) {
+            return {
+                available: false,
+                reason: res?.reason || res?.error || 'Quota Brevo temporairement indisponible.'
+            };
+        }
+
+        const plans = Array.isArray(res.data.plan) ? res.data.plan : [];
+        const primaryPlan = plans.find((p) => p?.creditsType === 'sendLimit' || p?.type === 'free')
+            || plans[0]
+            || null;
+
+        const creditsRemaining = typeof primaryPlan?.credits === 'number'
+            ? primaryPlan.credits
+            : null;
+
+        return {
+            available: true,
+            email: res.data.email || null,
+            planType: primaryPlan?.type || 'unknown',
+            creditsType: primaryPlan?.creditsType || null,
+            creditsRemaining,
+            startDate: primaryPlan?.startDate || null,
+            endDate: primaryPlan?.endDate || null
+        };
+    } catch (error) {
+        return {
+            available: false,
+            reason: error?.message || 'Quota Brevo temporairement indisponible.'
+        };
+    }
+}
