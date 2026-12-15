@@ -697,9 +697,8 @@ const AdminLayout = {
                             </div>
                             <div class="flex flex-col min-w-0 flex-1">
                                 <span id="adminDisplayName" class="text-sm font-bold text-gray-900 truncate">Admin</span>
-                                <span class="text-[9px] font-bold text-green-600 flex items-center gap-1 mt-0.5">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
-                                    <span id="adminRoleLabel">Système Actif</span>
+                                <span class="text-[10px] font-bold text-gray-500 flex items-center gap-1 mt-0.5 truncate">
+                                    <span id="adminRoleLabel">Chargement...</span>
                                 </span>
                             </div>
                         </div>
@@ -870,20 +869,34 @@ const AdminLayout = {
             const data = await res.json();
             window.NewKetAdminAccess = data;
 
-            // Afficher le poste exact du collaborateur sous son nom dans la sidebar
-            const roleLabelEl = document.getElementById('adminRoleLabel');
-            if (roleLabelEl) {
-                roleLabelEl.textContent = data.isSuperAdmin
-                    ? 'Super Administrateur'
-                    : (data.staff?.role?.name || 'Collaborateur');
-            }
+            // Retirer systématiquement l'écran blanc nk-admin-auth-gate dès que RBAC confirme l'accès
+            document.documentElement.classList.remove('nk-admin-auth-gate');
 
             const permSet = new Set(Array.isArray(data.permissions) ? data.permissions : []);
-            document.querySelectorAll('#adminSidebar a[data-required-permission]').forEach((el) => {
+            const navLinks = Array.from(document.querySelectorAll('#adminSidebar a[data-required-permission]'));
+            let visibleCount = 0;
+            let firstVisibleLink = null;
+
+            navLinks.forEach((el) => {
                 const reqPerm = el.getAttribute('data-required-permission');
                 const allowed = Boolean(data.isSuperAdmin || !reqPerm || permSet.has(reqPerm));
                 el.style.display = allowed ? '' : 'none';
+                if (allowed) {
+                    visibleCount++;
+                    if (!firstVisibleLink) firstVisibleLink = el;
+                }
             });
+
+            // Afficher le poste exact + le nombre de pages accessibles sous le nom dans la sidebar
+            const roleLabelEl = document.getElementById('adminRoleLabel');
+            if (roleLabelEl) {
+                const roleName = data.isSuperAdmin
+                    ? 'Super Administrateur'
+                    : (data.staff?.role?.name || 'Collaborateur');
+                const pageWord = visibleCount > 1 ? 'pages' : 'page';
+                roleLabelEl.textContent = `${roleName} · ${visibleCount} ${pageWord}`;
+                roleLabelEl.title = `${roleName} (${visibleCount} ${pageWord} accessibles)`;
+            }
 
             // Masquer les titres de section vides (ex: SYSTÈME, CATALOGUE) si aucun lien n'est visible dessous
             const nav = document.querySelector('#adminSidebar nav');
@@ -904,6 +917,21 @@ const AdminLayout = {
                     }
                     titleEl.style.display = hasVisibleLink ? '' : 'none';
                 });
+            }
+
+            // Si le collaborateur n'a pas overview:read et est sur la vue overview, le rediriger vers sa 1re page autorisée
+            const currentView = this.getCurrentShellView();
+            if (!data.isSuperAdmin && currentView === 'overview' && !permSet.has('overview:read') && firstVisibleLink && !this.isEmbeddedPage()) {
+                const targetHref = firstVisibleLink.getAttribute('href');
+                if (targetHref) {
+                    const url = new URL(targetHref, window.location.origin);
+                    const targetView = url.searchParams.get('view');
+                    if (targetView && window.AdminShell?.navigate) {
+                        window.AdminShell.navigate(targetView, { pushState: false });
+                    } else {
+                        window.location.replace(targetHref);
+                    }
+                }
             }
         } catch (_) {
             // Non-blocking fallback
