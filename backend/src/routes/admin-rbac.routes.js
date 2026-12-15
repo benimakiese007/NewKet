@@ -270,10 +270,21 @@ router.post('/staff', async (req, res) => {
                 email_confirm: true,
                 user_metadata: { full_name: fullName },
             });
-            if (createErr && !/already registered/i.test(createErr.message)) {
+            if (createErr && !/already.*registered|email_exists/i.test(`${createErr.message || ''} ${createErr.code || ''}`)) {
                 return res.status(400).json({ error: createErr.message });
             }
             userId = created?.user?.id || null;
+            if (!userId) {
+                const { data: existingUser } = await supabaseAdmin
+                    .from('users')
+                    .select('id')
+                    .ilike('email', email)
+                    .maybeSingle();
+                userId = existingUser?.id || null;
+                if (userId && password) {
+                    await supabaseAdmin.auth.admin.updateUserById(userId, { password }).catch(() => {});
+                }
+            }
         }
 
         const { data: member, error } = await supabaseAdmin
