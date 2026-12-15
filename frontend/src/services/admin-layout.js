@@ -767,7 +767,7 @@ const AdminLayout = {
                 // --- Regular Link ---
                 const isActive = currentView === (link.view || 'overview') ? 'active' : '';
                 sidebarHTML += `
-                    <a href="${link.href}" data-required-permission="${link.permission || ''}" style="display: none;" class="sidebar-link ${isActive} group/link relative flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 mb-1 hover:bg-gray-50">
+                    <a href="${link.href}" data-required-permission="${link.permission || ''}" style="display: none !important;" class="sidebar-link ${isActive} group/link relative flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 mb-1 hover:bg-gray-50">
                         <div class="sidebar-icon-container flex items-center justify-center w-8 h-8 rounded-xl transition-all duration-300 ${isActive ? 'bg-slate-900 text-white shadow-lg' : 'bg-gray-100/50 text-gray-400 group-hover/link:bg-white group-hover/link:text-black group-hover/link:shadow-sm'}">
                             <iconify-icon icon="${link.icon}" width="20"></iconify-icon>
                         </div>
@@ -880,10 +880,14 @@ const AdminLayout = {
             navLinks.forEach((el) => {
                 const reqPerm = el.getAttribute('data-required-permission');
                 const allowed = Boolean(data.isSuperAdmin || !reqPerm || permSet.has(reqPerm));
-                el.style.display = allowed ? '' : 'none';
                 if (allowed) {
+                    el.style.removeProperty('display');
+                    el.removeAttribute('aria-hidden');
                     visibleCount++;
                     if (!firstVisibleLink) firstVisibleLink = el;
+                } else {
+                    el.style.setProperty('display', 'none', 'important');
+                    el.setAttribute('aria-hidden', 'true');
                 }
             });
 
@@ -909,13 +913,17 @@ const AdminLayout = {
                         const links = sib.matches('a[data-required-permission]')
                             ? [sib]
                             : Array.from(sib.querySelectorAll('a[data-required-permission]'));
-                        if (links.some((a) => a.style.display !== 'none')) {
+                        if (links.some((a) => a.getAttribute('aria-hidden') !== 'true' && a.style.display !== 'none')) {
                             hasVisibleLink = true;
                             break;
                         }
                         sib = sib.nextElementSibling;
                     }
-                    titleEl.style.display = hasVisibleLink ? '' : 'none';
+                    if (hasVisibleLink) {
+                        titleEl.style.removeProperty('display');
+                    } else {
+                        titleEl.style.setProperty('display', 'none', 'important');
+                    }
                 });
             }
 
