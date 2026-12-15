@@ -1,4 +1,5 @@
 ﻿import { supabaseAdmin, supabase } from '../config/supabase.js';
+import { resolveStaffAccessByUser } from '../services/admin-security.service.js';
 import NotificationService from '../services/notificationService.js';
 import { getMaxPayinRate } from '../services/flexpay-fees.service.js';
 import {
@@ -34,6 +35,11 @@ function isAdminActor(user) {
 async function isAdminAccount(user) {
     if (isAdminActor(user)) return true;
     if (!user?.id) return false;
+
+    const access = await resolveStaffAccessByUser(user).catch(() => null);
+    if (access?.allowed && (access.isSuperAdmin || access.permissionSet.has('orders:read') || access.permissionSet.has('orders:manage'))) {
+        return true;
+    }
 
     const { data, error } = await client
         .from('users')
