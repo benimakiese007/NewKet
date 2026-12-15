@@ -872,6 +872,11 @@ const AdminLayout = {
 
             const data = await res.json();
             window.NewKetAdminAccess = data;
+            console.info('[RBAC] Access resolved:', {
+                isSuperAdmin: data.isSuperAdmin,
+                role: data.staff?.role?.name || null,
+                permissionsCount: Array.isArray(data.permissions) ? data.permissions.length : 0,
+            });
 
             // Retirer systématiquement l'écran blanc nk-admin-auth-gate dès que RBAC confirme l'accès
             document.documentElement.classList.remove('nk-admin-auth-gate');
@@ -1128,6 +1133,7 @@ function _adminRenderLayout() {
     AdminLayout.injectStyles();
     AdminLayout.renderNavbar();
     AdminLayout.renderSidebar();
+    AdminLayout.syncRbacSidebar();
     AdminLayout.bindEvents();
 
     // Initialise SidebarManager dès la Passe 1 pour que le burger soit
@@ -1146,6 +1152,7 @@ function _adminCheckAuth() {
     if (!AdminLayout.isAdminPageContext()) return;
     AdminLayout.checkAccess();
     AdminLayout.updateAdminProfile();
+    AdminLayout.syncRbacSidebar();
     // Init SidebarManager after auth is ready (SidebarManager is guaranteed available at this point)
     if (window.SidebarManager) {
         window.SidebarManager.init('adminSidebar', 'admin-content', 'adminOverlay');
