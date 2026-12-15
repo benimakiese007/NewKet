@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { supabaseAdmin } from '../config/supabase.js';
-import { getBrevoAccountQuota, getBrevoAggregatedStats } from '../services/brevo.service.js';
+import { getBrevoAccountQuota, getBrevoAggregatedStats, getBrevoStatsByDateRange } from '../services/brevo.service.js';
 
 function sha256(input) {
   return crypto.createHash('sha256').update(String(input)).digest('hex');
@@ -164,12 +164,18 @@ export async function resolveIncident(req, res, next) {
   }
 }
 
-async function countEmailLogs(sinceIso, status) {
-  const { count, error } = await supabaseAdmin
+async function countEmailLogs(sinceIso, status, untilIso = null) {
+  let query = supabaseAdmin
     .from('email_logs')
     .select('id', { count: 'exact', head: true })
     .eq('status', status)
     .gte('created_at', sinceIso);
+
+  if (untilIso) {
+    query = query.lte('created_at', untilIso);
+  }
+
+  const { count, error } = await query;
 
   if (error) {
     console.warn('[SystemHealth] email_logs count warning:', error.message);
@@ -178,12 +184,21 @@ async function countEmailLogs(sinceIso, status) {
   return count || 0;
 }
 
-export async function getEmailHealth(_req, res, next) {
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export async function getEmailHealth(req, res, next) {
   try {
+    const rawStart = String(req.query?.startDate || '').trim();
+    const rawEnd = String(req.query?.endDate || '').trim();
+    const hasCustomRange = DATE_RE.test(rawStart) && DATE_RE.test(rawEnd) && rawStart <= rawEnd;
+
     const now = new Date();
     const startOfTodayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
     const last7dIso = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
     const last30dIso = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+    const rangeStartIso = hasCustomRange ? `${rawStart}T00:00:00.000Z` : null;
+    const rangeEndIso = hasCustomRange ? `${rawEnd}T23:59:59.999Z` : null;
 
     const [
       brevo,
@@ -193,7 +208,10 @@ export async function getEmailHealth(_req, res, next) {
       weekSent,
       weekFailed,
       monthSent,
-      monthFailed
+      monthFailed,
+      rangeBrevo,
+      rangeLocalSent,
+      rangeLocalFailed
     ] = await Promise.all([
       getBrevoAccountQuota(),
       getBrevoAggregatedStats(),
@@ -202,7 +220,10 @@ export async function getEmailHealth(_req, res, next) {
       countEmailLogs(last7dIso, 'sent'),
       countEmailLogs(last7dIso, 'failed'),
       countEmailLogs(last30dIso, 'sent'),
-      countEmailLogs(last30dIso, 'failed')
+      countEmailLogs(last30dIso, 'failed'),
+      hasCustomRange ? getBrevoStatsByDateRange(rawStart, rawEnd) : Promise.resolve(null),
+      hasCustomRange ? countEmailLogs(rangeStartIso, 'sent', rangeEndIso) : Promise.resolve(0),
+      hasCustomRange ? countEmailLogs(rangeStartIso, 'failed', rangeEndIso) : Promise.resolve(0)
     ]);
 
     const mergedToday = {
@@ -218,6 +239,15 @@ export async function getEmailHealth(_req, res, next) {
       failed: brevoStats?.available ? Math.max(brevoStats.last30d.failed, monthFailed) : monthFailed
     };
 
+    const selectedPeriod = hasCustomRange
+      ? {
+          startDate: rawStart,
+          endDate: rawEnd,
+          sent: rangeBrevo?.available ? Math.max(rangeBrevo.sent, rangeLocalSent) : rangeLocalSent,
+          failed: rangeBrevo?.available ? Math.max(rangeBrevo.failed, rangeLocalFailed) : rangeLocalFailed
+        }
+      : null;
+
     let usagePercent = null;
     let estimatedTotal = null;
     let alertLevel = 'unknown';
@@ -225,9 +255,7 @@ export async function getEmailHealth(_req, res, next) {
     if (brevo.available && typeof brevo.creditsRemaining === 'number') {
       const remaining = Math.max(0, brevo.creditsRemaining);
       const isFreePlan = String(brevo.planType || '').toLowerCase() === 'free';
-      estimatedTotal = isFreePlan
-        ? Math.max(300, mergedToday.sent + remaining)
-        : (mergedToday.sent + remaining);
+      estimatedTotal = isFreePlan ? 300 : (mergedToday.sent + remaining);
       usagePercent = estimatedTotal > 0
         ? Math.min(100, Math.round(((estimatedTotal - remaining) / estimatedTotal) * 100))
         : 0;
@@ -251,6 +279,7 @@ export async function getEmailHealth(_req, res, next) {
         last7d: merged7d,
         last30d: merged30d
       },
+      selectedPeriod,
       quota: {
         estimatedTotal,
         usagePercent,

@@ -343,6 +343,16 @@ async function fetchBrevoAggregatedBucket(queryString) {
     };
 }
 
+export async function getBrevoStatsByDateRange(startDate, endDate) {
+    try {
+        const bucket = await fetchBrevoAggregatedBucket(`startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}`);
+        if (!bucket) return { available: false };
+        return { available: true, ...bucket };
+    } catch {
+        return { available: false };
+    }
+}
+
 /**
  * Récupère les statistiques historiques Brevo (aujourd'hui, 7 jours, 30 jours).
  * Retourne { available: false } en cas d'indisponibilité sans jamais lever d'exception.
