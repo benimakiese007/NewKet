@@ -408,11 +408,12 @@ const AuthManager = {
         // Détacher le token FCM de l'utilisateur déconnecté pour éviter les pushs croisés
         const loggedOutUserId = this.user?.id || localStorage.getItem('newketUserId');
         if (loggedOutUserId && window.supabaseClient) {
-            window.supabaseClient
-                .from('users')
-                .update({ fcm_token: null })
-                .eq('id', loggedOutUserId)
-                .catch(e => console.warn('[NewKet Auth] Clear FCM token err:', e?.message));
+            Promise.resolve(
+                window.supabaseClient
+                    .from('users')
+                    .update({ fcm_token: null })
+                    .eq('id', loggedOutUserId)
+            ).catch(e => console.warn('[NewKet Auth] Clear FCM token err:', e?.message));
         }
 
         // Reset local state
@@ -1517,7 +1518,7 @@ const AuthManager = {
                                    path.includes('achat');
             const isLoginPage = path.includes('login');
 
-            if (isProtectedPage && !isLoginPage) {
+            if (isProtectedPage && !isLoginPage && !isDedicatedAdminHost) {
                 console.error('[NewKet Auth] Access denied: No active role on protected page.');
                 this.logout(false, 'Session ou rôle manquant sur page protégée');
                 return;
