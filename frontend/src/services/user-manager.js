@@ -26,8 +26,10 @@ const UserManager = {
             try {
                 let users = null;
 
-                // 1. Essai via l'API Backend Express si disponible
-                if (window.ApiClient) {
+                // 1. Essai via l'API Backend Express si disponible et autorisé par RBAC
+                const rbacAccess = window.NewKetAdminAccess;
+                const canReadUsers = !rbacAccess || rbacAccess.isSuperAdmin || (Array.isArray(rbacAccess.permissions) && rbacAccess.permissions.includes('users:read'));
+                if (window.ApiClient && canReadUsers) {
                     try {
                         users = await ApiClient.get('/users', { suppressNetworkError: true, suppressErrorLogging: true });
                     } catch (e) {

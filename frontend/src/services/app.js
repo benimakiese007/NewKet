@@ -57,7 +57,7 @@ const isLocalHost = !isNativeCapacitor() && (
     window.location.hostname === '127.0.0.1'
 );
 
-if (!isLocalHost) {
+if (!isLocalHost && !/controladmin/i.test(window.location?.hostname || '')) {
     const startVercelAnalytics = (choices) => {
         if (!choices?.analytics || window.__newketVercelAnalyticsInitialized) return;
         window.__newketVercelAnalyticsInitialized = true;
