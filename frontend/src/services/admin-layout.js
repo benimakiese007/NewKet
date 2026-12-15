@@ -699,7 +699,7 @@ const AdminLayout = {
                                 <span id="adminDisplayName" class="text-sm font-bold text-gray-900 truncate">Admin</span>
                                 <span class="text-[9px] font-bold text-green-600 flex items-center gap-1 mt-0.5">
                                     <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
-                                    Système Actif
+                                    <span id="adminRoleLabel">Système Actif</span>
                                 </span>
                             </div>
                         </div>
@@ -768,7 +768,7 @@ const AdminLayout = {
                 // --- Regular Link ---
                 const isActive = currentView === (link.view || 'overview') ? 'active' : '';
                 sidebarHTML += `
-                    <a href="${link.href}" data-required-permission="${link.permission || ''}" class="sidebar-link ${isActive} group/link relative flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 mb-1 hover:bg-gray-50">
+                    <a href="${link.href}" data-required-permission="${link.permission || ''}" style="display: none;" class="sidebar-link ${isActive} group/link relative flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 mb-1 hover:bg-gray-50">
                         <div class="sidebar-icon-container flex items-center justify-center w-8 h-8 rounded-xl transition-all duration-300 ${isActive ? 'bg-slate-900 text-white shadow-lg' : 'bg-gray-100/50 text-gray-400 group-hover/link:bg-white group-hover/link:text-black group-hover/link:shadow-sm'}">
                             <iconify-icon icon="${link.icon}" width="20"></iconify-icon>
                         </div>
@@ -840,14 +840,19 @@ const AdminLayout = {
         }
     },
 
-    async syncRbacSidebar() {
+    async syncRbacSidebar(attempt = 0) {
         try {
             let token = window.getStoredSupabaseSession?.()?.access_token || null;
             if (!token && window.supabaseClient?.auth?.getSession) {
                 const { data: sessData } = await window.supabaseClient.auth.getSession();
                 token = sessData?.session?.access_token || null;
             }
-            if (!token) return;
+            if (!token) {
+                if (attempt < 8) {
+                    setTimeout(() => this.syncRbacSidebar(attempt + 1), 300);
+                }
+                return;
+            }
 
             const res = await fetch('/api/admin/auth/me', {
                 headers: { Authorization: `Bearer ${token}` },
@@ -865,14 +870,19 @@ const AdminLayout = {
             const data = await res.json();
             window.NewKetAdminAccess = data;
 
-            if (data.isSuperAdmin) return;
+            // Afficher le poste exact du collaborateur sous son nom dans la sidebar
+            const roleLabelEl = document.getElementById('adminRoleLabel');
+            if (roleLabelEl) {
+                roleLabelEl.textContent = data.isSuperAdmin
+                    ? 'Super Administrateur'
+                    : (data.staff?.role?.name || 'Collaborateur');
+            }
 
             const permSet = new Set(Array.isArray(data.permissions) ? data.permissions : []);
             document.querySelectorAll('#adminSidebar a[data-required-permission]').forEach((el) => {
                 const reqPerm = el.getAttribute('data-required-permission');
-                if (reqPerm && !permSet.has(reqPerm)) {
-                    el.style.display = 'none';
-                }
+                const allowed = Boolean(data.isSuperAdmin || !reqPerm || permSet.has(reqPerm));
+                el.style.display = allowed ? '' : 'none';
             });
 
             // Masquer les titres de section vides (ex: SYSTÈME, CATALOGUE) si aucun lien n'est visible dessous
@@ -892,9 +902,7 @@ const AdminLayout = {
                         }
                         sib = sib.nextElementSibling;
                     }
-                    if (!hasVisibleLink) {
-                        titleEl.style.display = 'none';
-                    }
+                    titleEl.style.display = hasVisibleLink ? '' : 'none';
                 });
             }
         } catch (_) {
