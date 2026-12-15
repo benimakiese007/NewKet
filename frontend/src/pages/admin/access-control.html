@@ -126,14 +126,25 @@
         let allStaff = [];
 
         async function api(path, options = {}) {
-            const session = window.getStoredSupabaseSession?.();
+            let token = null;
+            if (window.supabaseClient?.auth?.getSession) {
+                const { data: sData } = await window.supabaseClient.auth.getSession();
+                token = sData?.session?.access_token || null;
+            }
+            if (!token) {
+                token = window.getStoredSupabaseSession?.()?.access_token || null;
+            }
             const headers = {
                 'Content-Type': 'application/json',
-                ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 ...(options.headers || {}),
             };
             const res = await fetch(`/api/admin/rbac${path}`, { ...options, headers, credentials: 'include' });
             const data = await res.json();
+            if (res.status === 401) {
+                (window.top || window).location.href = '/admin/login';
+                throw new Error(data.error || 'Session expirée');
+            }
             if (!res.ok) throw new Error(data.error || 'Erreur API');
             return data;
         }
