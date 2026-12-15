@@ -70,7 +70,9 @@ export const requireAuth = async (req, res, next) => {
         // Si le frontend envoie un x-session-token, on vérifie qu'il correspond bien à la session active en BDD.
         // Si ce n'est pas le cas, l'utilisateur a ouvert une session sur un autre appareil → on kick l'ancien.
         const clientSessionToken = req.headers['x-session-token'] || null;
-        if (clientSessionToken) {
+        const isControlAdminReq = req.originalUrl?.startsWith('/api/admin')
+            || /controladmin/i.test(`${req.headers.origin || ''} ${req.headers.referer || ''} ${req.headers.host || ''}`);
+        if (clientSessionToken && !isControlAdminReq) {
             try {
                 const dbClient = supabaseAdmin || supabase;
                 const { data: profile } = await dbClient
