@@ -1,5 +1,9 @@
 (() => {
     try {
+        if (/controladmin/i.test(window.location.hostname || '')) {
+            document.documentElement.classList.remove('nk-admin-auth-gate');
+            return;
+        }
         if (localStorage.getItem('newketRole') !== 'admin') {
             document.documentElement.classList.add('nk-admin-auth-gate');
             const st = document.createElement('style');
@@ -941,8 +945,8 @@ const AdminLayout = {
                     }
                 }
             }
-        } catch (_) {
-            // Non-blocking fallback
+        } catch (err) {
+            console.warn('[RBAC] syncRbacSidebar error:', err?.message || err);
         }
     },
 
