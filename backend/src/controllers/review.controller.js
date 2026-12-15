@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../config/supabase.js';
+import { resolveStaffAccessByUser } from '../services/admin-security.service.js';
 
 export const getReviews = async (req, res, next) => {
     try {
@@ -100,9 +101,13 @@ export const deleteReview = async (req, res, next) => {
             return res.status(404).json({ error: 'Avis introuvable.' });
         }
 
-        // 2. Vérifier les permissions (Auteur ou Admin)
+        // 2. Vérifier les permissions (Auteur ou Admin RBAC support:manage)
         const isAuthor = req.user && req.user.id === review.user_id;
-        const isAdmin = req.user && (req.user.app_metadata?.role === 'admin' || req.user.user_metadata?.role === 'admin');
+        let isAdmin = req.user && req.user.app_metadata?.role === 'admin';
+        if (!isAdmin && req.user) {
+            const access = await resolveStaffAccessByUser(req.user).catch(() => null);
+            isAdmin = Boolean(access?.allowed && (access.isSuperAdmin || access.permissionSet.has('support:manage')));
+        }
 
         if (!isAuthor && !isAdmin) {
             return res.status(403).json({ error: 'Non autorisé à supprimer cet avis.' });

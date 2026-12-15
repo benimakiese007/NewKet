@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'crypto';
 import { supabaseAdmin } from '../config/supabase.js';
+import { resolveStaffAccessByUser } from '../services/admin-security.service.js';
 import { flushCache } from '../middlewares/cache.js';
 import { auditProductImageNow } from '../services/product-image-watchdog.service.js';
 
@@ -44,6 +45,11 @@ const isAdminUser = (req) => req?.user?.app_metadata?.role === 'admin';
 async function getActorRole(user) {
     if (user?.app_metadata?.role === 'admin') return 'admin';
     if (!user?.id) return null;
+
+    const access = await resolveStaffAccessByUser(user).catch(() => null);
+    if (access?.allowed && (access.isSuperAdmin || access.permissionSet.has('products:manage'))) {
+        return 'admin';
+    }
 
     const { data, error } = await supabaseAdmin
         .from('users')
