@@ -206,6 +206,9 @@
                                 <option value="">-- Sans poste (Bloqué) --</option>
                                 ${allRoles.filter(r => r.slug !== 'super_admin').map(r => `<option value="${r.id}" ${m.role_id === r.id ? 'selected' : ''}>${r.name}</option>`).join('')}
                             </select>
+                            <button class="staff-perms-toggle-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-gray-200 hover:bg-gray-50" data-id="${m.id}">
+                                Permissions (+ / −)
+                            </button>
                             <button class="staff-status-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-gray-200 hover:bg-gray-50" data-id="${m.id}" data-status="${m.status === 'suspended' ? 'active' : 'suspended'}">
                                 ${m.status === 'suspended' ? 'Réactiver' : 'Suspendre'}
                             </button>
@@ -217,6 +220,28 @@
                             </button>
                         </div>`}
                     </div>
+                    ${m.is_super_admin ? '' : `
+                    <div id="staff-perms-panel-${m.id}" class="hidden pt-3 border-t border-gray-100 space-y-3">
+                        <div class="text-[11px] font-bold uppercase text-gray-400">Exceptions individuelles (prioritaires sur le poste)</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            ${allPermissions.map(p => {
+                                const ov = (m.overrides || []).find(o => o.permission_code === p.code);
+                                const val = ov ? ov.effect : '';
+                                return `
+                                <div class="flex items-center justify-between gap-2 p-2 rounded-xl border border-gray-100 bg-gray-50/50 text-xs">
+                                    <span class="truncate font-medium text-gray-700" title="${p.code}">${p.label}</span>
+                                    <select class="staff-ov-select rounded-lg border border-gray-200 px-2 py-1 text-[11px] bg-white" data-staff="${m.id}" data-perm="${p.code}">
+                                        <option value="" ${val === '' ? 'selected' : ''}>Poste</option>
+                                        <option value="allow" ${val === 'allow' ? 'selected' : ''}>+ Autoriser</option>
+                                        <option value="deny" ${val === 'deny' ? 'selected' : ''}>− Retirer</option>
+                                    </select>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                        <button class="save-staff-perms-btn rounded-xl bg-black text-white px-4 py-2 text-xs font-bold hover:bg-gray-800" data-id="${m.id}">
+                            Enregistrer les permissions individuelles
+                        </button>
+                    </div>`}
                     ${(m.devices || []).length ? `
                     <div class="pt-2 border-t border-gray-100 space-y-1.5">
                         <div class="text-[11px] font-bold uppercase text-gray-400">Appareils approuvés</div>
@@ -248,6 +273,27 @@
                     try {
                         await api(`/staff/${btn.dataset.id}`, { method: 'PUT', body: JSON.stringify({ status: btn.dataset.status }) });
                         notify('Statut mis à jour.');
+                        loadAll();
+                    } catch (err) { notify(err.message, false); }
+                });
+            });
+
+            document.querySelectorAll('.staff-perms-toggle-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const panel = document.getElementById(`staff-perms-panel-${btn.dataset.id}`);
+                    if (panel) panel.classList.toggle('hidden');
+                });
+            });
+
+            document.querySelectorAll('.save-staff-perms-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const staffId = btn.dataset.id;
+                    const overrides = Array.from(document.querySelectorAll(`.staff-ov-select[data-staff="${staffId}"]`))
+                        .filter((sel) => sel.value === 'allow' || sel.value === 'deny')
+                        .map((sel) => ({ permission_code: sel.dataset.perm, effect: sel.value }));
+                    try {
+                        await api(`/staff/${staffId}`, { method: 'PUT', body: JSON.stringify({ overrides }) });
+                        notify('Permissions individuelles enregistrées (session réinitialisée).');
                         loadAll();
                     } catch (err) { notify(err.message, false); }
                 });
