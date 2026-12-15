@@ -328,3 +328,45 @@ export async function getBrevoAccountQuota() {
         };
     }
 }
+
+async function fetchBrevoAggregatedBucket(queryString) {
+    const res = await brevoRequest(`/smtp/statistics/aggregatedReport?${queryString}`, { method: 'GET' });
+    if (!res?.success || !res?.data) {
+        return null;
+    }
+    const d = res.data;
+    const sent = Number(d.requests ?? d.delivered ?? 0);
+    const failed = Number(d.hardBounces || 0) + Number(d.softBounces || 0) + Number(d.blocked || 0);
+    return {
+        sent: Number.isFinite(sent) ? sent : 0,
+        failed: Number.isFinite(failed) ? failed : 0
+    };
+}
+
+/**
+ * Récupère les statistiques historiques Brevo (aujourd'hui, 7 jours, 30 jours).
+ * Retourne { available: false } en cas d'indisponibilité sans jamais lever d'exception.
+ */
+export async function getBrevoAggregatedStats() {
+    try {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const [today, last7d, last30d] = await Promise.all([
+            fetchBrevoAggregatedBucket(`startDate=${todayStr}&endDate=${todayStr}`),
+            fetchBrevoAggregatedBucket('days=7'),
+            fetchBrevoAggregatedBucket('days=30')
+        ]);
+
+        if (!today && !last7d && !last30d) {
+            return { available: false };
+        }
+
+        return {
+            available: true,
+            today: today || { sent: 0, failed: 0 },
+            last7d: last7d || { sent: 0, failed: 0 },
+            last30d: last30d || { sent: 0, failed: 0 }
+        };
+    } catch {
+        return { available: false };
+    }
+}

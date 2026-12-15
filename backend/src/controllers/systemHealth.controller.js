@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { supabaseAdmin } from '../config/supabase.js';
-import { getBrevoAccountQuota } from '../services/brevo.service.js';
+import { getBrevoAccountQuota, getBrevoAggregatedStats } from '../services/brevo.service.js';
 
 function sha256(input) {
   return crypto.createHash('sha256').update(String(input)).digest('hex');
@@ -187,6 +187,7 @@ export async function getEmailHealth(_req, res, next) {
 
     const [
       brevo,
+      brevoStats,
       todaySent,
       todayFailed,
       weekSent,
@@ -195,6 +196,7 @@ export async function getEmailHealth(_req, res, next) {
       monthFailed
     ] = await Promise.all([
       getBrevoAccountQuota(),
+      getBrevoAggregatedStats(),
       countEmailLogs(startOfTodayUtc, 'sent'),
       countEmailLogs(startOfTodayUtc, 'failed'),
       countEmailLogs(last7dIso, 'sent'),
@@ -202,6 +204,19 @@ export async function getEmailHealth(_req, res, next) {
       countEmailLogs(last30dIso, 'sent'),
       countEmailLogs(last30dIso, 'failed')
     ]);
+
+    const mergedToday = {
+      sent: brevoStats?.available ? Math.max(brevoStats.today.sent, todaySent) : todaySent,
+      failed: brevoStats?.available ? Math.max(brevoStats.today.failed, todayFailed) : todayFailed
+    };
+    const merged7d = {
+      sent: brevoStats?.available ? Math.max(brevoStats.last7d.sent, weekSent) : weekSent,
+      failed: brevoStats?.available ? Math.max(brevoStats.last7d.failed, weekFailed) : weekFailed
+    };
+    const merged30d = {
+      sent: brevoStats?.available ? Math.max(brevoStats.last30d.sent, monthSent) : monthSent,
+      failed: brevoStats?.available ? Math.max(brevoStats.last30d.failed, monthFailed) : monthFailed
+    };
 
     let usagePercent = null;
     let estimatedTotal = null;
@@ -211,20 +226,20 @@ export async function getEmailHealth(_req, res, next) {
       const remaining = Math.max(0, brevo.creditsRemaining);
       const isFreePlan = String(brevo.planType || '').toLowerCase() === 'free';
       estimatedTotal = isFreePlan
-        ? Math.max(300, todaySent + remaining)
-        : (todaySent + remaining);
+        ? Math.max(300, mergedToday.sent + remaining)
+        : (mergedToday.sent + remaining);
       usagePercent = estimatedTotal > 0
         ? Math.min(100, Math.round(((estimatedTotal - remaining) / estimatedTotal) * 100))
         : 0;
 
       if (usagePercent >= 90 || remaining === 0) {
         alertLevel = 'critical';
-      } else if (usagePercent >= 80 || todayFailed > 0) {
+      } else if (usagePercent >= 80 || mergedToday.failed > 0) {
         alertLevel = 'warning';
       } else {
         alertLevel = 'normal';
       }
-    } else if (todayFailed > 0) {
+    } else if (mergedToday.failed > 0) {
       alertLevel = 'warning';
     }
 
@@ -232,9 +247,9 @@ export async function getEmailHealth(_req, res, next) {
       ok: true,
       brevo,
       counts: {
-        today: { sent: todaySent, failed: todayFailed },
-        last7d: { sent: weekSent, failed: weekFailed },
-        last30d: { sent: monthSent, failed: monthFailed }
+        today: mergedToday,
+        last7d: merged7d,
+        last30d: merged30d
       },
       quota: {
         estimatedTotal,
