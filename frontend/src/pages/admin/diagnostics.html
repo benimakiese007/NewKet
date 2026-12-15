@@ -303,6 +303,17 @@
                         <span id="emailSelectedPeriodFailed" class="hidden text-red-600 ml-1"></span>
                     </div>
                 </div>
+
+                <!-- Répartition par 5 catégories -->
+                <div class="mt-4 pt-4 border-t border-gray-100">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Répartition par catégorie</p>
+                        <span id="emailCategoriesPeriodHint" class="text-[10px] font-semibold text-gray-400">30 derniers jours (suivi NewKet)</span>
+                    </div>
+                    <div id="emailCategoriesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                        <div class="p-3 rounded-xl bg-gray-50 border border-gray-100 text-xs text-gray-400">Chargement...</div>
+                    </div>
+                </div>
             </div>
 
             <!-- Enhanced Stats Grid -->
@@ -1183,6 +1194,26 @@
                 setBucket('emailCountTodaySent', 'emailCountTodayFailed', counts.today);
                 setBucket('emailCount7dSent', 'emailCount7dFailed', counts.last7d);
                 setBucket('emailCount30dSent', 'emailCount30dFailed', counts.last30d);
+
+                const categoriesGrid = document.getElementById('emailCategoriesGrid');
+                const categoriesHint = document.getElementById('emailCategoriesPeriodHint');
+                if (categoriesHint) {
+                    categoriesHint.textContent = selectedPeriod
+                        ? `${selectedPeriod.startDate} → ${selectedPeriod.endDate}`
+                        : '30 derniers jours (suivi NewKet)';
+                }
+                if (categoriesGrid && Array.isArray(res.categories)) {
+                    categoriesGrid.innerHTML = res.categories.map((cat) => `
+                        <div class="p-3 rounded-xl bg-gray-50 border border-gray-100">
+                            <p class="text-[10px] font-bold text-gray-500 truncate" title="${cat.label}">${cat.label}</p>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span class="text-lg font-black text-gray-900">${cat.sent ?? 0}</span>
+                                <span class="text-[11px] font-semibold text-gray-400">env.</span>
+                                ${cat.failed > 0 ? `<span class="text-[10px] font-bold text-red-600 ml-auto">${cat.failed} éch.</span>` : ''}
+                            </div>
+                        </div>
+                    `).join('');
+                }
 
                 if (brevo.available && typeof brevo.creditsRemaining === 'number') {
                     const pct = typeof quota.usagePercent === 'number' ? quota.usagePercent : 0;

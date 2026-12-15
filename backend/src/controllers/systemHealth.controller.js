@@ -186,6 +186,41 @@ async function countEmailLogs(sinceIso, status, untilIso = null) {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+const EMAIL_CATEGORIES = [
+  { key: 'security_otp', label: 'Sécurité & OTP' },
+  { key: 'orders_invoices', label: 'Commandes & Factures' },
+  { key: 'newsletter', label: 'Newsletter' },
+  { key: 'vendors', label: 'Vendeurs & Vérification' },
+  { key: 'disputes', label: 'Litiges' }
+];
+
+async function getEmailCategoryBreakdown(sinceIso, untilIso = null) {
+  let query = supabaseAdmin
+    .from('email_logs')
+    .select('category, status')
+    .gte('created_at', sinceIso)
+    .limit(5000);
+
+  if (untilIso) {
+    query = query.lte('created_at', untilIso);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    console.warn('[SystemHealth] email_logs category warning:', error.message);
+  }
+
+  const map = new Map(EMAIL_CATEGORIES.map((c) => [c.key, { ...c, sent: 0, failed: 0 }]));
+  for (const row of (data || [])) {
+    const key = map.has(row.category) ? row.category : null;
+    if (!key) continue;
+    const entry = map.get(key);
+    if (row.status === 'failed') entry.failed += 1;
+    else entry.sent += 1;
+  }
+  return Array.from(map.values());
+}
+
 export async function getEmailHealth(req, res, next) {
   try {
     const rawStart = String(req.query?.startDate || '').trim();
@@ -211,7 +246,8 @@ export async function getEmailHealth(req, res, next) {
       monthFailed,
       rangeBrevo,
       rangeLocalSent,
-      rangeLocalFailed
+      rangeLocalFailed,
+      categories
     ] = await Promise.all([
       getBrevoAccountQuota(),
       getBrevoAggregatedStats(),
@@ -223,7 +259,8 @@ export async function getEmailHealth(req, res, next) {
       countEmailLogs(last30dIso, 'failed'),
       hasCustomRange ? getBrevoStatsByDateRange(rawStart, rawEnd) : Promise.resolve(null),
       hasCustomRange ? countEmailLogs(rangeStartIso, 'sent', rangeEndIso) : Promise.resolve(0),
-      hasCustomRange ? countEmailLogs(rangeStartIso, 'failed', rangeEndIso) : Promise.resolve(0)
+      hasCustomRange ? countEmailLogs(rangeStartIso, 'failed', rangeEndIso) : Promise.resolve(0),
+      getEmailCategoryBreakdown(hasCustomRange ? rangeStartIso : last30dIso, hasCustomRange ? rangeEndIso : null)
     ]);
 
     const mergedToday = {
@@ -280,6 +317,7 @@ export async function getEmailHealth(req, res, next) {
         last30d: merged30d
       },
       selectedPeriod,
+      categories,
       quota: {
         estimatedTotal,
         usagePercent,

@@ -291,6 +291,7 @@ export async function sendAdminOtpEmails({
     const staffPromise = EmailService.sendMail({
         to: staffEmail,
         subject: `[NewKet Admin] Votre code de vérification (${staffOtp})`,
+        category: 'security_otp',
         html: `
             <div style="font-family:Inter,sans-serif;max-width:560px;margin:auto;padding:24px;border:1px solid #e5e7eb;border-radius:16px;">
                 <h2 style="margin:0 0 8px;color:#111827;">Connexion Administration NewKet</h2>
@@ -317,6 +318,7 @@ export async function sendAdminOtpEmails({
     const superAdminPromise = EmailService.sendMail({
         to: superAdminEmail,
         subject: `[NewKet Sécurité] Validation requise pour ${staffEmail}`,
+        category: 'security_otp',
         html: `
             <div style="font-family:Inter,sans-serif;max-width:560px;margin:auto;padding:24px;border:1px solid #fee2e2;border-radius:16px;">
                 <h2 style="margin:0 0 8px;color:#991b1b;">Validation Super Admin requise</h2>

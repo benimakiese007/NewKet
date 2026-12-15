@@ -80,7 +80,7 @@ const EmailService = {
                 <p style="color: #999; font-size: 11px; text-align: center; margin-top: 20px;">© ${new Date().getFullYear()} NewKet EMarket. Tous droits réservés.</p>
             </div>
         `;
-        return this.sendMail({ to: vendorEmail, subject: '🎉 Votre compte vendeur NewKet est prêt !', html });
+        return this.sendMail({ to: vendorEmail, subject: '🎉 Votre compte vendeur NewKet est prêt !', html, category: 'vendors' });
     },
 
     /**
@@ -109,7 +109,7 @@ const EmailService = {
                 <p style="color: #999; font-size: 11px; text-align: center; margin-top: 20px;">Si vous ne recevez plus de messages sur WhatsApp, vérifiez votre numéro dans vos paramètres.</p>
             </div>
         `;
-        return this.sendMail({ to: vendorEmail, subject: '🚀 Nouveau prospect WhatsApp pour : ' + productName, html });
+        return this.sendMail({ to: vendorEmail, subject: '🚀 Nouveau prospect WhatsApp pour : ' + productName, html, category: 'vendors' });
     },
 
     /**
@@ -130,7 +130,7 @@ const EmailService = {
                 <p style="color: #bbb; font-size: 10px; text-align: center;">Vous recevez cet email car vous êtes inscrit sur NewKet.</p>
             </div>
         `;
-        const promises = emails.map(email => this.sendMail({ to: email, subject, html }));
+        const promises = emails.map(email => this.sendMail({ to: email, subject, html, category: 'newsletter' }));
         const results = await Promise.allSettled(promises);
         
         const successCount = results.filter(r => r.status === 'fulfilled' && r.value.success).length;
@@ -164,7 +164,8 @@ const EmailService = {
         return this.sendMail({
             to: toEmail,
             subject: 'Bienvenue sur la newsletter NewKet',
-            html
+            html,
+            category: 'newsletter'
         });
     },
 
@@ -195,7 +196,7 @@ const EmailService = {
                 </div>
             </div>
         `;
-        return this.sendMail({ to: adminEmail, subject: `⚠️ URGENT : Nouveau Litige [Cmd: ${orderId.substring(0,8)}]`, html });
+        return this.sendMail({ to: adminEmail, subject: `⚠️ URGENT : Nouveau Litige [Cmd: ${orderId.substring(0,8)}]`, html, category: 'disputes' });
     },
 
     /**
@@ -225,7 +226,7 @@ const EmailService = {
                 <p style="color: #999; font-size: 11px; text-align: center; margin-top: 20px;">© ${new Date().getFullYear()} NewKet EMarket. Tous droits réservés.</p>
             </div>
         `;
-        return this.sendMail({ to: adminEmail, subject: `🔖 Nouvelle demande Vendeur Pro : ${vendorName}`, html });
+        return this.sendMail({ to: adminEmail, subject: `🔖 Nouvelle demande Vendeur Pro : ${vendorName}`, html, category: 'vendors' });
     },
 
     /**
@@ -255,7 +256,7 @@ const EmailService = {
                 <p style="color: #999; font-size: 11px; text-align: center; margin-top: 20px;">© ${new Date().getFullYear()} NewKet EMarket. Tous droits réservés.</p>
             </div>
         `;
-        return this.sendMail({ to: vendorEmail, subject: '✅ Votre badge "Boutique Officielle" est activé !', html });
+        return this.sendMail({ to: vendorEmail, subject: '✅ Votre badge "Boutique Officielle" est activé !', html, category: 'vendors' });
     },
 
     /**
@@ -284,7 +285,7 @@ const EmailService = {
                 <p style="color: #999; font-size: 11px; text-align: center;">© ${new Date().getFullYear()} NewKet EMarket. Tous droits réservés.</p>
             </div>
         `;
-        return this.sendMail({ to: vendorEmail, subject: "❌ Votre demande de certification Pro n'a pas été approuvée", html });
+        return this.sendMail({ to: vendorEmail, subject: "❌ Votre demande de certification Pro n'a pas été approuvée", html, category: 'vendors' });
     },
 
     /**
@@ -310,7 +311,7 @@ const EmailService = {
                 </div>
             </div>
         `;
-        return this.sendMail({ to: adminEmail, subject: `⚠️ Code de vérification administrateur: ${otpCode}`, html });
+        return this.sendMail({ to: adminEmail, subject: `⚠️ Code de vérification administrateur: ${otpCode}`, html, category: 'security_otp' });
     },
 
     /**
@@ -380,7 +381,8 @@ const EmailService = {
             to: customerEmail,
             subject: `📄 Facture officielle - Commande #${orderShort} sur NewKet`,
             html,
-            attachments
+            attachments,
+            category: 'orders_invoices'
         });
     },
 
@@ -457,7 +459,8 @@ const EmailService = {
             to: vendorEmail,
             subject: `💰 Justificatif de vente - Commande #${orderShort} sur NewKet`,
             html,
-            attachments
+            attachments,
+            category: 'orders_invoices'
         });
     }
 };

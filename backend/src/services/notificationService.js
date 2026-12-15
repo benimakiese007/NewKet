@@ -151,6 +151,7 @@ const NotificationService = {
             EmailService.sendMail({
                 to: vendor.email,
                 subject: `Nouvelle demande client pour ${productName}`,
+                category: 'vendors',
                 html: `
                     <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 20px;">
                         <h2 style="color: #111827;">Nouvelle demande recue</h2>
@@ -194,6 +195,7 @@ const NotificationService = {
             EmailService.sendMail({
                 to: order.customer_email,
                 subject: 'Votre devis de livraison NewKet est disponible',
+                category: 'orders_invoices',
                 html: `
                     <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 20px;">
                         <h2 style="color: #111827;">Votre devis est pret</h2>
@@ -255,6 +257,7 @@ const NotificationService = {
                 EmailService.sendMail({
                     to: vendor.email,
                     subject: 'Nouveau paiement recu sur NewKet',
+                    category: 'orders_invoices',
                     html: `
                         <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 20px;">
                             <h2 style="color: #10b981;">Paiement confirme</h2>
@@ -289,6 +292,7 @@ const NotificationService = {
             EmailService.sendMail({
                 to: order.customer_email,
                 subject: 'Votre code de livraison - NewKet',
+                category: 'orders_invoices',
                 html: `
                     <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 20px;">
                         <h2 style="color: #000;">Votre commande est en route</h2>
@@ -354,6 +358,7 @@ const NotificationService = {
             EmailService.sendMail({
                 to: order.customer_email,
                 subject: 'Votre recu de paiement - NewKet',
+                category: 'orders_invoices',
                 html: `
                     <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 20px;">
                         <h2 style="color: #10b981;">Paiement confirme</h2>
@@ -384,6 +389,7 @@ const NotificationService = {
             EmailService.sendMail({
                 to: order.customer_email,
                 subject: 'Commande livree ! Laissez votre avis - NewKet',
+                category: 'orders_invoices',
                 html: `
                     <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 20px;">
                         <h2 style="color: #000;">Livraison confirmee</h2>
@@ -427,6 +433,7 @@ const NotificationService = {
             EmailService.sendMail({
                 to: vendor.email,
                 subject: 'Paiement vendeur a traiter manuellement - NewKet',
+                category: 'orders_invoices',
                 html: `
                     <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 20px;">
                         <h2 style="color: #111827;">Paiement vendeur en attente</h2>
@@ -506,6 +513,7 @@ const NotificationService = {
                 EmailService.sendMail({
                     to: order.customer_email,
                     subject: `Livraison confirmee - Verifiez votre commande dans les ${escrowLabel}`,
+                    category: 'orders_invoices',
                     html: `
                         <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 20px;">
                             <h2 style="color: #111827;">Livraison confirmee</h2>
@@ -589,6 +597,7 @@ const NotificationService = {
             EmailService.sendMail({
                 to: order.customer_email,
                 subject: 'Derniere chance - 12h pour signaler un probleme sur votre commande',
+                category: 'orders_invoices',
                 html: `
                     <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 20px;">
                         <h2 style="color: #b45309;">Rappel : 12h restantes</h2>

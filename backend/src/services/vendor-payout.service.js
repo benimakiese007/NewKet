@@ -47,6 +47,7 @@ export const requestPayoutOtp = async (userId, userEmail, action = 'ADD_PAYOUT_M
     const result = await EmailService.sendMail({
         to: userEmail,
         subject: '🔒 Code de sécurité - NewKet',
+        category: 'security_otp',
         html: `
             <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px;">
                 <h2 style="color: #1a1a2e; margin-bottom: 8px;">Code de sécurité NewKet</h2>
