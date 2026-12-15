@@ -30,8 +30,9 @@ import {
 const ABUSE_WINDOW_DAYS = 30;
 const MAX_DISPUTES_PER_WINDOW = 5;
 
-function isAdmin(user) {
-    return user?.role === 'admin' || user?.app_metadata?.role === 'admin';
+function isAdmin(user, mode = 'read') {
+    if (user?.role === 'admin' || user?.app_metadata?.role === 'admin') return true;
+    return mode === 'manage' ? Boolean(user?._rbacDisputeManage) : Boolean(user?._rbacDisputeRead);
 }
 
 function hasClientEvidence(dispute) {
@@ -931,7 +932,7 @@ export const resolveDispute = async (req, res, next) => {
             action_for_order
         } = req.body;
 
-        if (!isAdmin(req.user)) {
+        if (!isAdmin(req.user, 'manage')) {
             return res.status(403).json({ success: false, message: 'Réservé aux administrateurs.' });
         }
 
@@ -1030,7 +1031,7 @@ export const rejectDispute = async (req, res, next) => {
         const { id } = req.params;
         const { rejection_reason } = req.body;
 
-        if (!isAdmin(req.user)) {
+        if (!isAdmin(req.user, 'manage')) {
             return res.status(403).json({ success: false, message: 'Réservé aux administrateurs.' });
         }
 
