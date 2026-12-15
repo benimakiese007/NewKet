@@ -212,6 +212,9 @@
                             <button class="staff-status-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-red-50 text-red-700 hover:bg-red-100" data-id="${m.id}" data-status="revoked">
                                 Révoquer
                             </button>
+                            <button class="staff-delete-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-900 text-white hover:bg-black" data-id="${m.id}" data-email="${m.email}">
+                                Supprimer
+                            </button>
                         </div>`}
                     </div>
                     ${(m.devices || []).length ? `
@@ -245,6 +248,17 @@
                     try {
                         await api(`/staff/${btn.dataset.id}`, { method: 'PUT', body: JSON.stringify({ status: btn.dataset.status }) });
                         notify('Statut mis à jour.');
+                        loadAll();
+                    } catch (err) { notify(err.message, false); }
+                });
+            });
+
+            document.querySelectorAll('.staff-delete-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    if (!confirm(`Retirer définitivement ${btn.dataset.email} de la liste blanche ?`)) return;
+                    try {
+                        await api(`/staff/${btn.dataset.id}`, { method: 'DELETE' });
+                        notify('Collaborateur retiré de la liste blanche.');
                         loadAll();
                     } catch (err) { notify(err.message, false); }
                 });
