@@ -165,47 +165,6 @@ router.put('/roles/:id', async (req, res) => {
 });
 
 /**
- * DELETE /api/admin/rbac/staff/:id
- * Retire un collaborateur de la liste blanche (sans supprimer son compte public ni les logs d'audit).
- */
-router.delete('/staff/:id', async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { data: target } = await supabaseAdmin
-            .from('admin_staff')
-            .select('id, email, is_super_admin')
-            .eq('id', id)
-            .maybeSingle();
-
-        if (!target) return res.status(404).json({ error: 'Collaborateur introuvable.' });
-        if (target.is_super_admin) {
-            return res.status(400).json({ error: 'Le compte Super Admin ne peut pas être supprimé.' });
-        }
-
-        await bumpStaffSessionVersion(id);
-        const { error } = await supabaseAdmin.from('admin_staff').delete().eq('id', id);
-        if (error) throw error;
-
-        await logAdminAudit({
-            actorStaffId: req.adminAccess.staff.id,
-            actorEmail: req.adminAccess.staff.email,
-            actorRoleName: 'Super Admin',
-            action: 'staff_removed',
-            resourceType: 'admin_staff',
-            resourceId: id,
-            severity: 'critical',
-            outcome: 'success',
-            req,
-            metadata: { targetEmail: target.email },
-        });
-
-        res.json({ success: true });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
-/**
  * DELETE /api/admin/rbac/roles/:id
  * Supprime un poste non-système. Les membres associés conservent leur compte mais sont immédiatement bloqués (role_id = NULL + session_version++).
  */
