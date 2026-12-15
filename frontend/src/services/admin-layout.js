@@ -842,11 +842,15 @@ const AdminLayout = {
 
     async syncRbacSidebar() {
         try {
-            const session = window.getStoredSupabaseSession?.();
-            if (!session?.access_token) return;
+            let token = window.getStoredSupabaseSession?.()?.access_token || null;
+            if (!token && window.supabaseClient?.auth?.getSession) {
+                const { data: sessData } = await window.supabaseClient.auth.getSession();
+                token = sessData?.session?.access_token || null;
+            }
+            if (!token) return;
 
             const res = await fetch('/api/admin/auth/me', {
-                headers: { Authorization: `Bearer ${session.access_token}` },
+                headers: { Authorization: `Bearer ${token}` },
                 credentials: 'include',
             });
             if (!res.ok) {
@@ -870,6 +874,29 @@ const AdminLayout = {
                     el.style.display = 'none';
                 }
             });
+
+            // Masquer les titres de section vides (ex: SYSTÈME, CATALOGUE) si aucun lien n'est visible dessous
+            const nav = document.querySelector('#adminSidebar nav');
+            if (nav) {
+                const titles = Array.from(nav.querySelectorAll('.sidebar-section-title'));
+                titles.forEach((titleEl) => {
+                    let hasVisibleLink = false;
+                    let sib = titleEl.nextElementSibling;
+                    while (sib && !sib.classList.contains('sidebar-section-title')) {
+                        const links = sib.matches('a[data-required-permission]')
+                            ? [sib]
+                            : Array.from(sib.querySelectorAll('a[data-required-permission]'));
+                        if (links.some((a) => a.style.display !== 'none')) {
+                            hasVisibleLink = true;
+                            break;
+                        }
+                        sib = sib.nextElementSibling;
+                    }
+                    if (!hasVisibleLink) {
+                        titleEl.style.display = 'none';
+                    }
+                });
+            }
         } catch (_) {
             // Non-blocking fallback
         }
