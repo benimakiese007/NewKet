@@ -678,8 +678,9 @@
                         const hasNoLogo = u.role === 'supplier' && !avatarUrl;
                         const isProBadge = (u.role === 'supplier' && isPro);
 
-                        const statusLabel = isSubmitted ? 'Validation' : (isPending ? 'Attente' : (u.status === 'approved' ? 'Actif' : 'Rejeté'));
-                        const statusColor = isSubmitted ? 'bg-orange-50 text-orange-600' : (isPending ? 'bg-yellow-50 text-yellow-600' : (u.status === 'approved' ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'));
+                        const isActiveStatus = (u.status === 'approved' || u.status === 'active' || u.status === 'verified');
+                        const statusLabel = isSubmitted ? 'Validation' : (isPending ? 'Attente' : (isActiveStatus ? 'Actif' : 'Rejeté'));
+                        const statusColor = isSubmitted ? 'bg-orange-50 text-orange-600' : (isPending ? 'bg-yellow-50 text-yellow-600' : (isActiveStatus ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'));
 
                         return `
                         <tr class="group animate-premium" style="animation-delay: ${i * 0.05}s">
