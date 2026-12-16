@@ -279,6 +279,7 @@ export const createOrder = async (req, res, next) => {
             getNewKetCommissionRate(client)
         ]);
         const {
+            commissionAmount,
             clientTotal,
             payinFeeAmount
         } = computeClientCheckoutTotals(totalAmount, commissionRate, payinRate);
@@ -315,6 +316,8 @@ export const createOrder = async (req, res, next) => {
             subtotal_amount: totalAmount,
             delivery_fee_amount: 0,
             final_total_amount: totalAmount,
+            platform_commission_rate: Math.round(commissionRate * 10000) / 100,
+            platform_commission_amount: commissionAmount,
             payin_fee_rate: payinRate * 100,
             payin_fee_amount: payinFeeAmount,
             client_total_paid: clientTotal,
@@ -735,6 +738,7 @@ export const respondToDeliveryQuote = async (req, res, next) => {
             );
 
             const {
+                commissionAmount,
                 clientTotal,
                 payinFeeAmount
             } = computeClientCheckoutTotals(baseAmount, commissionRate, payinRate);
@@ -743,6 +747,8 @@ export const respondToDeliveryQuote = async (req, res, next) => {
             updatePayload.final_total_amount = baseAmount;
             updatePayload.total = baseAmount;
             
+            updatePayload.platform_commission_rate = Math.round(commissionRate * 10000) / 100;
+            updatePayload.platform_commission_amount = commissionAmount;
             updatePayload.payin_fee_rate = payinRate * 100;
             updatePayload.payin_fee_amount = payinFeeAmount;
             updatePayload.client_total_paid = clientTotal;
@@ -826,6 +832,7 @@ export const respondToOrderBargain = async (req, res, next) => {
         const promoDiscount = Number(order.promo_discount_amount || 0);
         const baseAfterPromo = Math.max(0, Math.round((agreedTotal - promoDiscount) * 100) / 100);
         const {
+            commissionAmount,
             clientTotal,
             payinFeeAmount
         } = computeClientCheckoutTotals(baseAfterPromo, commissionRate, payinRate);
@@ -849,6 +856,8 @@ export const respondToOrderBargain = async (req, res, next) => {
                 total_amount: agreedTotal,
                 final_total_amount: agreedTotal,
                 total: agreedTotal,
+                platform_commission_rate: Math.round(commissionRate * 10000) / 100,
+                platform_commission_amount: commissionAmount,
                 payin_fee_rate: payinRate * 100,
                 payin_fee_amount: payinFeeAmount,
                 client_total_paid: clientTotal,

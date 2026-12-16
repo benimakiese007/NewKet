@@ -421,7 +421,10 @@ export async function releaseOrderEscrow({
     const vendor = await fetchVendorPayoutDetails(client, getOrderVendorId(order));
 
     // ─── Calcul commission NewKet + frais payout FlexPay (par opérateur vendeur) ───
-    const commissionRate  = await getCommissionRate(client);
+    const frozenRatePct = Number(order?.platform_commission_rate);
+    const commissionRate = (order?.platform_commission_rate !== null && order?.platform_commission_rate !== undefined && Number.isFinite(frozenRatePct) && frozenRatePct >= 0)
+        ? (frozenRatePct / 100)
+        : await getCommissionRate(client);
     const currency        = String(order.payment_expected_currency || 'USD').toUpperCase();
 
     // Récupérer l'opérateur du vendeur depuis sa méthode de payout par défaut

@@ -123,7 +123,7 @@ export async function fetchInvoiceVerificationData(client, orderId, invoiceRef =
     const dbClient = client || supabaseAdmin || supabase;
     const { data: order, error } = await dbClient
         .from('orders')
-        .select('id, created_at, status, payment_status, bargain_status, bargain_amount, payin_fee_rate, payin_fee_amount, client_total_paid, total, total_amount, subtotal_amount, merchandise_amount, delivery_fee_amount, promo_discount_amount, final_total_amount, items, customer_name, customer_email, vendor_id, user_id, customer_id, transaction_id, payment_locked_at, updated_at')
+        .select('id, created_at, status, payment_status, bargain_status, bargain_amount, platform_commission_rate, platform_commission_amount, payin_fee_rate, payin_fee_amount, client_total_paid, total, total_amount, subtotal_amount, merchandise_amount, delivery_fee_amount, promo_discount_amount, final_total_amount, items, customer_name, customer_email, vendor_id, user_id, customer_id, transaction_id, payment_locked_at, updated_at')
         .eq('id', orderId)
         .maybeSingle();
 
@@ -158,8 +158,12 @@ export async function fetchInvoiceVerificationData(client, orderId, invoiceRef =
     const buyerDisplayName = buyerUser?.name || order.customer_name || 'Acheteur';
     const buyerUsername = buyerUser?.username ? `@${buyerUser.username}` : (buyerUser?.shop_slug ? `@${buyerUser.shop_slug}` : null);
 
+    const frozenOrderCommPct = Number(order?.platform_commission_rate);
+    const effectiveCommRate = (order?.platform_commission_rate !== null && order?.platform_commission_rate !== undefined && Number.isFinite(frozenOrderCommPct) && frozenOrderCommPct >= 0)
+        ? (frozenOrderCommPct / 100)
+        : commissionRate;
     order.status = mapLegacyOrderStatus(order.status);
-    const amounts = getOrderAmountSummary(order, latestQuote, commissionRate);
+    const amounts = getOrderAmountSummary(order, latestQuote, effectiveCommRate);
     const invoiceReference = computeInvoiceReference(order, amounts);
     const referenceMatches = !invoiceRef || invoiceRef === invoiceReference;
     const isPaid = isOrderPaidForInvoice(order);

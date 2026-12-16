@@ -350,6 +350,8 @@ export const initiatePayment = async (req, res, next) => {
             getNewKetCommissionRate(client)
         ]);
         const checkoutTotals = computeClientCheckoutTotals(verifiedAmount, commissionRate, maxPayinRate);
+        const commissionRatePct = Math.round(checkoutTotals.commissionRate * 10000) / 100;
+        const commissionFeeAmount = checkoutTotals.commissionAmount;
         const payinFeeAmount = checkoutTotals.payinFeeAmount;
         const payinFeeRate = Math.round(checkoutTotals.payinRate * 10000) / 100;
         const clientTotal = checkoutTotals.clientTotal;
@@ -406,7 +408,9 @@ export const initiatePayment = async (req, res, next) => {
                 customer_email: resolvedCustomerEmail,
                 escrow_status: ESCROW_STATUSES.NONE,
                 proof_status: 'PENDING',
-                // ─── Frais payin FlexPay ───
+                // ─── Commission NewKet & Frais payin FlexPay ───
+                platform_commission_rate: commissionRatePct,
+                platform_commission_amount: commissionFeeAmount,
                 payin_fee_rate: payinFeeRate,
                 payin_fee_amount: payinFeeAmount,
                 client_total_paid: clientTotal
@@ -433,6 +437,8 @@ export const initiatePayment = async (req, res, next) => {
                     total_amount: verifiedAmount,
                     final_total_amount: verifiedAmount,
                     total: verifiedAmount,
+                    platform_commission_rate: commissionRatePct,
+                    platform_commission_amount: commissionFeeAmount,
                     payin_fee_rate: payinFeeRate,
                     payin_fee_amount: payinFeeAmount,
                     client_total_paid: clientTotal,
@@ -454,6 +460,8 @@ export const initiatePayment = async (req, res, next) => {
                 total_amount: verifiedAmount,
                 final_total_amount: verifiedAmount,
                 total: verifiedAmount,
+                platform_commission_rate: commissionRatePct,
+                platform_commission_amount: commissionFeeAmount,
                 payin_fee_rate: payinFeeRate,
                 payin_fee_amount: payinFeeAmount,
                 client_total_paid: clientTotal,
