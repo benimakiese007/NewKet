@@ -13,6 +13,44 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="NewKet">
     <title>Parametres | NewKet Admin</title>
+
+    <!-- Modal Vérification Code OTP (benimakiese1234@gmail.com) -->
+    <div id="settingsOtpModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md bg-white rounded-[2rem] p-8 shadow-2xl border border-gray-100 space-y-6">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <iconify-icon icon="solar:shield-keyhole-bold-duotone" width="28"></iconify-icon>
+                </div>
+                <div>
+                    <h3 class="text-lg font-black text-gray-900">Vérification requise</h3>
+                    <p class="text-xs text-gray-500 font-medium">Un code à 6 chiffres a été envoyé à <strong class="text-gray-900">benimakiese1234@gmail.com</strong></p>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Code de sécurité (6 chiffres)</label>
+                <input type="text" id="settingsOtpInput" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
+                    placeholder="000000"
+                    class="w-full px-5 py-4 rounded-2xl bg-gray-50 border border-gray-200 text-center text-2xl font-black tracking-[0.4em] outline-none focus:border-black focus:bg-white transition-all">
+                <p id="settingsOtpFeedback" class="text-xs font-semibold text-gray-500 min-h-[18px]"></p>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+                <button type="button" id="settingsOtpResendBtn" class="text-xs font-bold text-gray-500 hover:text-black underline">
+                    Renvoyer le code
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="settingsOtpCancelBtn" class="px-4 py-3 rounded-xl bg-gray-100 text-gray-700 text-xs font-black uppercase tracking-wider hover:bg-gray-200 transition-all">
+                        Annuler
+                    </button>
+                    <button type="button" id="settingsOtpVerifyBtn" class="px-5 py-3 rounded-xl bg-black text-white text-xs font-black uppercase tracking-wider hover:bg-gray-800 transition-all">
+                        Valider
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         (function () {
             try {
@@ -142,7 +180,7 @@
                                 <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-2 flex items-center gap-2">Commission Plateforme (%) <iconify-icon icon="solar:info-circle-bold-duotone" class="text-gray-400" title="Commission prélevée sur chaque vente"></iconify-icon></label>
                                 <input type="number" step="0.1" id="platformCommissionRate" data-track-action="admin_settings:commission_rate_change"
                                     class="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none outline-none focus:ring-2 focus:ring-black transition-all font-black text-green-600"
-                                    placeholder="5.0">
+                                    placeholder="2.0">
                             </div>
                         </div>
                     </form>
@@ -260,6 +298,146 @@
     <script>
         // Flag : true si l'utilisateur a modifié un champ sans encore sauvegarder
         let _settingsIsDirty = false;
+        let _settingsChallengeToken = '';
+
+        function getValidSettingsUnlockToken() {
+            try {
+                const tok = sessionStorage.getItem('nk_settings_unlock_token') || '';
+                const exp = Number(sessionStorage.getItem('nk_settings_unlock_exp') || 0);
+                if (tok && exp > Date.now() + 5000) return tok;
+            } catch (_) {}
+            return '';
+        }
+
+        function clearSettingsUnlockToken() {
+            try {
+                sessionStorage.removeItem('nk_settings_unlock_token');
+                sessionStorage.removeItem('nk_settings_unlock_exp');
+            } catch (_) {}
+        }
+
+        async function requestSettingsOtpEmail() {
+            const feedback = document.getElementById('settingsOtpFeedback');
+            if (feedback) {
+                feedback.className = 'text-xs font-semibold text-gray-500 min-h-[18px]';
+                feedback.textContent = 'Envoi du code à benimakiese1234@gmail.com...';
+            }
+            const res = await window.ApiClient.post('/settings/security/request-otp', {}, {
+                suppressToast: true,
+                suppressErrorLogging: true
+            });
+            _settingsChallengeToken = res?.challenge_token || '';
+            if (feedback) {
+                feedback.className = 'text-xs font-semibold text-emerald-700 min-h-[18px]';
+                feedback.textContent = 'Code envoyé à benimakiese1234@gmail.com (valable 10 min).';
+            }
+            return res;
+        }
+
+        function ensureSettingsUnlocked(forcePrompt = false) {
+            if (!forcePrompt && getValidSettingsUnlockToken()) {
+                return Promise.resolve(getValidSettingsUnlockToken());
+            }
+
+            return new Promise((resolve) => {
+                const modal = document.getElementById('settingsOtpModal');
+                const input = document.getElementById('settingsOtpInput');
+                const feedback = document.getElementById('settingsOtpFeedback');
+                const verifyBtn = document.getElementById('settingsOtpVerifyBtn');
+                const cancelBtn = document.getElementById('settingsOtpCancelBtn');
+                const resendBtn = document.getElementById('settingsOtpResendBtn');
+
+                if (!modal || !input || !verifyBtn || !cancelBtn) {
+                    resolve(null);
+                    return;
+                }
+
+                input.value = '';
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => input.focus(), 80);
+
+                requestSettingsOtpEmail().catch((err) => {
+                    if (feedback) {
+                        feedback.className = 'text-xs font-semibold text-red-600 min-h-[18px]';
+                        feedback.textContent = err?.message || "Impossible d'envoyer le code par e-mail.";
+                    }
+                });
+
+                const cleanup = () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    verifyBtn.onclick = null;
+                    cancelBtn.onclick = null;
+                    resendBtn.onclick = null;
+                    input.onkeydown = null;
+                };
+
+                cancelBtn.onclick = () => {
+                    cleanup();
+                    resolve(null);
+                };
+
+                resendBtn.onclick = async () => {
+                    resendBtn.disabled = true;
+                    try {
+                        await requestSettingsOtpEmail();
+                    } catch (err) {
+                        if (feedback) {
+                            feedback.className = 'text-xs font-semibold text-red-600 min-h-[18px]';
+                            feedback.textContent = err?.message || "Échec de l'envoi.";
+                        }
+                    } finally {
+                        resendBtn.disabled = false;
+                    }
+                };
+
+                const submitVerify = async () => {
+                    const otp = String(input.value || '').trim();
+                    if (!/^[0-9]{6}$/.test(otp)) {
+                        if (feedback) {
+                            feedback.className = 'text-xs font-semibold text-red-600 min-h-[18px]';
+                            feedback.textContent = 'Entrez les 6 chiffres reçus par e-mail.';
+                        }
+                        return;
+                    }
+                    verifyBtn.disabled = true;
+                    const prevText = verifyBtn.textContent;
+                    verifyBtn.textContent = 'Vérification...';
+                    try {
+                        const verifyRes = await window.ApiClient.post('/settings/security/verify-otp', {
+                            otp,
+                            challenge_token: _settingsChallengeToken
+                        }, { suppressToast: true, suppressErrorLogging: true });
+
+                        const unlockToken = verifyRes?.unlock_token || '';
+                        if (!unlockToken) throw new Error('Token de déverrouillage manquant.');
+                        try {
+                            sessionStorage.setItem('nk_settings_unlock_token', unlockToken);
+                            sessionStorage.setItem('nk_settings_unlock_exp', String(Date.now() + 14 * 60 * 1000));
+                        } catch (_) {}
+                        cleanup();
+                        resolve(unlockToken);
+                    } catch (err) {
+                        if (feedback) {
+                            feedback.className = 'text-xs font-semibold text-red-600 min-h-[18px]';
+                            feedback.textContent = err?.message || 'Code incorrect ou expiré.';
+                        }
+                    } finally {
+                        verifyBtn.disabled = false;
+                        verifyBtn.textContent = prevText;
+                    }
+                };
+
+                verifyBtn.onclick = submitVerify;
+                input.onkeydown = (ev) => {
+                    if (ev.key === 'Enter') {
+                        ev.preventDefault();
+                        submitVerify();
+                    }
+                };
+            });
+        }
 
         document.addEventListener('DOMContentLoaded', () => {
             // Chargement initial
@@ -293,7 +471,7 @@
                 document.getElementById('shopCurrency').value = config.currencySymbol || 'CDF';
                 document.getElementById('exchangeRate').value = config.exchangeRate || 2500;
                 document.getElementById('targetAOV').value = config.targetAOV || 0;
-                document.getElementById('platformCommissionRate').value = config.platformCommissionRate || 5.0;
+                document.getElementById('platformCommissionRate').value = config.platformCommissionRate ?? 2.0;
 
                 if (config.socialLinks) {
                     document.getElementById('socialInstagram').value = config.socialLinks.instagram || '';
@@ -331,16 +509,18 @@
                 debugMode: document.getElementById('debugMode').checked,
                 exchangeRate: parseFloat(document.getElementById('exchangeRate').value) || 2800,
                 targetAOV: parseFloat(document.getElementById('targetAOV').value) || 0,
-                platformCommissionRate: parseFloat(document.getElementById('platformCommissionRate').value) || 5.0,
+                platformCommissionRate: Number.isFinite(parseFloat(document.getElementById('platformCommissionRate').value)) ? parseFloat(document.getElementById('platformCommissionRate').value) : 2.0,
                 primaryColor: window.newketConfig ? window.newketConfig.primaryColor : '#000000'
             };
 
             if (window.ConfigManager) {
+                const unlockToken = await ensureSettingsUnlocked();
+                if (!unlockToken) return;
                 btn.disabled = true;
                 btn.innerHTML = '<iconify-icon icon="line-md:loading-twotone-loop" width="22"></iconify-icon> Sauvegarde...';
 
                 try {
-                    await ConfigManager.saveConfig(newConfig);
+                    await ConfigManager.saveConfig(newConfig, { unlockToken });
                     window.CurrencyManager?.setCurrency?.(newConfig.currencySymbol);
                     
                     // Réinitialiser le flag de modification car on vient de sauvegarder
@@ -382,7 +562,12 @@
             }
 
             if (!window.ConfigManager) return;
-            ConfigManager.saveConfig({ ...ConfigManager.getConfig(), debugMode: newValue })
+            const unlockToken = await ensureSettingsUnlocked();
+            if (!unlockToken) {
+                e.target.checked = !newValue;
+                return;
+            }
+            ConfigManager.saveConfig({ ...ConfigManager.getConfig(), debugMode: newValue }, { unlockToken })
                 .then(() => {
                     if (typeof showToast === 'function') {
                         showToast(
@@ -402,9 +587,13 @@
         document.getElementById('maintenanceMode').addEventListener('change', async (e) => {
             if (!window.ConfigManager) return;
             const newValue = e.target.checked;
-            // Le toggle reste dans sa nouvelle position quoi qu'il arrive.
-            // On sauvegarde en arrière-plan sans jamais revenir en arrière.
-            ConfigManager.saveConfig({ ...ConfigManager.getConfig(), maintenanceMode: newValue })
+            const unlockToken = await ensureSettingsUnlocked();
+            if (!unlockToken) {
+                e.target.checked = !newValue;
+                return;
+            }
+            // On sauvegarde avec le token vérifié
+            ConfigManager.saveConfig({ ...ConfigManager.getConfig(), maintenanceMode: newValue }, { unlockToken })
                 .then(() => {
                     if (typeof showToast === 'function') {
                         showToast(

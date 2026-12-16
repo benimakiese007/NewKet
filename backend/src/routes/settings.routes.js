@@ -1,5 +1,12 @@
 import { Router } from 'express';
-import { getSettings, saveSettings, requestTransactionResetOTP, verifyTransactionResetOTP } from '../controllers/settings.controller.js';
+import {
+    getSettings,
+    saveSettings,
+    requestTransactionResetOTP,
+    verifyTransactionResetOTP,
+    requestSettingsChangeOTP,
+    verifySettingsChangeOTP
+} from '../controllers/settings.controller.js';
 import { requireAuth, optionalAuth } from '../middlewares/auth.js';
 import { requirePermission } from '../middlewares/admin-rbac.middleware.js';
 
@@ -25,6 +32,10 @@ router.put('/',
         ],
         saveSettings
 );
+
+// Security OTP for modifying settings
+router.post('/security/request-otp', requireAuth, requirePermission('settings:manage'), requestSettingsChangeOTP);
+router.post('/security/verify-otp', requireAuth, requirePermission('settings:manage'), verifySettingsChangeOTP);
 
 // Danger Zone: Transaction Reset
 router.post('/reset-transactions/request-otp', requireAuth, requirePermission('settings:manage'), requestTransactionResetOTP);

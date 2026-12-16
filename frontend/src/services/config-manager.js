@@ -415,7 +415,7 @@ const ConfigManager = {
         return this.config.exchangeRate || 2800;
     },
 
-    async saveConfig(newConfig) {
+    async saveConfig(newConfig, options = {}) {
         const previousMaintenanceMode = !!this.config.maintenanceMode;
 
         // Bloquer les polls pendant 3s pour éviter la race condition.
@@ -476,11 +476,24 @@ const ConfigManager = {
                     }
 
                     try {
-                        await window.ApiClient.put('/settings', payload, {
+                        let unlockToken = options.unlockToken || '';
+                        if (!unlockToken) {
+                            try { unlockToken = sessionStorage.getItem('nk_settings_unlock_token') || ''; } catch (_) {}
+                        }
+                        await window.ApiClient.put('/settings', {
+                            ...payload,
+                            ...(unlockToken ? { settings_unlock_token: unlockToken } : {})
+                        }, {
                             suppressToast: true,
-                            suppressErrorLogging: true
+                            suppressErrorLogging: true,
+                            headers: unlockToken ? { 'x-settings-unlock-token': unlockToken } : undefined
                         });
                     } catch (apiErr) {
+                        const statusCode = Number(apiErr?.status || apiErr?.response?.status || 0);
+                        const errCode = apiErr?.data?.code || apiErr?.code || '';
+                        if (statusCode === 400 || statusCode === 401 || statusCode === 403 || errCode === 'SETTINGS_OTP_REQUIRED') {
+                            throw apiErr;
+                        }
                         console.warn('[NewKet] ApiClient.put failed, attempting direct Supabase fallback:', apiErr);
                         const rows = await window.SupabaseAdapter.fetch('settings');
                         const existingRow = rows && rows.length > 0 ? rows[0] : null;

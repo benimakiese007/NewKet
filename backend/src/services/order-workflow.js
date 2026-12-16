@@ -327,7 +327,7 @@ export async function getCommissionRate(client) {
         .single();
     // La DB stocke le taux en pourcentage entier (ex: 5 pour 5%).
     // On divise par 100 pour obtenir le coefficient décimal (ex: 0.05).
-    return (parseFloat(data?.platform_commission_rate) || 5.0) / 100;
+    return (parseFloat(data?.platform_commission_rate) || 2.0) / 100;
 }
 
 // Note: getPayoutFeeRate() supprimée — remplacée par flexpay-fees.service.js

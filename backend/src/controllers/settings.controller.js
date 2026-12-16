@@ -1,5 +1,56 @@
 import { supabase, supabaseAdmin } from '../config/supabase.js';
 import { isUserAdmin } from '../middlewares/auth.js';
+import crypto from 'crypto';
+
+const SETTINGS_OTP_RECIPIENT = 'benimakiese1234@gmail.com';
+
+function getSettingsOtpSecret() {
+    return process.env.SUPABASE_SERVICE_ROLE_KEY
+        || process.env.JWT_SECRET
+        || 'newket-settings-otp-fallback-secret';
+}
+
+function hashOtpCode(otp) {
+    return crypto
+        .createHmac('sha256', getSettingsOtpSecret())
+        .update(String(otp || '').trim())
+        .digest('hex');
+}
+
+function signSettingsToken(payload) {
+    const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+    const sig = crypto
+        .createHmac('sha256', getSettingsOtpSecret())
+        .update(encoded)
+        .digest('base64url');
+    return `${encoded}.${sig}`;
+}
+
+function verifySettingsToken(token, expectedType) {
+    if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+    const [encoded, sig] = token.split('.');
+    if (!encoded || !sig) return null;
+
+    const expectedSig = crypto
+        .createHmac('sha256', getSettingsOtpSecret())
+        .update(encoded)
+        .digest('base64url');
+
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expectedSig);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+        return null;
+    }
+
+    try {
+        const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+        if (!parsed || parsed.type !== expectedType) return null;
+        if (!parsed.exp || Date.now() > Number(parsed.exp)) return null;
+        return parsed;
+    } catch {
+        return null;
+    }
+}
 
 const normalizeSocialUrl = (value, network) => {
     const raw = String(value || '').trim();
@@ -87,6 +138,18 @@ export const getSettings = async (req, res, next) => {
 
 export const saveSettings = async (req, res, next) => {
     try {
+        const unlockToken = req.headers['x-settings-unlock-token'] || req.body?.settings_unlock_token || '';
+        const tokenPayload = verifySettingsToken(String(unlockToken), 'settings_unlock');
+        const currentAdminId = String(req.user?.id || 'admin');
+        if (!tokenPayload || String(tokenPayload.adminId || '') !== currentAdminId) {
+            return res.status(403).json({
+                success: false,
+                code: 'SETTINGS_OTP_REQUIRED',
+                email: SETTINGS_OTP_RECIPIENT,
+                error: `Code de vérification requis (envoyé à ${SETTINGS_OTP_RECIPIENT}) avant toute modification.`
+            });
+        }
+
         const config = req.body;
         
         const { data: existingRows, error: fetchError } = await supabaseAdmin
@@ -185,6 +248,74 @@ export const saveSettings = async (req, res, next) => {
 
 // Store OTPs in memory for simplicity (in a real app, use Redis or DB with TTL)
 const otpStore = new Map();
+
+export const requestSettingsChangeOTP = async (req, res, next) => {
+    try {
+        const otp = crypto.randomInt(100000, 1000000).toString();
+        const adminId = String(req.user?.id || 'admin');
+        const challengeToken = signSettingsToken({
+            type: 'settings_challenge',
+            adminId,
+            otpHash: hashOtpCode(otp),
+            exp: Date.now() + 10 * 60 * 1000
+        });
+
+        const { default: EmailService } = await import('../services/emailService.js');
+        const emailResult = await EmailService.sendAdminOTP(SETTINGS_OTP_RECIPIENT, otp);
+
+        if (!emailResult?.success) {
+            return next(new Error(emailResult?.error || 'Erreur lors de l\'envoi du code par e-mail'));
+        }
+
+        return res.json({
+            success: true,
+            email: SETTINGS_OTP_RECIPIENT,
+            challenge_token: challengeToken,
+            expires_in_seconds: 600,
+            message: `Code de vérification envoyé à ${SETTINGS_OTP_RECIPIENT}.`
+        });
+    } catch (error) {
+        console.error('Erreur requestSettingsChangeOTP:', error);
+        return next(error);
+    }
+};
+
+export const verifySettingsChangeOTP = async (req, res, next) => {
+    try {
+        const { otp, challenge_token } = req.body || {};
+        const adminId = String(req.user?.id || 'admin');
+        if (!otp || !challenge_token) {
+            return res.status(400).json({ error: 'Le code de vérification est requis.' });
+        }
+
+        const challenge = verifySettingsToken(String(challenge_token), 'settings_challenge');
+        if (!challenge || String(challenge.adminId || '') !== adminId) {
+            return res.status(400).json({ error: 'Code expiré ou session invalide. Veuillez demander un nouveau code.' });
+        }
+
+        const providedHash = Buffer.from(hashOtpCode(otp));
+        const expectedHash = Buffer.from(String(challenge.otpHash || ''));
+        if (providedHash.length !== expectedHash.length || !crypto.timingSafeEqual(providedHash, expectedHash)) {
+            return res.status(400).json({ error: 'Code de vérification incorrect.' });
+        }
+
+        const unlockToken = signSettingsToken({
+            type: 'settings_unlock',
+            adminId,
+            exp: Date.now() + 15 * 60 * 1000
+        });
+
+        return res.json({
+            success: true,
+            unlock_token: unlockToken,
+            expires_in_seconds: 900,
+            message: 'Paramètres déverrouillés pour 15 minutes.'
+        });
+    } catch (error) {
+        console.error('Erreur verifySettingsChangeOTP:', error);
+        return next(error);
+    }
+};
 
 export const requestTransactionResetOTP = async (req, res, next) => {
     try {
