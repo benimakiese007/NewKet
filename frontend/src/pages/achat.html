@@ -522,6 +522,18 @@ html.is-ios-capacitor #achatWebBackBtn,
             // Always use the accepted delivery quote as the source of truth for delivery fee
             let deliveryFee = order?.latest_delivery_quote?.delivery_fee_amount ?? order?.delivery_fee_amount ?? 0;
             const discount = order?.promo_discount_amount ?? 0;
+            let bargainDiscount = 0;
+            if (order?.bargain_status === 'ACCEPTED' && Number(order?.bargain_amount) > 0) {
+                const agreedTotal = Number(order.bargain_amount);
+                const origDelivery = Number(order?.latest_delivery_quote?.delivery_fee_amount ?? order?.delivery_fee_amount ?? 0);
+                const origMerch = itemsSubtotal > 0 ? itemsSubtotal : Number(subtotal);
+                const origCombined = origMerch + origDelivery;
+                if (origCombined > agreedTotal) {
+                    bargainDiscount = Math.round((origCombined - agreedTotal) * 100) / 100;
+                    subtotal = origMerch;
+                    deliveryFee = origDelivery;
+                }
+            }
             const computeV3Fees = (baseBeforeFees, nkRate = 0.02, payinRate = 0.025) => {
                 const safeBase = Math.max(0, Number(baseBeforeFees || 0));
                 const commissionAmount = Math.round(safeBase * nkRate * 100) / 100;
