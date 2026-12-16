@@ -522,21 +522,23 @@ html.is-ios-capacitor #achatWebBackBtn,
             // Always use the accepted delivery quote as the source of truth for delivery fee
             let deliveryFee = order?.latest_delivery_quote?.delivery_fee_amount ?? order?.delivery_fee_amount ?? 0;
             const discount = order?.promo_discount_amount ?? 0;
-            const payinFee = order?.payin_fee_amount ?? 0;
-            let bargainDiscount = 0;
-            if (order?.bargain_status === 'ACCEPTED' && Number(order?.bargain_amount) > 0) {
-                const agreedTotal = Number(order.bargain_amount);
-                const origDelivery = Number(order?.latest_delivery_quote?.delivery_fee_amount ?? order?.delivery_fee_amount ?? 0);
-                const origMerch = itemsSubtotal > 0 ? itemsSubtotal : Number(subtotal);
-                const origCombined = origMerch + origDelivery;
-                if (origCombined > agreedTotal) {
-                    bargainDiscount = Math.round((origCombined - agreedTotal) * 100) / 100;
-                    subtotal = origMerch;
-                    deliveryFee = origDelivery;
-                }
-            }
-            // Recalculate total from components to stay consistent
-            const total = Math.max(0, Number(subtotal) + Number(deliveryFee) + Number(payinFee) - Number(bargainDiscount) - Number(discount));
+            const computeV3Fees = (baseBeforeFees, nkRate = 0.02, payinRate = 0.025) => {
+                const safeBase = Math.max(0, Number(baseBeforeFees || 0));
+                const commissionAmount = Math.round(safeBase * nkRate * 100) / 100;
+                const basePlusComm = safeBase + commissionAmount;
+                const clientTotal = payinRate > 0 && payinRate < 1
+                    ? Math.round((basePlusComm / (1 - payinRate)) * 100) / 100
+                    : Math.round(basePlusComm * 100) / 100;
+                const payinFeeAmount = Math.round((clientTotal - basePlusComm) * 100) / 100;
+                return { baseBeforeFees: safeBase, commissionAmount, payinFeeAmount, clientTotal };
+            };
+
+            const baseBeforeFees = Math.max(0, Number(subtotal) + Number(deliveryFee) - Number(bargainDiscount) - Number(discount));
+            const afterBargainAmount = Math.max(0, Number(subtotal) + Number(deliveryFee) - Number(bargainDiscount));
+            const v3Fees = computeV3Fees(baseBeforeFees, 0.02, 0.025);
+            const commissionFee = v3Fees.commissionAmount;
+            const payinFee = v3Fees.payinFeeAmount;
+            const total = v3Fees.clientTotal;
             const statusLabel = window.OrderManager ? OrderManager.getStatusLabel(order.status) : (order.status || '');
             const appliedCode = safeText(order?.promo_code || '');
             // Exchange rate: per-product rate or fallback
@@ -586,21 +588,27 @@ html.is-ios-capacitor #achatWebBackBtn,
                                     <span class="muted">Remise marchandage</span>
                                     <span class="font-bold text-amber-700" data-price-raw="${bargainDiscount}" data-discount="true">-${formatAmount(bargainDiscount)}</span>
                                 </div>
-                                <div class="flex justify-between gap-3 pt-1.5 border-t border-dashed border-gray-200 font-bold text-gray-800">
-                                    <span>= Total avant frais</span>
-                                    <span class="font-bold text-gray-900" data-price-raw="${Math.max(0, Number(subtotal) + Number(deliveryFee) - Number(bargainDiscount))}">${formatAmount(Math.max(0, Number(subtotal) + Number(deliveryFee) - Number(bargainDiscount)))}</span>
+                                <div id="afterBargainRow" class="flex justify-between gap-3 pt-1.5 border-t border-dashed border-gray-200 font-bold text-gray-800 ${discount > 0 ? '' : 'hidden'}">
+                                    <span>= Montant après marchandage</span>
+                                    <span class="font-bold text-gray-900" data-price-raw="${afterBargainAmount}">${formatAmount(afterBargainAmount)}</span>
                                 </div>
                                 ` : ''}
                                 <div class="flex justify-between gap-3">
                                     <span class="muted">Remise promo</span>
                                     <span id="promoDiscountValue" class="font-bold text-emerald-700" data-price-raw="${discount}" data-discount="true">${discount > 0 ? '-' : ''}${formatAmount(discount)}</span>
                                 </div>
-                                ${payinFee > 0 ? `
-                                <div class="flex justify-between gap-3">
-                                    <span class="muted">Frais de protection acheteur</span>
-                                    <span class="font-bold text-gray-900" data-price-raw="${payinFee}">${formatAmount(payinFee)}</span>
+                                <div class="flex justify-between gap-3 pt-1.5 border-t border-dashed border-gray-200 font-bold text-gray-800">
+                                    <span>= Total avant frais</span>
+                                    <span id="baseBeforeFeesValue" class="font-bold text-gray-900" data-price-raw="${baseBeforeFees}">${formatAmount(baseBeforeFees)}</span>
                                 </div>
-                                ` : ''}
+                                <div class="flex justify-between gap-3">
+                                    <span class="muted">Commission NewKet (2 %)</span>
+                                    <span id="commissionFeeValue" class="font-bold text-gray-900" data-price-raw="${commissionFee}">${formatAmount(commissionFee)}</span>
+                                </div>
+                                <div class="flex justify-between gap-3">
+                                    <span class="muted">Frais protection acheteur (2,5 %)</span>
+                                    <span id="payinFeeValue" class="font-bold text-gray-900" data-price-raw="${payinFee}">${formatAmount(payinFee)}</span>
+                                </div>
                                 <div class="border-t border-gray-100 pt-3 flex justify-between gap-3">
                                     <span class="font-black text-gray-900">Total</span>
                                     <span id="promoTotalValue" class="font-black text-gray-900" data-price-raw="${total}">${formatAmount(total)}</span>
@@ -732,7 +740,6 @@ html.is-ios-capacitor #achatWebBackBtn,
                 const deliveryAmount = order?.latest_delivery_quote?.delivery_fee_amount ?? order?.delivery_fee_amount ?? 0;
                 let subtotalAmount = pricing?.subtotal_amount ?? order?.subtotal_amount ?? order?.merchandise_amount ?? 0;
                 const discountAmount = pricing?.promo_discount_amount ?? order?.promo_discount_amount ?? 0;
-                const payinAmount = order?.payin_fee_amount ?? 0;
                 let bargainDiscount = 0;
                 if (order?.bargain_status === 'ACCEPTED' && Number(order?.bargain_amount) > 0) {
                     const agreedTotal = Number(order.bargain_amount);
@@ -743,14 +750,39 @@ html.is-ios-capacitor #achatWebBackBtn,
                         subtotalAmount = origMerch;
                     }
                 }
-                const totalAmount = Math.max(0, Number(subtotalAmount) + Number(deliveryAmount) + Number(payinAmount) - Number(bargainDiscount) - Number(discountAmount));
+                const baseBeforeFees = Math.max(0, Number(subtotalAmount) + Number(deliveryAmount) - Number(bargainDiscount) - Number(discountAmount));
+                const commissionAmount = Math.round(baseBeforeFees * 0.02 * 100) / 100;
+                const basePlusComm = baseBeforeFees + commissionAmount;
+                const totalAmount = Math.round((basePlusComm / (1 - 0.025)) * 100) / 100;
+                const payinAmount = Math.round((totalAmount - basePlusComm) * 100) / 100;
 
                 order.subtotal_amount = subtotalAmount;
                 order.promo_id = promo?.id || null;
                 order.promo_code = promo?.code || null;
                 order.promo_discount_amount = discountAmount;
+                order.payin_fee_amount = payinAmount;
+                order.client_total_paid = totalAmount;
                 order.final_total_amount = totalAmount;
                 order.total = totalAmount;
+
+                const afterBargainRow = document.getElementById('afterBargainRow');
+                if (afterBargainRow) afterBargainRow.classList.toggle('hidden', !(Number(discountAmount) > 0));
+
+                const baseEl = document.getElementById('baseBeforeFeesValue');
+                if (baseEl) {
+                    baseEl.setAttribute('data-price-raw', baseBeforeFees);
+                    baseEl.textContent = formatAmount(baseBeforeFees);
+                }
+                const commEl = document.getElementById('commissionFeeValue');
+                if (commEl) {
+                    commEl.setAttribute('data-price-raw', commissionAmount);
+                    commEl.textContent = formatAmount(commissionAmount);
+                }
+                const payinEl = document.getElementById('payinFeeValue');
+                if (payinEl) {
+                    payinEl.setAttribute('data-price-raw', payinAmount);
+                    payinEl.textContent = formatAmount(payinAmount);
+                }
 
                 if (promoDiscountValue) {
                     const discountEl = document.getElementById('promoDiscountValue');
