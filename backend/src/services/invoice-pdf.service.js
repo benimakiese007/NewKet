@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { supabaseAdmin, supabase } from '../config/supabase.js';
 import { mapLegacyOrderStatus } from './order-workflow.js';
 import { renderNewKetPdfDocument } from './pdf-document.service.js';
+import { computeClientCheckoutTotals } from './flexpay-fees.service.js';
 
 export const PAID_INVOICE_STATUSES = new Set([
     'PAID',
@@ -42,19 +43,20 @@ export function getOrderAmountSummary(order, latestQuote = null) {
     const afterBargain = isBargained ? Number(order.bargain_amount) : subtotal;
     const discount = Number(order?.promo_discount_amount ?? 0);
     const baseBeforeFees = Math.max(0, afterBargain + (isBargained ? 0 : deliveryFee) - discount);
-    const commissionAmount = Number(order?.commission_amount ?? 0);
-    const payinFee = Number(order?.payin_fee_amount ?? 0);
+    const v3Expected = computeClientCheckoutTotals(baseBeforeFees, 0.02, 0.025);
     const rawClientTotal = Number(order?.client_total_paid ?? 0);
     const total = rawClientTotal > 0
         ? rawClientTotal
-        : Number(order?.final_total_amount ?? order?.total ?? order?.total_amount ?? baseBeforeFees);
-    let serviceFee = Math.round((commissionAmount + payinFee) * 100) / 100;
-    if (total > baseBeforeFees + 0.01) {
-        const diff = Math.round((total - baseBeforeFees) * 100) / 100;
-        if (serviceFee <= 0 || Math.abs(diff - serviceFee) > 1) {
-            serviceFee = diff;
-        }
+        : Number(order?.final_total_amount ?? order?.total ?? order?.total_amount ?? v3Expected.clientTotal);
+    let serviceFee = Math.round(Math.max(0, total - baseBeforeFees) * 100) / 100;
+    let commissionAmount = Number(order?.commission_amount ?? 0);
+    let payinFee = Number(order?.payin_fee_amount ?? 0);
+
+    if (serviceFee > 0 && Math.abs(total - v3Expected.clientTotal) <= 1) {
+        commissionAmount = v3Expected.commissionAmount;
+        payinFee = Math.round(Math.max(0, serviceFee - commissionAmount) * 100) / 100;
     }
+
     const finalTotal = serviceFee > 0 && Math.abs(total - (baseBeforeFees + serviceFee)) > 1
         ? Math.round((baseBeforeFees + serviceFee) * 100) / 100
         : total;
@@ -297,7 +299,8 @@ export async function buildInvoicePdfBufferFromData(result) {
             const hasBargain = Boolean(amounts.isBargained) && Number(amounts.bargainDiscount || 0) > 0;
             const hasDiscount = Number(amounts.discount || 0) > 0;
             const hasServiceFee = Number(amounts.serviceFee || 0) > 0;
-            const totalRowsCount = 2 + (hasBargain ? 2 : 0) + (hasDiscount ? 1 : 0) + (hasServiceFee ? 2 : 0);
+            const hasSplitFees = Number(amounts.commissionAmount || 0) > 0 && Number(amounts.payinFee || 0) > 0;
+            const totalRowsCount = 2 + (hasBargain ? 2 : 0) + (hasDiscount ? 1 : 0) + (hasServiceFee ? (hasSplitFees ? 3 : 2) : 0);
             const totalsHeight = (totalRowsCount * 15) + 42;
             if (y + totalsHeight + 96 > maxBodyY) {
                 doc.addPage();
@@ -329,7 +332,12 @@ export async function buildInvoicePdfBufferFromData(result) {
             }
             if (hasServiceFee) {
                 drawTotalRow('= Total avant frais', formatPdfAmount(amounts.baseBeforeFees), '#0f172a', true);
-                drawTotalRow('Frais de service & protection', `+ ${formatPdfAmount(amounts.serviceFee)}`);
+                if (hasSplitFees) {
+                    drawTotalRow('Commission NewKet (2 %)', `+ ${formatPdfAmount(amounts.commissionAmount)}`);
+                    drawTotalRow('Frais protection acheteur (2,5 %)', `+ ${formatPdfAmount(amounts.payinFee)}`);
+                } else {
+                    drawTotalRow('Frais de service & protection', `+ ${formatPdfAmount(amounts.serviceFee)}`);
+                }
             }
 
             doc.moveTo(totalsBoxX + 14, ty).lineTo(totalsBoxX + totalsBoxW - 14, ty)

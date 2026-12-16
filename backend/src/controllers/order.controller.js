@@ -1,7 +1,11 @@
 ﻿import { supabaseAdmin, supabase } from '../config/supabase.js';
 import { resolveStaffAccessByUser } from '../services/admin-security.service.js';
 import NotificationService from '../services/notificationService.js';
-import { getMaxPayinRate } from '../services/flexpay-fees.service.js';
+import {
+    getMaxPayinRate,
+    getNewKetCommissionRate,
+    computeClientCheckoutTotals
+} from '../services/flexpay-fees.service.js';
 import {
     ORDER_STATUSES,
     DELIVERY_QUOTE_STATUSES,
@@ -270,18 +274,14 @@ export const createOrder = async (req, res, next) => {
 
         // Check currency (default to USD if not provided)
         const currency = req.body?.currency || 'USD';
-        const { rate: payinRate } = await getMaxPayinRate(client, currency);
-
-        let clientTotal = totalAmount;
-        let payinFeeAmount = 0;
-        
-        if (payinRate > 0 && payinRate < 1) {
-            clientTotal = totalAmount / (1 - payinRate);
-            payinFeeAmount = clientTotal - totalAmount;
-        }
-        
-        clientTotal = Math.round(clientTotal * 100) / 100;
-        payinFeeAmount = Math.round(payinFeeAmount * 100) / 100;
+        const [{ rate: payinRate }, commissionRate] = await Promise.all([
+            getMaxPayinRate(client, currency),
+            getNewKetCommissionRate(client)
+        ]);
+        const {
+            clientTotal,
+            payinFeeAmount
+        } = computeClientCheckoutTotals(totalAmount, commissionRate, payinRate);
 
         const orderPayload = {
             id: generateOrderId(),
@@ -717,7 +717,10 @@ export const respondToDeliveryQuote = async (req, res, next) => {
 
         if (action === 'ACCEPT') {
             const currency = order.payment_expected_currency || 'USD';
-            const { rate: payinRate } = await getMaxPayinRate(client, currency);
+            const [{ rate: payinRate }, commissionRate] = await Promise.all([
+                getMaxPayinRate(client, currency),
+                getNewKetCommissionRate(client)
+            ]);
 
             nextStatus = ORDER_STATUSES.READY_FOR_PAYMENT;
             updatePayload.status = nextStatus;
@@ -731,16 +734,10 @@ export const respondToDeliveryQuote = async (req, res, next) => {
                 updatePayload.subtotal_amount + updatePayload.delivery_fee_amount - updatePayload.promo_discount_amount
             );
 
-            let clientTotal = baseAmount;
-            let payinFeeAmount = 0;
-            
-            if (payinRate > 0 && payinRate < 1) {
-                clientTotal = baseAmount / (1 - payinRate);
-                payinFeeAmount = clientTotal - baseAmount;
-            }
-            
-            clientTotal = Math.round(clientTotal * 100) / 100;
-            payinFeeAmount = Math.round(payinFeeAmount * 100) / 100;
+            const {
+                clientTotal,
+                payinFeeAmount
+            } = computeClientCheckoutTotals(baseAmount, commissionRate, payinRate);
 
             updatePayload.total_amount = baseAmount;
             updatePayload.final_total_amount = baseAmount;
@@ -821,16 +818,17 @@ export const respondToOrderBargain = async (req, res, next) => {
         }
 
         const currency = order.payment_expected_currency || 'USD';
-        const { rate: payinRate } = await getMaxPayinRate(client, currency);
+        const [{ rate: payinRate }, commissionRate] = await Promise.all([
+            getMaxPayinRate(client, currency),
+            getNewKetCommissionRate(client)
+        ]);
         const agreedTotal = Math.round(Number(order.bargain_amount) * 100) / 100;
-        let clientTotal = agreedTotal;
-        let payinFeeAmount = 0;
-        if (payinRate > 0 && payinRate < 1) {
-            clientTotal = agreedTotal / (1 - payinRate);
-            payinFeeAmount = clientTotal - agreedTotal;
-        }
-        clientTotal = Math.round(clientTotal * 100) / 100;
-        payinFeeAmount = Math.round(payinFeeAmount * 100) / 100;
+        const promoDiscount = Number(order.promo_discount_amount || 0);
+        const baseAfterPromo = Math.max(0, Math.round((agreedTotal - promoDiscount) * 100) / 100);
+        const {
+            clientTotal,
+            payinFeeAmount
+        } = computeClientCheckoutTotals(baseAfterPromo, commissionRate, payinRate);
 
         const existingDeliveryFee = Number(order.delivery_fee_amount || order.latest_delivery_quote?.delivery_fee_amount || 0);
         let newDeliveryFee = existingDeliveryFee;

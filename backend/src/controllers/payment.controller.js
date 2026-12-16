@@ -1,6 +1,11 @@
 import { supabaseAdmin, supabase } from '../config/supabase.js';
 import crypto from 'crypto';
 import {
+    getMaxPayinRate,
+    getNewKetCommissionRate,
+    computeClientCheckoutTotals
+} from '../services/flexpay-fees.service.js';
+import {
     fetchInvoiceVerificationData,
     buildInvoicePdfBufferFromData,
     isOrderPaidForInvoice,
@@ -340,12 +345,16 @@ export const initiatePayment = async (req, res, next) => {
             : 'CDF';
 
         const payinCurrency = chosenCurrency;
-        const payinFeeAmount = 0;
-        const payinFeeRate = 0;
-        const clientTotal = verifiedAmount;
+        const [{ rate: maxPayinRate }, commissionRate] = await Promise.all([
+            getMaxPayinRate(client, payinCurrency),
+            getNewKetCommissionRate(client)
+        ]);
+        const checkoutTotals = computeClientCheckoutTotals(verifiedAmount, commissionRate, maxPayinRate);
+        const payinFeeAmount = checkoutTotals.payinFeeAmount;
+        const payinFeeRate = Math.round(checkoutTotals.payinRate * 10000) / 100;
+        const clientTotal = checkoutTotals.clientTotal;
 
-
-        const finalAmountUSD = parseFloat((verifiedAmount / conversionRate).toFixed(2));
+        const finalAmountUSD = parseFloat((clientTotal / conversionRate).toFixed(2));
         const txId = generateTxId();
         const provider = getActivePaymentProvider(req);
 
@@ -424,6 +433,9 @@ export const initiatePayment = async (req, res, next) => {
                     total_amount: verifiedAmount,
                     final_total_amount: verifiedAmount,
                     total: verifiedAmount,
+                    payin_fee_rate: payinFeeRate,
+                    payin_fee_amount: payinFeeAmount,
+                    client_total_paid: clientTotal,
                     payment_status: 'PENDING',
                     status: ORDER_STATUSES.READY_FOR_PAYMENT,
                     updated_at: new Date().toISOString()
@@ -442,6 +454,9 @@ export const initiatePayment = async (req, res, next) => {
                 total_amount: verifiedAmount,
                 final_total_amount: verifiedAmount,
                 total: verifiedAmount,
+                payin_fee_rate: payinFeeRate,
+                payin_fee_amount: payinFeeAmount,
+                client_total_paid: clientTotal,
                 payment_status: 'PENDING'
             };
         }
@@ -453,7 +468,7 @@ export const initiatePayment = async (req, res, next) => {
             .update({
                 payment_status: 'INITIATED',
                 payment_provider: provider,
-                payment_expected_amount: normalizeAmount(finalAmountUSD),
+                payment_expected_amount: payinCurrency === 'USD' ? normalizeAmount(finalAmountUSD) : normalizeAmount(clientTotal),
                 payment_expected_currency: payinCurrency,   // CDF ou USD pour FlexPay
                 payment_locked_at: nowIso,
                 payment_lock_reason: 'PAYMENT_INITIATED',
@@ -484,7 +499,7 @@ export const initiatePayment = async (req, res, next) => {
             try {
                 if (p === 'flexpaie') {
                     const paymentRequestPayload = {
-                        amount: payinCurrency === 'USD' ? finalAmountUSD : verifiedAmount,
+                        amount: payinCurrency === 'USD' ? finalAmountUSD : clientTotal,
                         currency: payinCurrency,
                         ref: txId,
                         order_id: orderId,
@@ -551,8 +566,11 @@ export const initiatePayment = async (req, res, next) => {
             // Breakdown financier pour affichage au frontend
             pricing_breakdown: {
                 base_amount: verifiedAmount,
+                commission_rate: Math.round(checkoutTotals.commissionRate * 10000) / 100,
+                commission_amount: checkoutTotals.commissionAmount,
                 payin_fee_rate: payinFeeRate,
                 payin_fee_amount: payinFeeAmount,
+                service_fee_total: checkoutTotals.serviceFeeTotal,
                 client_total: clientTotal,
                 currency: payinCurrency
             }
@@ -797,6 +815,7 @@ export const verifyInvoice = async (req, res, next) => {
                 discount: amounts.discount,
                 base_before_fees: amounts.baseBeforeFees,
                 service_fee: amounts.serviceFee,
+                commission_amount: amounts.commissionAmount,
                 payin_fee: amounts.payinFee,
                 final_total: amounts.total,
                 items: Array.isArray(order.items) ? order.items.map((item) => ({
