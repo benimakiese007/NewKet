@@ -534,12 +534,20 @@ html.is-ios-capacitor #achatWebBackBtn,
                     deliveryFee = origDelivery;
                 }
             }
-            const computeV3Fees = (baseBeforeFees, nkRate = 0.02, payinRate = 0.025) => {
+            const getDynamicRates = () => {
+                const cfgRatePct = Number(window.ConfigManager?.getConfig?.()?.platformCommissionRate);
+                const nkPct = (Number.isFinite(cfgRatePct) && cfgRatePct >= 0) ? cfgRatePct : 2;
+                const orderPayinPct = Number(order?.payin_fee_rate);
+                const payinPct = (Number.isFinite(orderPayinPct) && orderPayinPct > 0 && orderPayinPct < 100) ? orderPayinPct : 2.5;
+                return { nkPct, nkRate: nkPct / 100, payinPct, payinRate: payinPct / 100 };
+            };
+            const { nkPct, nkRate, payinPct, payinRate } = getDynamicRates();
+            const computeV3Fees = (baseBeforeFees, commRate = nkRate, pRate = payinRate) => {
                 const safeBase = Math.max(0, Number(baseBeforeFees || 0));
-                const commissionAmount = Math.round(safeBase * nkRate * 100) / 100;
+                const commissionAmount = Math.round(safeBase * commRate * 100) / 100;
                 const basePlusComm = safeBase + commissionAmount;
-                const clientTotal = payinRate > 0 && payinRate < 1
-                    ? Math.round((basePlusComm / (1 - payinRate)) * 100) / 100
+                const clientTotal = pRate > 0 && pRate < 1
+                    ? Math.round((basePlusComm / (1 - pRate)) * 100) / 100
                     : Math.round(basePlusComm * 100) / 100;
                 const payinFeeAmount = Math.round((clientTotal - basePlusComm) * 100) / 100;
                 return { baseBeforeFees: safeBase, commissionAmount, payinFeeAmount, clientTotal };
@@ -547,7 +555,7 @@ html.is-ios-capacitor #achatWebBackBtn,
 
             const baseBeforeFees = Math.max(0, Number(subtotal) + Number(deliveryFee) - Number(bargainDiscount) - Number(discount));
             const afterBargainAmount = Math.max(0, Number(subtotal) + Number(deliveryFee) - Number(bargainDiscount));
-            const v3Fees = computeV3Fees(baseBeforeFees, 0.02, 0.025);
+            const v3Fees = computeV3Fees(baseBeforeFees, nkRate, payinRate);
             const commissionFee = v3Fees.commissionAmount;
             const payinFee = v3Fees.payinFeeAmount;
             const total = v3Fees.clientTotal;
@@ -614,11 +622,11 @@ html.is-ios-capacitor #achatWebBackBtn,
                                     <span id="baseBeforeFeesValue" class="font-bold text-gray-900" data-price-raw="${baseBeforeFees}">${formatAmount(baseBeforeFees)}</span>
                                 </div>
                                 <div class="flex justify-between gap-3">
-                                    <span class="muted">Commission NewKet (2 %)</span>
+                                    <span class="muted">Commission NewKet (${String(nkPct).replace('.', ',')} %)</span>
                                     <span id="commissionFeeValue" class="font-bold text-gray-900" data-price-raw="${commissionFee}">${formatAmount(commissionFee)}</span>
                                 </div>
                                 <div class="flex justify-between gap-3">
-                                    <span class="muted">Frais protection acheteur (2,5 %)</span>
+                                    <span class="muted">Frais protection acheteur (${String(payinPct).replace('.', ',')} %)</span>
                                     <span id="payinFeeValue" class="font-bold text-gray-900" data-price-raw="${payinFee}">${formatAmount(payinFee)}</span>
                                 </div>
                                 <div class="border-t border-gray-100 pt-3 flex justify-between gap-3">
@@ -762,10 +770,16 @@ html.is-ios-capacitor #achatWebBackBtn,
                         subtotalAmount = origMerch;
                     }
                 }
+                const cfgRatePct = Number(window.ConfigManager?.getConfig?.()?.platformCommissionRate);
+                const nkRate = (Number.isFinite(cfgRatePct) && cfgRatePct >= 0) ? (cfgRatePct / 100) : 0.02;
+                const orderPayinPct = Number(order?.payin_fee_rate);
+                const payinRate = (Number.isFinite(orderPayinPct) && orderPayinPct > 0 && orderPayinPct < 100) ? (orderPayinPct / 100) : 0.025;
                 const baseBeforeFees = Math.max(0, Number(subtotalAmount) + Number(deliveryAmount) - Number(bargainDiscount) - Number(discountAmount));
-                const commissionAmount = Math.round(baseBeforeFees * 0.02 * 100) / 100;
+                const commissionAmount = Math.round(baseBeforeFees * nkRate * 100) / 100;
                 const basePlusComm = baseBeforeFees + commissionAmount;
-                const totalAmount = Math.round((basePlusComm / (1 - 0.025)) * 100) / 100;
+                const totalAmount = payinRate > 0 && payinRate < 1
+                    ? Math.round((basePlusComm / (1 - payinRate)) * 100) / 100
+                    : Math.round(basePlusComm * 100) / 100;
                 const payinAmount = Math.round((totalAmount - basePlusComm) * 100) / 100;
 
                 order.subtotal_amount = subtotalAmount;

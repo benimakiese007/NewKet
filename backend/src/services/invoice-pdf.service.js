@@ -3,7 +3,11 @@ import QRCode from 'qrcode';
 import { supabaseAdmin, supabase } from '../config/supabase.js';
 import { mapLegacyOrderStatus } from './order-workflow.js';
 import { renderNewKetPdfDocument } from './pdf-document.service.js';
-import { computeClientCheckoutTotals } from './flexpay-fees.service.js';
+import {
+    computeClientCheckoutTotals,
+    getNewKetCommissionRate,
+    DEFAULT_NEWKET_COMMISSION_RATE
+} from './flexpay-fees.service.js';
 
 export const PAID_INVOICE_STATUSES = new Set([
     'PAID',
@@ -28,7 +32,7 @@ function getVendorDisplayName(order) {
     return 'Vendeur NewKet';
 }
 
-export function getOrderAmountSummary(order, latestQuote = null) {
+export function getOrderAmountSummary(order, latestQuote = null, commissionRate = DEFAULT_NEWKET_COMMISSION_RATE) {
     const itemsSubtotal = Array.isArray(order?.items)
         ? order.items.reduce((sum, item) => sum + (Number(item?.price || 0) * Number(item?.quantity || 0)), 0)
         : 0;
@@ -43,7 +47,13 @@ export function getOrderAmountSummary(order, latestQuote = null) {
     const afterBargain = isBargained ? Number(order.bargain_amount) : subtotal;
     const discount = Number(order?.promo_discount_amount ?? 0);
     const baseBeforeFees = Math.max(0, afterBargain + (isBargained ? 0 : deliveryFee) - discount);
-    const v3Expected = computeClientCheckoutTotals(baseBeforeFees, 0.02, 0.025);
+    const safeCommRate = (Number.isFinite(Number(commissionRate)) && Number(commissionRate) >= 0)
+        ? Number(commissionRate)
+        : DEFAULT_NEWKET_COMMISSION_RATE;
+    const payinRate = Number(order?.payin_fee_rate) > 0 && Number(order?.payin_fee_rate) < 100
+        ? Number(order.payin_fee_rate) / 100
+        : 0.025;
+    const v3Expected = computeClientCheckoutTotals(baseBeforeFees, safeCommRate, payinRate);
     const rawClientTotal = Number(order?.client_total_paid ?? 0);
     const total = rawClientTotal > 0
         ? rawClientTotal
@@ -61,6 +71,9 @@ export function getOrderAmountSummary(order, latestQuote = null) {
         ? Math.round((baseBeforeFees + serviceFee) * 100) / 100
         : total;
 
+    const commissionRatePct = Math.round(safeCommRate * 10000) / 100;
+    const payinRatePct = Math.round(payinRate * 10000) / 100;
+
     return {
         itemsSubtotal: initialPrice,
         subtotal,
@@ -73,6 +86,8 @@ export function getOrderAmountSummary(order, latestQuote = null) {
         serviceFee,
         payinFee,
         commissionAmount,
+        commissionRatePct,
+        payinRatePct,
         total: finalTotal
     };
 }
@@ -108,7 +123,7 @@ export async function fetchInvoiceVerificationData(client, orderId, invoiceRef =
     const dbClient = client || supabaseAdmin || supabase;
     const { data: order, error } = await dbClient
         .from('orders')
-        .select('id, created_at, status, payment_status, bargain_status, bargain_amount, payin_fee_amount, client_total_paid, total, total_amount, subtotal_amount, merchandise_amount, delivery_fee_amount, promo_discount_amount, final_total_amount, items, customer_name, customer_email, vendor_id, user_id, customer_id, transaction_id, payment_locked_at, updated_at')
+        .select('id, created_at, status, payment_status, bargain_status, bargain_amount, payin_fee_rate, payin_fee_amount, client_total_paid, total, total_amount, subtotal_amount, merchandise_amount, delivery_fee_amount, promo_discount_amount, final_total_amount, items, customer_name, customer_email, vendor_id, user_id, customer_id, transaction_id, payment_locked_at, updated_at')
         .eq('id', orderId)
         .maybeSingle();
 
@@ -116,7 +131,7 @@ export async function fetchInvoiceVerificationData(client, orderId, invoiceRef =
         return { error, order: null };
     }
 
-    const [vendorRes, buyerRes, quoteRes] = await Promise.all([
+    const [vendorRes, buyerRes, quoteRes, commissionRate] = await Promise.all([
         order.vendor_id
             ? dbClient.from('users').select('name, company_name, shop_slug, username').eq('id', order.vendor_id).maybeSingle()
             : Promise.resolve({ data: null }),
@@ -129,7 +144,8 @@ export async function fetchInvoiceVerificationData(client, orderId, invoiceRef =
             .eq('order_id', order.id)
             .order('created_at', { ascending: false })
             .limit(1)
-            .maybeSingle()
+            .maybeSingle(),
+        getNewKetCommissionRate(dbClient)
     ]);
 
     const vendorUser = vendorRes.data;
@@ -143,7 +159,7 @@ export async function fetchInvoiceVerificationData(client, orderId, invoiceRef =
     const buyerUsername = buyerUser?.username ? `@${buyerUser.username}` : (buyerUser?.shop_slug ? `@${buyerUser.shop_slug}` : null);
 
     order.status = mapLegacyOrderStatus(order.status);
-    const amounts = getOrderAmountSummary(order, latestQuote);
+    const amounts = getOrderAmountSummary(order, latestQuote, commissionRate);
     const invoiceReference = computeInvoiceReference(order, amounts);
     const referenceMatches = !invoiceRef || invoiceRef === invoiceReference;
     const isPaid = isOrderPaidForInvoice(order);
@@ -333,8 +349,10 @@ export async function buildInvoicePdfBufferFromData(result) {
             if (hasServiceFee) {
                 drawTotalRow('= Total avant frais', formatPdfAmount(amounts.baseBeforeFees), '#0f172a', true);
                 if (hasSplitFees) {
-                    drawTotalRow('Commission NewKet (2 %)', `+ ${formatPdfAmount(amounts.commissionAmount)}`);
-                    drawTotalRow('Frais protection acheteur (2,5 %)', `+ ${formatPdfAmount(amounts.payinFee)}`);
+                    const commLabel = String(amounts.commissionRatePct ?? 2).replace('.', ',');
+                    const payinLabel = String(amounts.payinRatePct ?? 2.5).replace('.', ',');
+                    drawTotalRow(`Commission NewKet (${commLabel} %)`, `+ ${formatPdfAmount(amounts.commissionAmount)}`);
+                    drawTotalRow(`Frais protection acheteur (${payinLabel} %)`, `+ ${formatPdfAmount(amounts.payinFee)}`);
                 } else {
                     drawTotalRow('Frais de service & protection', `+ ${formatPdfAmount(amounts.serviceFee)}`);
                 }

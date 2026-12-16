@@ -232,11 +232,11 @@
                                 <strong id="baseBeforeFeesValue" class="text-gray-900 font-bold"></strong>
                             </div>
                             <div id="commissionFeeRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-50">
-                                <span class="text-gray-500">Commission NewKet (2 %)</span>
+                                <span id="commissionFeeLabel" class="text-gray-500">Commission NewKet</span>
                                 <strong id="commissionFeeValue" class="text-gray-900 font-bold"></strong>
                             </div>
                             <div id="protectionFeeRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-50">
-                                <span class="text-gray-500">Frais protection acheteur (2,5 %)</span>
+                                <span id="protectionFeeLabel" class="text-gray-500">Frais protection acheteur</span>
                                 <strong id="protectionFeeValue" class="text-gray-900 font-bold"></strong>
                             </div>
                             <div id="payinFeeRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-50">
@@ -409,6 +409,12 @@
             }
             if (commissionFeeRow && protectionFeeRow) {
                 if (serviceFee > 0 && hasSplitFees) {
+                    const commLabel = String(data.order?.commission_rate ?? 2).replace('.', ',');
+                    const payinLabel = String(data.order?.payin_fee_rate ?? 2.5).replace('.', ',');
+                    const commLabelEl = document.getElementById('commissionFeeLabel');
+                    const protLabelEl = document.getElementById('protectionFeeLabel');
+                    if (commLabelEl) commLabelEl.textContent = `Commission NewKet (${commLabel} %)`;
+                    if (protLabelEl) protLabelEl.textContent = `Frais protection acheteur (${payinLabel} %)`;
                     commissionFeeRow.classList.remove('hidden');
                     protectionFeeRow.classList.remove('hidden');
                     document.getElementById('commissionFeeValue').textContent = `+ ${formatAmount(commissionAmount)}`;
