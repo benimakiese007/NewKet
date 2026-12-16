@@ -226,6 +226,14 @@ export const saveSettings = async (req, res, next) => {
         setIfColExists('pwaIcon192MaskableUrl', config.pwaIcon192MaskableUrl);
         setIfColExists('pwaIcon512MaskableUrl', config.pwaIcon512MaskableUrl);
 
+        const prevCommissionRate = Number(existingRow?.platform_commission_rate ?? existingRow?.platformCommissionRate ?? 2);
+        const nextCommissionRate = config.platformCommissionRate !== undefined
+            ? Number(config.platformCommissionRate)
+            : prevCommissionRate;
+        const commissionRateChanged = Number.isFinite(nextCommissionRate)
+            && nextCommissionRate >= 0
+            && Math.abs(nextCommissionRate - prevCommissionRate) > 0.0001;
+
         const { data, error } = await supabaseAdmin
             .from('settings')
             .upsert(payload)
@@ -239,7 +247,26 @@ export const saveSettings = async (req, res, next) => {
             console.error('Erreur Supabase dans saveSettings:', error);
             throw error;
         }
-        res.json({ success: true, data });
+
+        let commissionBroadcast = null;
+        if (commissionRateChanged) {
+            try {
+                const { default: NotificationService } = await import('../services/notificationService.js');
+                commissionBroadcast = await NotificationService.notifyAllUsersCommissionRateChanged({
+                    previousRate: prevCommissionRate,
+                    newRate: nextCommissionRate
+                });
+            } catch (notifErr) {
+                console.error('Erreur broadcast changement commission:', notifErr);
+            }
+        }
+
+        res.json({
+            success: true,
+            data,
+            commission_rate_changed: commissionRateChanged,
+            commission_broadcast: commissionBroadcast
+        });
     } catch (err) {
         console.error('Erreur saveSettings:', err);
         next(err);

@@ -304,6 +304,33 @@ const FcmService = {
     },
 
     /**
+     * Envoie une notification push FCM à tous les utilisateurs ayant un token actif.
+     */
+    async sendToAllUsers(payload) {
+        if (!isConfigured) return { sent: 0, total: 0 };
+
+        const { data, error } = await supabaseAdmin
+            .from('users')
+            .select('fcm_token')
+            .not('fcm_token', 'is', null);
+
+        if (error || !data || data.length === 0) {
+            return { sent: 0, total: 0 };
+        }
+
+        const uniqueTokens = Array.from(new Set(data.map(r => r.fcm_token).filter(Boolean)));
+        let sent = 0;
+        const BATCH_SIZE = 25;
+        for (let i = 0; i < uniqueTokens.length; i += BATCH_SIZE) {
+            const batch = uniqueTokens.slice(i, i + BATCH_SIZE);
+            const results = await Promise.all(batch.map(token => _sendToToken(token, payload)));
+            sent += results.filter(r => r.success).length;
+        }
+        console.log(`[FCM Broadcast] ${sent}/${uniqueTokens.length} push envoyés.`);
+        return { sent, total: uniqueTokens.length };
+    },
+
+    /**
      * Envoie un push FCM pour un message de chat 1vs1.
      * Utilisé quand le destinataire est hors de l'app (app native fermée).
      *

@@ -623,6 +623,73 @@ const NotificationService = {
         } catch (error) {
             console.error('[NotificationService] notifyEscrowReminder error:', error);
         }
+    },
+
+    async notifyAllUsersCommissionRateChanged({ previousRate, newRate }) {
+        try {
+            const formattedNew = String(Number(newRate)).replace('.', ',');
+            const title = `Mise à jour des frais NewKet (${formattedNew} %)`;
+            const message = `La commission plateforme NewKet passe à ${formattedNew} % pour les nouvelles commandes et les commandes non encore payées. Les commandes déjà payées ne sont pas modifiées.`;
+            const nowIso = new Date().toISOString();
+
+            const { data: users, error } = await supabaseAdmin
+                .from('users')
+                .select('id, email, role');
+
+            if (error) {
+                console.error('[NotificationService] notifyAllUsersCommissionRateChanged fetch users error:', error);
+            } else if (Array.isArray(users) && users.length > 0) {
+                const stamp = Date.now();
+                const rows = users.map((u) => {
+                    const role = String(u.role || '').toLowerCase();
+                    const targetRole = (role === 'vendor' || role === 'supplier' || role === 'seller') ? 'supplier' : 'customer';
+                    return {
+                        id: `notif-comm-${stamp}-${String(u.id).slice(0, 8)}`,
+                        user_id: u.id,
+                        user_email: u.email || null,
+                        title,
+                        message,
+                        type: 'info',
+                        target_role: targetRole,
+                        read: false,
+                        date: nowIso
+                    };
+                });
+
+                const BATCH_SIZE = 200;
+                for (let i = 0; i < rows.length; i += BATCH_SIZE) {
+                    const chunk = rows.slice(i, i + BATCH_SIZE);
+                    const { error: insErr } = await supabaseAdmin.from('notifications').insert(chunk);
+                    if (insErr) {
+                        console.error('[NotificationService] Batch insert commission notif error:', insErr.message);
+                    }
+                }
+            }
+
+            let fcmResult = { sent: 0, total: 0 };
+            if (FcmService.isConfigured()) {
+                fcmResult = await FcmService.sendToAllUsers({
+                    title,
+                    body: message,
+                    channelId: 'alerts',
+                    tag: 'commission-rate-update',
+                    data: {
+                        type: 'commission_rate_update',
+                        previous_rate: String(previousRate ?? ''),
+                        new_rate: String(newRate),
+                        url: '/catalog'
+                    }
+                });
+            }
+
+            return {
+                notified_users: Array.isArray(users) ? users.length : 0,
+                fcm_sent: fcmResult.sent || 0
+            };
+        } catch (error) {
+            console.error('[NotificationService] notifyAllUsersCommissionRateChanged error:', error);
+            return { notified_users: 0, fcm_sent: 0 };
+        }
     }
 };
 
