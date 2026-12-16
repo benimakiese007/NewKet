@@ -759,41 +759,27 @@ export const verifyInvoice = async (req, res, next) => {
             return res.status(400).json({ error: 'order_id est requis.' });
         }
 
-        const { data: order, error } = await client
-            .from('orders')
-            .select('id, created_at, status, payment_status, total, total_amount, subtotal_amount, merchandise_amount, delivery_fee_amount, promo_discount_amount, final_total_amount, items, customer_name, customer_email, vendor_id, user_id, customer_id, transaction_id, payment_locked_at, updated_at')
-            .eq('id', orderId)
-            .maybeSingle();
+        const result = await fetchInvoiceVerificationData(client, orderId, invoiceRef);
 
-        if (error || !order) {
-            console.error('[verifyInvoice] Supabase error:', error?.message, '| order:', order, '| orderId:', orderId);
+        if (result.error || !result.order) {
+            console.error('[verifyInvoice] Supabase error:', result.error?.message, '| order:', result.order, '| orderId:', orderId);
             return res.status(404).json({ error: 'Commande introuvable.' });
         }
 
-        // Récupérer vendeur et acheteur en parallèle depuis la table users
-        const [vendorRes, buyerRes] = await Promise.all([
-            order.vendor_id
-                ? client.from('users').select('name, company_name, shop_slug, username').eq('id', order.vendor_id).maybeSingle()
-                : Promise.resolve({ data: null }),
-            order.customer_id
-                ? client.from('users').select('name, shop_slug, username').eq('id', order.customer_id).maybeSingle()
-                : Promise.resolve({ data: null })
-        ]);
+        const {
+            order,
+            amounts,
+            invoiceReference,
+            referenceMatches,
+            isPaid,
+            verified,
+            vendorDisplayName,
+            vendorUsername,
+            buyerDisplayName,
+            buyerUsername
+        } = result;
 
-        const vendorUser = vendorRes.data;
-        const buyerUser = buyerRes.data;
-
-        const vendorDisplayName = vendorUser?.company_name || vendorUser?.name || order.customer_name || 'Vendeur NewKet';
-        const vendorUsername = vendorUser?.username ? `@${vendorUser.username}` : (vendorUser?.shop_slug ? `@${vendorUser.shop_slug}` : null);
-
-        const buyerDisplayName = buyerUser?.name || order.customer_name || 'Acheteur';
-        const buyerUsername = buyerUser?.username ? `@${buyerUser.username}` : (buyerUser?.shop_slug ? `@${buyerUser.shop_slug}` : null);
-
-        order.status = mapLegacyOrderStatus(order.status);
-        const amounts = getOrderAmountSummary(order);
-        const invoiceReference = computeInvoiceReference(order, amounts);
-        const referenceMatches = !invoiceRef || invoiceRef === invoiceReference;
-
+        res.setHeader('Cache-Control', 'no-store');
         return res.status(200).json({
             ok: true,
             order: {
@@ -803,10 +789,15 @@ export const verifyInvoice = async (req, res, next) => {
                 payment_status: order.payment_status,
                 total: amounts.total,
                 subtotal: amounts.subtotal,
+                items_subtotal: amounts.itemsSubtotal,
+                is_bargained: amounts.isBargained,
+                bargain_discount: amounts.bargainDiscount,
+                after_bargain: amounts.afterBargain,
                 delivery_fee: amounts.deliveryFee,
                 discount: amounts.discount,
                 base_before_fees: amounts.baseBeforeFees,
                 service_fee: amounts.serviceFee,
+                payin_fee: amounts.payinFee,
                 final_total: amounts.total,
                 items: Array.isArray(order.items) ? order.items.map((item) => ({
                     name: item?.name || 'Article',
@@ -820,8 +811,8 @@ export const verifyInvoice = async (req, res, next) => {
             },
             invoice_reference: invoiceReference,
             reference_matches: referenceMatches,
-            is_paid: isOrderPaidForInvoice(order),
-            verified: referenceMatches && isOrderPaidForInvoice(order)
+            is_paid: isPaid,
+            verified
         });
     } catch (error) {
         console.error('verifyInvoice error:', error);

@@ -48,8 +48,16 @@ export default defineConfig({
       injectRegister: 'auto',
       workbox: {
         navigateFallback: null,
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
-        maximumFileSizeToCacheInBytes: 5000000
+        maximumFileSizeToCacheInBytes: 5000000,
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
+            handler: 'NetworkOnly'
+          }
+        ]
       },
       manifest: false // We already have a manifest.json manually generated
     }),
