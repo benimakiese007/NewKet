@@ -104,7 +104,7 @@ const ProductManager = {
             if (!raw) return;
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed) && parsed.length > 0) {
-                this.products = parsed;
+                this.products = parsed.map(p => ({ ...p, _fromCache: true }));
                 // Notify UI immediately — no auth needed to display cached products
                 window.dispatchEvent(new CustomEvent('productsUpdated'));
             }
@@ -129,7 +129,7 @@ const ProductManager = {
                 try {
                     const parsed = JSON.parse(localCache);
                     if (parsed && Array.isArray(parsed) && parsed.length > 0) {
-                        this.products = parsed;
+                        this.products = parsed.map(p => ({ ...p, _fromCache: true }));
                         window.dispatchEvent(new CustomEvent('productsUpdated'));
                     }
                 } catch (e) {}
@@ -369,9 +369,10 @@ const ProductManager = {
             const mappedProducts = (products || []).map(p => this._mapProduct(p));
             this._currentPage = 1;
             
-            // Merge with existing products to avoid overwriting vendor products fetched concurrently
+            // Merge with existing non-cached products to avoid overwriting vendor products fetched concurrently
+            // while evicting stale/archived items that only came from localStorage cache.
             const newIds = new Set(mappedProducts.map(p => p.id));
-            const existingToKeep = this.products.filter(p => !newIds.has(p.id));
+            const existingToKeep = this.products.filter(p => !p._fromCache && !newIds.has(p.id));
             this.products = [...mappedProducts, ...existingToKeep];
 
             // Ensure pinned products are always fetched, even if older than the first page
