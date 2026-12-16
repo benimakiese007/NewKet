@@ -28,4 +28,17 @@ export const uploadAudioMiddleware = multer({
   limits: { fileSize: 5 * 1024 * 1024 } // 5 Mo max
 });
 
+export const uploadProductImageMiddleware = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 Mo max
+  fileFilter: (_req, file, cb) => {
+    const mime = String(file?.mimetype || '').toLowerCase();
+    if (mime.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Format de fichier non supporté. Seules les images sont autorisées.'));
+    }
+  }
+});
+
 export { cloudinary };

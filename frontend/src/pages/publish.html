@@ -1102,27 +1102,28 @@
                         }
                     }
 
-                    // Upload newly added files and collect their URLs
+                    // Upload newly added files to Cloudinary via backend API (keeps Supabase Storage free)
                     const uploadedUrls = [];
-                    if (window.SupabaseAdapter && window.SupabaseAdapter.uploadFile) {
+                    if (selectedFileBlobs.length > 0) {
+                        if (!window.ApiClient || typeof window.ApiClient.upload !== 'function') {
+                            throw new Error("Service d'upload indisponible. Rafraîchissez la page et réessayez.");
+                        }
                         for (let i = 0; i < selectedFileBlobs.length; i++) {
                             const file = selectedFileBlobs[i];
-                            const fileName = `${Date.now()}_${i}.${file.name?.split('.').pop() ?? 'jpeg'}`;
-                            if (typeof SupabaseAdapter.uploadImageBundle === 'function') {
-                                const bundle = await SupabaseAdapter.uploadImageBundle('product-images', fileName, file);
-                                if (bundle?.compositeUrl) {
-                                    uploadedUrls.push(bundle.compositeUrl);
-                                } else if (bundle?.publicUrl) {
-                                    uploadedUrls.push(bundle.publicUrl);
-                                }
+                            const formData = new FormData();
+                            formData.append('image', file);
+                            const res = await window.ApiClient.upload('/products/upload-image', formData, { suppressToast: true });
+                            if (res?.compositeUrl) {
+                                uploadedUrls.push(res.compositeUrl);
+                            } else if (res?.publicUrl) {
+                                uploadedUrls.push(res.publicUrl);
                             } else {
-                                const publicUrl = await SupabaseAdapter.uploadFile('product-images', fileName, file);
-                                if (publicUrl) uploadedUrls.push(publicUrl);
+                                throw new Error("Échec de l'envoi de l'image vers Cloudinary.");
                             }
                         }
                     }
 
-                    // Reconstruct finalImagePaths respecting the exact order of selectedProductImages
+// Reconstruct finalImagePaths respecting the exact order of selectedProductImages
                     let uploadIdx = 0;
                     let finalImagePaths = [];
                     for (let i = 0; i < selectedProductImages.length; i++) {

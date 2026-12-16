@@ -4,6 +4,7 @@ import { supabaseAdmin } from '../config/supabase.js';
 import { resolveStaffAccessByUser } from '../services/admin-security.service.js';
 import { flushCache } from '../middlewares/cache.js';
 import { auditProductImageNow } from '../services/product-image-watchdog.service.js';
+import { cloudinary } from '../middlewares/upload.middleware.js';
 
 // ─── Singleton Supabase client ─────────────────────────────────────────────
 // On réutilise une seule instance pour éviter la fuite de connexions WebSocket
@@ -636,6 +637,53 @@ export const searchByImage = async (req, res, next) => {
 
     } catch (err) {
         console.error('❌ searchByImage error:', err);
+        next(err);
+    }
+};
+
+/**
+ * POST /api/products/upload-image
+ * Upload d'une image produit vers Cloudinary (dossier newket_products)
+ * sans consommer le stockage Supabase.
+ */
+export const uploadProductImage = async (req, res, next) => {
+    try {
+        if (!await assertSupplierActor(req, res)) return;
+
+        if (!req.file || !req.file.buffer) {
+            return res.status(400).json({ error: 'Aucune image fournie.' });
+        }
+
+        const uploadResult = await new Promise((resolve, reject) => {
+            const stream = cloudinary.uploader.upload_stream(
+                {
+                    resource_type: 'image',
+                    folder: 'newket_products',
+                    public_id: `prod_${req.user.id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+                    transformation: [{ width: 2048, crop: 'limit', quality: 'auto:best', fetch_format: 'auto' }]
+                },
+                (error, result) => {
+                    if (error) return reject(error);
+                    resolve(result);
+                }
+            );
+            stream.end(req.file.buffer);
+        });
+
+        const fullUrl = uploadResult.secure_url;
+        const thumbUrl = fullUrl.includes('/upload/')
+            ? fullUrl.replace('/upload/', '/upload/c_limit,w_640,h_640,q_auto:good,f_auto/')
+            : fullUrl;
+
+        return res.json({
+            success: true,
+            publicUrl: fullUrl,
+            fullUrl,
+            thumbUrl,
+            compositeUrl: `${thumbUrl}||${fullUrl}`
+        });
+    } catch (err) {
+        console.error('❌ uploadProductImage error:', err);
         next(err);
     }
 };

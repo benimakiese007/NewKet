@@ -220,10 +220,13 @@ export const ApiClient = {
         const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
         const url = endpoint.startsWith('http') ? endpoint : `${baseUrl}${cleanEndpoint}`;
 
-        const baseHeaders = {
-            'Content-Type': 'application/json',
-            ...(options.headers || {})
-        };
+        const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+        const baseHeaders = isFormData
+            ? { ...(options.headers || {}) }
+            : {
+                'Content-Type': 'application/json',
+                ...(options.headers || {})
+            };
 
         const config = {
             ...options,
@@ -415,6 +418,9 @@ export const ApiClient = {
     },
     post(endpoint, body, options = {}) {
         return this.fetch(endpoint, { ...options, method: 'POST', body: JSON.stringify(body) });
+    },
+    upload(endpoint, formData, options = {}) {
+        return this.fetch(endpoint, { ...options, method: 'POST', body: formData });
     },
     put(endpoint, body, options = {}) {
         return this.fetch(endpoint, { ...options, method: 'PUT', body: JSON.stringify(body) });
