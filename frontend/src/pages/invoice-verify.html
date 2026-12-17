@@ -46,9 +46,14 @@
             .invoice-grid { grid-template-columns: 1fr; }
         }
 
+        .print-only { display: none; }
+
         @media print {
-            /* ===== RESET COMPLET DU LAYOUT POUR L'IMPRESSION ===== */
-            /* Le body utilise flex + min-h-screen + items-center → rendu blanc sur Chrome print */
+            /* ===== RESET COMPLET DU LAYOUT POUR L'IMPRESSION (1 PAGE A4) ===== */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
             html {
                 height: auto !important;
                 min-height: 0 !important;
@@ -61,25 +66,21 @@
                 background: #ffffff !important;
                 padding: 0 !important;
                 margin: 0 !important;
-                /* Reset Tailwind flex utilities */
                 flex-direction: unset !important;
                 align-items: unset !important;
                 justify-content: unset !important;
             }
-            /* Cacher les éléments non imprimables */
             .no-print,
+            .no-print *,
             nav,
             header,
-            footer {
-                display: none !important;
-            }
-            /* Cacher le fond décoratif (position:fixed) */
+            footer,
             [class*="inset-0"],
             [style*="position: fixed"],
             [style*="position:fixed"] {
                 display: none !important;
+                visibility: hidden !important;
             }
-            /* Reset main : my-auto (margin:auto) ne fonctionne pas en block print */
             main {
                 display: block !important;
                 max-width: 100% !important;
@@ -87,22 +88,62 @@
                 margin: 0 !important;
                 padding: 0 !important;
             }
-            /* Supprimer overflow:hidden et les ombres qui peuvent masquer le contenu */
             .invoice-card,
-            [class*="overflow-hidden"] {
+            .invoice-card * {
+                visibility: visible !important;
+            }
+            .invoice-card {
                 overflow: visible !important;
                 border: none !important;
                 box-shadow: none !important;
                 border-radius: 0 !important;
             }
-            /* S'assurer que le contenu de la facture est bien visible */
-            #contentState,
-            #contentState * {
-                visibility: visible !important;
+            .print-only {
+                display: flex !important;
+            }
+            .invoice-card-header {
+                padding: 8px 0 10px 0 !important;
+                margin-bottom: 10px !important;
+                flex-direction: row !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+            }
+            .invoice-card-body {
+                padding: 0 !important;
+            }
+            #contentState {
+                gap: 0 !important;
+            }
+            #contentState > * + * {
+                margin-top: 8px !important;
+            }
+            .invoice-grid {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+            }
+            .invoice-grid > div {
+                padding: 8px 10px !important;
+                border-radius: 8px !important;
+            }
+            .invoice-card .rounded-2xl {
+                padding: 10px 12px !important;
+                border-radius: 10px !important;
+            }
+            .invoice-card .space-y-2 > * + * {
+                margin-top: 4px !important;
+            }
+            #invoiceQrSection {
+                padding: 8px 12px !important;
+                margin-top: 8px !important;
+            }
+            #invoiceQrImage {
+                height: 64px !important;
+                width: 64px !important;
             }
             @page {
                 size: A4 portrait;
-                margin: 10mm;
+                margin: 10mm 12mm;
             }
         }
     </style>
@@ -135,21 +176,26 @@
 
         <div class="invoice-card bg-white border border-gray-100/80 rounded-3xl sm:rounded-[32px] shadow-xl shadow-gray-200/50 overflow-hidden">
             
-            <!-- En-tête épuré et minimaliste (sans bandeau) -->
-            <div class="p-5 sm:p-6 pb-4 border-b border-gray-100 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-3">
+            <!-- En-tête officiel (avec logo + infos NewKet à l'écran et à l'impression) -->
+            <div class="invoice-card-header p-5 sm:p-6 pb-4 border-b border-gray-100 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                    <img src="/icons/icon-512-v2.png" alt="NewKet" class="h-9 w-9 object-contain rounded-xl shadow-sm border border-gray-100 shrink-0">
+                    <img src="/icons/icon-512-v2.png" alt="NewKet" class="h-10 w-10 object-contain rounded-xl shadow-sm border border-gray-100 shrink-0">
                     <div class="min-w-0">
-                        <div class="text-[10px] font-black uppercase tracking-widest text-gray-400">Certificat officiel</div>
-                        <h1 class="text-base sm:text-lg font-bold text-gray-900">Vérification de facture</h1>
+                        <div class="text-sm sm:text-base font-black text-gray-900 leading-tight">NewKet</div>
+                        <div class="text-[11px] font-medium text-gray-500">NewKet EMarket - Marketplace Sécurisée</div>
+                        <div class="text-[10px] text-gray-400">Kinshasa, République Démocratique du Congo</div>
                     </div>
                 </div>
-                <div id="referenceMatchBadge" class="inline-flex rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider status-warning shrink-0">
-                    Contrôle...
+                <div class="flex flex-col items-start sm:items-end gap-1 shrink-0">
+                    <div class="text-[11px] font-black uppercase tracking-wider text-gray-900">FACTURE OFFICIELLE</div>
+                    <div id="referenceMatchBadge" class="inline-flex rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider status-warning shrink-0">
+                        Contrôle...
+                    </div>
+                    <div id="headerIssuedDate" class="text-[10px] text-gray-500 font-medium hidden"></div>
                 </div>
             </div>
 
-            <div class="p-5 sm:p-6 space-y-5">
+            <div class="invoice-card-body p-5 sm:p-6 space-y-5">
                 <!-- État de chargement -->
                 <div id="loadingState" class="rounded-2xl border border-gray-100 bg-gray-50/80 p-8 text-center">
                     <div class="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm">
@@ -262,7 +308,7 @@
                     </div>
 
                     <!-- Boutons d'actions épurés -->
-                    <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <div class="no-print flex flex-col sm:flex-row gap-3 pt-2">
                         <a href="/" class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-xs font-bold uppercase tracking-wider text-gray-800 transition-all hover:bg-gray-50 active:scale-95 shadow-sm">
                             <iconify-icon icon="solar:home-2-linear" width="16"></iconify-icon>
                             Accueil
@@ -271,6 +317,16 @@
                             Ouvrir mes commandes
                             <iconify-icon icon="solar:alt-arrow-right-linear" width="16"></iconify-icon>
                         </a>
+                    </div>
+
+                    <!-- Pied de page officiel à l'impression (identique au PDF) -->
+                    <div class="print-only pt-3 mt-2 border-t border-gray-200 items-end justify-between gap-4 text-[9px] text-gray-500">
+                        <div>
+                            <div class="font-bold text-gray-800">NewKet EMarket</div>
+                            <div>https://newket.vercel.app • newketmarket@gmail.com</div>
+                            <div>Paiement sécurisé par NewKet Escrow • Facture certifiée numériquement.</div>
+                        </div>
+                        <div class="font-semibold text-gray-600 shrink-0">Page 1 / 1</div>
                     </div>
                 </div>
             </div>
@@ -347,6 +403,16 @@
             contentState.classList.remove('hidden');
 
             document.getElementById('invoiceReference').textContent = data.invoice_reference || invoiceRef || '—';
+            const headerDateEl = document.getElementById('headerIssuedDate');
+            if (headerDateEl && data.order?.date) {
+                try {
+                    const dt = new Date(data.order.date);
+                    const dateTxt = dt.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+                    const timeTxt = dt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    headerDateEl.textContent = `Émise le ${dateTxt} à ${timeTxt}`;
+                    headerDateEl.classList.remove('hidden');
+                } catch (_) {}
+            }
             document.getElementById('orderId').textContent = `#${data.order?.id || orderId}`;
             document.getElementById('vendorName').textContent = data.order?.vendor_username || data.order?.vendor_name || 'Vendeur NewKet';
             document.getElementById('buyerName').textContent = data.order?.buyer_username || data.order?.buyer_name || 'Acheteur';
