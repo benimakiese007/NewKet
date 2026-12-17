@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <title>Simulateur V4 — Remboursement Total &amp; Partiel NewKet</title>
+    <script src="/vendor/iconify-icon.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/assets/css/input.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-btn.active { background: #000; color: #fff; border-color: #000; }
+        .policy-card.active { border-color: #000; background: #f8fafc; box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
+    </style>
+</head>
+
+<body class="bg-[#f8fafc] text-gray-900 font-sans min-h-screen">
+<main class="max-w-2xl mx-auto px-4 pt-4 sm:pt-8 pb-20">
+
+    <!-- Top nav -->
+    <div class="flex items-center justify-between pb-4 border-b border-gray-200/70 mb-5">
+        <div class="flex items-center gap-2 flex-wrap">
+            <a href="/" class="inline-flex items-center gap-1.5 text-xs font-black text-gray-500 hover:text-black bg-white px-3 py-1.5 rounded-full border border-gray-200 shadow-sm">
+                <iconify-icon icon="solar:arrow-left-linear" width="15"></iconify-icon>
+                <span>Accueil</span>
+            </a>
+            <a href="/simulateur" class="inline-flex items-center gap-1 text-[11px] font-bold text-gray-500 hover:text-black bg-white px-2.5 py-1.5 rounded-full border border-gray-200 shadow-sm">V1</a>
+            <a href="/simulateurV2" class="inline-flex items-center gap-1 text-[11px] font-bold text-gray-500 hover:text-black bg-white px-2.5 py-1.5 rounded-full border border-gray-200 shadow-sm">V2</a>
+            <a href="/simulateurV3" class="inline-flex items-center gap-1 text-[11px] font-bold text-gray-500 hover:text-black bg-white px-2.5 py-1.5 rounded-full border border-gray-200 shadow-sm">V3</a>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-[10px] font-black uppercase tracking-widest bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md">Remboursement</span>
+            <img src="/icons/icon-512-v2.png" alt="NewKet" class="h-6 w-auto object-contain">
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="mb-5">
+        <h1 class="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight flex items-center gap-2 flex-wrap">
+            <span>Simulateur Remboursement</span>
+            <span class="text-xs bg-black text-white font-black px-2 py-0.5 rounded-lg">V4</span>
+        </h1>
+        <p class="text-gray-500 text-xs sm:text-sm mt-1">
+            Modèle financier complet des remboursements <strong>Total</strong> &amp; <strong>Partiel</strong> — où va chaque franc entre Acheteur, Vendeur, FlexPay et NewKet.
+        </p>
+    </div>
+
+    <div class="space-y-4">
+
+        <!-- 1. Montants initiaux de la commande -->
+        <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-gray-400">
+                    <iconify-icon icon="solar:bag-4-bold" width="16" class="text-gray-900"></iconify-icon>
+                    <span>1. Commande Payée au Checkout</span>
+                </div>
+                <button type="button" onclick="loadExample()" class="text-[11px] font-black px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-800 transition-colors">
+                    Charger exemple (39 600 FC)
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                    <label for="baseAmount" class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Base remboursable — Total avant frais (FC)</label>
+                    <input id="baseAmount" type="number" value="39600" step="100" min="0" inputmode="numeric"
+                        class="w-full bg-transparent text-xl font-black text-gray-900 outline-none border-b-2 border-gray-200 focus:border-black pb-1 font-mono">
+                </div>
+                <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100">
+                    <div class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Taux actifs</div>
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <div>
+                            <label for="nkRate" class="block text-[9px] font-bold text-gray-500">NewKet %</label>
+                            <input id="nkRate" type="number" value="2" step="0.5" min="0" max="20"
+                                class="w-full bg-white rounded-lg px-2 py-1 text-xs font-black border border-gray-200 font-mono">
+                        </div>
+                        <div>
+                            <label for="payinRate" class="block text-[9px] font-bold text-gray-500">Pay-in %</label>
+                            <input id="payinRate" type="number" value="2.5" step="0.1" min="0" max="15"
+                                class="w-full bg-white rounded-lg px-2 py-1 text-xs font-black border border-gray-200 font-mono">
+                        </div>
+                        <div>
+                            <label for="payoutRate" class="block text-[9px] font-bold text-gray-500">Pay-out %</label>
+                            <input id="payoutRate" type="number" value="2" step="0.1" min="0" max="15"
+                                class="w-full bg-white rounded-lg px-2 py-1 text-xs font-black border border-gray-200 font-mono">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rappel séquestre -->
+            <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-2xl p-3 border border-slate-200/70 text-xs">
+                <div>
+                    <div class="text-[9px] font-black uppercase text-gray-400">Payé par l'acheteur</div>
+                    <div id="hdr_client_paid" class="font-mono font-black text-gray-900 mt-0.5">41 427,69 FC</div>
+                </div>
+                <div>
+                    <div class="text-[9px] font-black uppercase text-gray-400">FlexPay Pay-In gardé</div>
+                    <div id="hdr_payin" class="font-mono font-black text-red-600 mt-0.5">1 035,69 FC</div>
+                </div>
+                <div>
+                    <div class="text-[9px] font-black uppercase text-gray-400">Dispo en séquestre</div>
+                    <div id="hdr_escrow" class="font-mono font-black text-emerald-700 mt-0.5">40 392 FC</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Paramètres du Remboursement -->
+        <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
+            <div class="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-gray-400">
+                <iconify-icon icon="solar:refresh-circle-bold" width="16" class="text-gray-900"></iconify-icon>
+                <span>2. Type &amp; Règles du Remboursement</span>
+            </div>
+
+            <!-- Type : Total vs Partiel -->
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btnModeFull" onclick="setRefundMode('FULL')"
+                    class="tab-btn active py-3 px-4 rounded-2xl border border-gray-200 text-xs font-black uppercase tracking-wider transition-all">
+                    Remboursement Total
+                </button>
+                <button type="button" id="btnModePartial" onclick="setRefundMode('PARTIAL')"
+                    class="tab-btn py-3 px-4 rounded-2xl border border-gray-200 bg-white text-gray-700 text-xs font-black uppercase tracking-wider transition-all">
+                    Remboursement Partiel
+                </button>
+            </div>
+
+            <!-- Montant partiel -->
+            <div id="partialBox" class="hidden bg-amber-50/80 border border-amber-200 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="partialClientAmount" class="text-xs font-black text-amber-950">Part accordée au client (FC)</label>
+                    <span class="text-xs font-mono font-black text-amber-800">Reste vendeur : <strong id="partialVendorShare">29 600 FC</strong></span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-center">
+                    <input id="partialClientSlider" type="range" min="0" max="39600" value="10000" step="100"
+                        class="w-full h-2 bg-amber-200 rounded-lg appearance-none cursor-pointer accent-black">
+                    <input id="partialClientAmount" type="number" value="10000" step="100" min="0"
+                        class="w-full sm:w-36 bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-black font-mono text-right outline-none focus:border-black">
+                </div>
+            </div>
+
+            <!-- Fautif (qui paie les 2% FlexPay Out du virement retour ?) -->
+            <div class="space-y-2">
+                <div class="text-[10px] font-black uppercase tracking-widest text-gray-400">Qui est fautif (qui supporte les 2 % FlexPay Out du retour) ?</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button type="button" id="btnFaultVendor" onclick="setFaultParty('VENDOR')"
+                        class="policy-card active text-left p-3.5 rounded-2xl border-2 border-gray-200 transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-gray-900">Faute du Vendeur</span>
+                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Client 100 % net</span>
+                        </div>
+                        <p class="text-[11px] text-gray-500 mt-1">Le client reçoit sa part pile sans déduction des 2 % FlexPay Out.</p>
+                    </button>
+                    <button type="button" id="btnFaultBuyer" onclick="setFaultParty('BUYER')"
+                        class="policy-card text-left p-3.5 rounded-2xl border-2 border-gray-200 bg-white transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-gray-900">Faute de l'Acheteur</span>
+                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Client − 2 %</span>
+                        </div>
+                        <p class="text-[11px] text-gray-500 mt-1">Les 2 % FlexPay Out sont déduits du virement envoyé à l'acheteur.</p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Politique CEO : NewKet garde-t-il 2% sur la part remboursée ? -->
+            <div class="space-y-2 pt-2 border-t border-gray-100">
+                <div class="text-[10px] font-black uppercase tracking-widest text-gray-400">Décision CEO — Commission NewKet (2 %) sur la part remboursée</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button type="button" id="btnNkZero" onclick="setNkRefundPolicy('ZERO')"
+                        class="policy-card active text-left p-3.5 rounded-2xl border-2 border-gray-200 transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-gray-900">0 % NewKet sur le remboursé</span>
+                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">Recommandé</span>
+                        </div>
+                        <p class="text-[11px] text-gray-500 mt-1">Sur la part remboursée, les 2 % NewKet du checkout servent à payer le virement retour FlexPay Out.</p>
+                    </button>
+                    <button type="button" id="btnNkKeep" onclick="setNkRefundPolicy('KEEP')"
+                        class="policy-card text-left p-3.5 rounded-2xl border-2 border-gray-200 bg-white transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-gray-900">NewKet garde 2 % partout</span>
+                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">Strict</span>
+                        </div>
+                        <p class="text-[11px] text-gray-500 mt-1">NewKet garde ses 2 % même sur le remboursé (en Full Refund, seul le client peut absorber FlexPay Out).</p>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Les 4 Commissions & Mouvements détaillés -->
+        <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
+            <div class="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-gray-400">
+                <iconify-icon icon="solar:layers-bold" width="16" class="text-gray-900"></iconify-icon>
+                <span>3. Les 4 Mouvements de Commissions</span>
+            </div>
+
+            <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-red-50/70 border border-red-100">
+                    <div>
+                        <div class="font-black text-red-950">1. FlexPay Pay-In (Entrée)</div>
+                        <div class="text-[10px] text-red-700">Prélevé à l'achat sur le total client — jamais remboursé par FlexPay</div>
+                    </div>
+                    <strong id="m_payin" class="font-mono text-sm font-black text-red-700">1 035,69 FC</strong>
+                </div>
+
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-blue-50/70 border border-blue-100">
+                    <div>
+                        <div class="font-black text-blue-950">2. Commission NewKet (Checkout)</div>
+                        <div id="m_nk_desc" class="text-[10px] text-blue-700">2 % sur la base — disponible en séquestre</div>
+                    </div>
+                    <strong id="m_nk" class="font-mono text-sm font-black text-blue-700">792 FC</strong>
+                </div>
+
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-amber-50/70 border border-amber-100">
+                    <div>
+                        <div class="font-black text-amber-950">3. FlexPay Pay-Out Client (Virement retour)</div>
+                        <div id="m_pout_client_desc" class="text-[10px] text-amber-700">2 % sur la part remboursée au client</div>
+                    </div>
+                    <strong id="m_pout_client" class="font-mono text-sm font-black text-amber-800">792 FC</strong>
+                </div>
+
+                <div id="row_pout_vendor" class="hidden flex items-center justify-between p-3 rounded-2xl bg-purple-50/70 border border-purple-100">
+                    <div>
+                        <div class="font-black text-purple-950">4. FlexPay Pay-Out Vendeur (Virement solde)</div>
+                        <div id="m_pout_vendor_desc" class="text-[10px] text-purple-700">2 % sur la part restante versée au vendeur</div>
+                    </div>
+                    <strong id="m_pout_vendor" class="font-mono text-sm font-black text-purple-800">0 FC</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Bilan Final par Acteur -->
+        <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-gray-400">
+                    <iconify-icon icon="solar:chart-square-bold" width="16" class="text-gray-900"></iconify-icon>
+                    <span>4. Qui Reçoit Combien (Virements Réels)</span>
+                </div>
+                <span id="scenarioTag" class="text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">FULL REFUND</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                    <div class="text-[10px] font-black uppercase text-emerald-700">Acheteur reçoit (Mobile Money)</div>
+                    <div id="res_client" class="text-xl font-black font-mono text-emerald-950 mt-1">39 600 FC</div>
+                    <div id="res_client_sub" class="text-[10px] text-emerald-700 mt-0.5">100 % de la base</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div class="text-[10px] font-black uppercase text-slate-600">Vendeur reçoit (Mobile Money)</div>
+                    <div id="res_vendor" class="text-xl font-black font-mono text-slate-900 mt-1">0 FC</div>
+                    <div id="res_vendor_sub" class="text-[10px] text-slate-500 mt-0.5">Aucun virement</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-red-50 border border-red-200">
+                    <div class="text-[10px] font-black uppercase text-red-700">FlexPay total (In + Out)</div>
+                    <div id="res_flexpay" class="text-xl font-black font-mono text-red-900 mt-1">1 827,69 FC</div>
+                    <div id="res_flexpay_sub" class="text-[10px] text-red-700 mt-0.5">Pay-in + Pay-out</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200">
+                    <div class="text-[10px] font-black uppercase text-blue-700">NewKet Marge Nette</div>
+                    <div id="res_newket" class="text-xl font-black font-mono text-blue-950 mt-1">0 FC</div>
+                    <div id="res_newket_sub" class="text-[10px] text-blue-700 mt-0.5">Équilibre séquestre</div>
+                </div>
+            </div>
+
+            <!-- Explication claire + preuve comptable -->
+            <div id="explainBox" class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs text-gray-700 space-y-1.5 leading-relaxed"></div>
+            <div id="proofBar" class="p-3 rounded-2xl bg-emerald-950 text-emerald-100 text-[11px] font-mono font-bold text-center"></div>
+        </section>
+
+    </div>
+</main>
+
+<script>
+    let refundMode = 'FULL'; // 'FULL' | 'PARTIAL'
+    let faultParty = 'VENDOR'; // 'VENDOR' | 'BUYER'
+    let nkPolicy = 'ZERO'; // 'ZERO' | 'KEEP'
+
+    function fmt(n) {
+        const val = Math.round((Number(n) || 0) * 100) / 100;
+        const hasDecimals = Math.abs(val - Math.round(val)) > 0.005;
+        return val.toLocaleString('fr-FR', {
+            minimumFractionDigits: hasDecimals ? 2 : 0,
+            maximumFractionDigits: hasDecimals ? 2 : 0
+        }) + ' FC';
+    }
+
+    function loadExample() {
+        document.getElementById('baseAmount').value = 39600;
+        document.getElementById('nkRate').value = 2;
+        document.getElementById('payinRate').value = 2.5;
+        document.getElementById('payoutRate').value = 2;
+        document.getElementById('partialClientAmount').value = 10000;
+        calc();
+    }
+
+    function setRefundMode(mode) {
+        refundMode = mode;
+        document.getElementById('btnModeFull').classList.toggle('active', mode === 'FULL');
+        document.getElementById('btnModePartial').classList.toggle('active', mode === 'PARTIAL');
+        document.getElementById('partialBox').classList.toggle('hidden', mode !== 'PARTIAL');
+        calc();
+    }
+
+    function setFaultParty(party) {
+        faultParty = party;
+        document.getElementById('btnFaultVendor').classList.toggle('active', party === 'VENDOR');
+        document.getElementById('btnFaultBuyer').classList.toggle('active', party === 'BUYER');
+        calc();
+    }
+
+    function setNkRefundPolicy(policy) {
+        nkPolicy = policy;
+        document.getElementById('btnNkZero').classList.toggle('active', policy === 'ZERO');
+        document.getElementById('btnNkKeep').classList.toggle('active', policy === 'KEEP');
+        calc();
+    }
+
+    function calc() {
+        const base = Math.max(0, parseFloat(document.getElementById('baseAmount').value) || 0);
+        const nkRate = Math.max(0, parseFloat(document.getElementById('nkRate').value) || 0) / 100;
+        const payinRate = Math.max(0, parseFloat(document.getElementById('payinRate').value) || 0) / 100;
+        const payoutRate = Math.max(0, parseFloat(document.getElementById('payoutRate').value) || 0) / 100;
+
+        // 1. Flux checkout (identique V3)
+        const nkCheckout = Math.round(base * nkRate * 100) / 100;
+        const escrowDispo = Math.round((base + nkCheckout) * 100) / 100;
+        const clientPaid = payinRate < 1 ? Math.round((escrowDispo / (1 - payinRate)) * 100) / 100 : escrowDispo;
+        const payinFee = Math.round((clientPaid - escrowDispo) * 100) / 100;
+
+        document.getElementById('hdr_client_paid').textContent = fmt(clientPaid);
+        document.getElementById('hdr_payin').textContent = fmt(payinFee);
+        document.getElementById('hdr_escrow').textContent = fmt(escrowDispo);
+
+        // Slider bornes partiel
+        const slider = document.getElementById('partialClientSlider');
+        const inputPartial = document.getElementById('partialClientAmount');
+        if (slider) slider.max = Math.max(100, base);
+        let clientShare = refundMode === 'FULL'
+            ? base
+            : Math.min(base, Math.max(0, parseFloat(inputPartial?.value) || 0));
+        if (refundMode === 'PARTIAL' && slider) slider.value = clientShare;
+        const vendorShare = Math.max(0, Math.round((base - clientShare) * 100) / 100);
+        document.getElementById('partialVendorShare').textContent = fmt(vendorShare);
+
+        // 2. Calcul des 2 virements sortants
+        const payoutClient = Math.round(clientShare * payoutRate * 100) / 100;
+        const payoutVendor = Math.round(vendorShare * payoutRate * 100) / 100;
+
+        // Commission NewKet théorique sur chaque part
+        const nkOnVendorShare = Math.round(vendorShare * nkRate * 100) / 100;
+        const nkOnRefundedShare = nkPolicy === 'KEEP' ? Math.round(clientShare * nkRate * 100) / 100 : 0;
+
+        let clientReceives = 0;
+        let vendorReceives = 0;
+        let newketNet = 0;
+        let noteLines = [];
+
+        if (refundMode === 'FULL') {
+            document.getElementById('row_pout_vendor').classList.add('hidden');
+            document.getElementById('scenarioTag').textContent = 'FULL REFUND';
+
+            if (faultParty === 'VENDOR') {
+                if (nkPolicy === 'ZERO') {
+                    // Option 2 V3 : client 100% net, NewKet cède sa comm checkout pour payer FlexPay Out
+                    clientReceives = base;
+                    newketNet = Math.round((nkCheckout - payoutClient) * 100) / 100;
+                    noteLines.push(`• Faute du vendeur & 0 % NewKet : le client reçoit <strong>${fmt(clientReceives)}</strong> (100 % de la base).`);
+                    noteLines.push(`• Le vendeur ne recevant rien (0 FC), les 2 % FlexPay Out (${fmt(payoutClient)}) sont couverts par la commission checkout (${fmt(nkCheckout)}).`);
+                } else {
+                    // Impossible de prendre 2% NewKet ET 2% FlexPay Out sans couper le client (pas de wallet vendeur)
+                    clientReceives = Math.max(0, Math.round((base - payoutClient) * 100) / 100);
+                    newketNet = nkCheckout;
+                    noteLines.push(`• ⚠️ <strong>Sans Wallet vendeur</strong>, le vendeur reçoit 0 FC : pour que NewKet garde ses ${fmt(nkCheckout)}, les 2 % FlexPay Out (${fmt(payoutClient)}) sont forcément déduits du virement client.`);
+                    noteLines.push(`• Le client reçoit donc <strong>${fmt(clientReceives)}</strong>.`);
+                }
+            } else {
+                // Faute acheteur : acheteur paie FlexPay Out
+                clientReceives = Math.max(0, Math.round((base - payoutClient) * 100) / 100);
+                newketNet = nkPolicy === 'KEEP'
+                    ? nkCheckout
+                    : Math.round((nkCheckout - 0) * 100) / 100; // si ZERO sur remboursé, l'excédent non distribué reste ou est rendu
+                if (nkPolicy === 'ZERO') {
+                    // Si NewKet ne garde rien ET l'acheteur paie FlexPay Out, la comm checkout reste non facturée (= client paierait moins ou NewKet garde nkCheckout)
+                    newketNet = nkCheckout;
+                    noteLines.push(`• Faute de l'acheteur : les 2 % FlexPay Out (${fmt(payoutClient)}) sont coupés sur son virement ➔ il reçoit <strong>${fmt(clientReceives)}</strong>.`);
+                    noteLines.push(`• Comme la somme en séquestre est ${fmt(escrowDispo)}, les ${fmt(nkCheckout)} du checkout restent chez NewKet (à moins de ne pas les avoir facturés au départ).`);
+                } else {
+                    noteLines.push(`• Faute de l'acheteur : il reçoit <strong>${fmt(clientReceives)}</strong> (base − ${fmt(payoutClient)} FlexPay Out) et NewKet garde <strong>+${fmt(newketNet)}</strong>.`);
+                }
+            }
+        } else {
+            document.getElementById('row_pout_vendor').classList.remove('hidden');
+            document.getElementById('scenarioTag').textContent = 'PARTIAL REFUND';
+
+            // Part vendeur brute avant pénalité éventuelle
+            const vendorBasePayout = Math.max(0, Math.round((vendorShare - payoutVendor) * 100) / 100);
+
+            if (faultParty === 'VENDOR') {
+                clientReceives = clientShare;
+                if (nkPolicy === 'ZERO') {
+                    // NewKet cède sa comm sur la part remboursée pour couvrir payoutClient, et garde sa comm sur la part vendeur
+                    vendorReceives = vendorBasePayout;
+                    newketNet = Math.round((escrowDispo - clientReceives - vendorReceives - payoutClient - payoutVendor) * 100) / 100;
+                    noteLines.push(`• Client reçoit sa part <strong>100 % nette : ${fmt(clientReceives)}</strong> (FlexPay Out ${fmt(payoutClient)} couvert par NewKet).`);
+                    noteLines.push(`• Vendeur reçoit sa part <strong>${fmt(vendorReceives)}</strong> (${fmt(vendorShare)} − ${fmt(payoutVendor)} FlexPay Out vendeur).`);
+                    noteLines.push(`• NewKet garde <strong>+${fmt(newketNet)}</strong> (sa commission uniquement sur les ${fmt(vendorShare)} vendus).`);
+                } else {
+                    // NewKet garde 2% partout -> on impute les 2% FlexPay Out du client sur le virement du vendeur fautif !
+                    vendorReceives = Math.max(0, Math.round((vendorBasePayout - payoutClient) * 100) / 100);
+                    newketNet = Math.round((escrowDispo - clientReceives - vendorReceives - payoutClient - payoutVendor) * 100) / 100;
+                    noteLines.push(`• Faute du vendeur & NewKet garde 2 % partout : le client reçoit <strong>${fmt(clientReceives)}</strong> pile.`);
+                    noteLines.push(`• Les 2 % FlexPay Out du virement client (${fmt(payoutClient)}) sont coupés sur le virement du vendeur fautif ➔ Vendeur reçoit <strong>${fmt(vendorReceives)}</strong>.`);
+                    noteLines.push(`• NewKet garde l'intégralité de sa commission : <strong>+${fmt(newketNet)}</strong>.`);
+                }
+            } else {
+                // Faute acheteur : acheteur paie son propre FlexPay Out
+                clientReceives = Math.max(0, Math.round((clientShare - payoutClient) * 100) / 100);
+                vendorReceives = vendorBasePayout;
+                newketNet = Math.round((escrowDispo - clientReceives - vendorReceives - payoutClient - payoutVendor) * 100) / 100;
+                noteLines.push(`• Faute de l'acheteur : il paie les 2 % FlexPay Out (${fmt(payoutClient)}) sur son virement ➔ il reçoit <strong>${fmt(clientReceives)}</strong>.`);
+                noteLines.push(`• Vendeur reçoit <strong>${fmt(vendorReceives)}</strong> (${fmt(vendorShare)} − ${fmt(payoutVendor)} FlexPay Out).`);
+                noteLines.push(`• NewKet encaisse <strong>+${fmt(newketNet)}</strong>.`);
+            }
+        }
+
+        const flexpayTotal = Math.round((payinFee + payoutClient + payoutVendor) * 100) / 100;
+
+        document.getElementById('m_payin').textContent = fmt(payinFee);
+        document.getElementById('m_nk').textContent = fmt(nkCheckout);
+        document.getElementById('m_pout_client').textContent = fmt(payoutClient);
+        document.getElementById('m_pout_client_desc').textContent = `${(payoutRate*100).toFixed(1)} % sur ${fmt(clientShare)} remboursés au client`;
+        document.getElementById('m_pout_vendor').textContent = fmt(payoutVendor);
+        document.getElementById('m_pout_vendor_desc').textContent = `${(payoutRate*100).toFixed(1)} % sur ${fmt(vendorShare)} gardés par le vendeur`;
+
+        document.getElementById('res_client').textContent = fmt(clientReceives);
+        document.getElementById('res_client_sub').textContent = faultParty === 'VENDOR' ? 'Part 100 % nette' : 'Après −2 % FlexPay Out';
+        document.getElementById('res_vendor').textContent = fmt(vendorReceives);
+        document.getElementById('res_vendor_sub').textContent = vendorReceives > 0 ? 'Après FlexPay Out' : 'Aucun virement';
+        document.getElementById('res_flexpay').textContent = fmt(flexpayTotal);
+        document.getElementById('res_flexpay_sub').textContent = `${fmt(payinFee)} In + ${fmt(payoutClient + payoutVendor)} Out`;
+        document.getElementById('res_newket').textContent = (newketNet >= 0 ? '+' : '') + fmt(newketNet);
+        document.getElementById('res_newket_sub').textContent = newketNet === 0 ? 'Équilibre exact (0 FC)' : 'Marge nette plateforme';
+
+        document.getElementById('explainBox').innerHTML = noteLines.join('');
+
+        const totalCheck = Math.round((clientReceives + vendorReceives + flexpayTotal + newketNet) * 100) / 100;
+        const diff = Math.abs(totalCheck - clientPaid);
+        document.getElementById('proofBar').textContent = diff < 0.05
+            ? `✅ ÉQUILIBRE PARFAIT : ${fmt(clientReceives)} (Client) + ${fmt(vendorReceives)} (Vendeur) + ${fmt(flexpayTotal)} (FlexPay) + ${fmt(newketNet)} (NewKet) = ${fmt(clientPaid)}`
+            : `⚠️ Écart détecté : ${diff.toFixed(2)} FC`;
+    }
+
+    ['baseAmount', 'nkRate', 'payinRate', 'payoutRate', 'partialClientAmount'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', calc);
+    });
+    document.getElementById('partialClientSlider')?.addEventListener('input', (e) => {
+        document.getElementById('partialClientAmount').value = e.target.value;
+        calc();
+    });
+
+    calc();
+</script>
+</body>
+</html>
