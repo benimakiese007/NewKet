@@ -40,10 +40,14 @@
     <main class="max-w-xl mx-auto px-4 pt-4 sm:pt-8">
         <!-- Barre supérieure discrète -->
         <div class="flex items-center justify-between pb-4 border-b border-gray-200/60 mb-6">
-            <a href="/" class="inline-flex items-center gap-1.5 text-xs font-black text-gray-500 hover:text-black transition-colors">
-                <iconify-icon icon="solar:arrow-left-linear" width="16"></iconify-icon>
-                <span>Retour à NewKet</span>
-            </a>
+            <div class="flex items-center gap-2">
+                <a href="/" class="inline-flex items-center gap-1.5 text-xs font-black text-gray-500 hover:text-black transition-colors">
+                    <iconify-icon icon="solar:arrow-left-linear" width="16"></iconify-icon>
+                    <span>Retour à NewKet</span>
+                </a>
+                <a href="/simulateurV2" class="inline-flex items-center gap-1 text-[11px] font-bold text-gray-500 hover:text-black bg-white px-2.5 py-1 rounded-full border border-gray-200 shadow-sm">V2</a>
+                <a href="/simulateurV3" class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 shadow-sm">V3</a>
+            </div>
             <img src="/icons/icon-512-v2.png" alt="NewKet" class="h-6 w-auto object-contain">
         </div>
 
@@ -250,6 +254,10 @@
                         </button>
                         <div id="payinDetailsBox" class="hidden mt-2 p-2.5 rounded-xl bg-gray-50 border border-gray-200 text-[11px] text-gray-600 space-y-1 leading-relaxed"></div>
                     </div>
+                    <div class="flex justify-between py-1.5 font-bold text-emerald-800 bg-emerald-50/70 px-3 rounded-xl">
+                        <span>= Frais de protection (affiché client)</span>
+                        <strong id="r_frais_protection_total" class="font-mono">+2 058,46 FC</strong>
+                    </div>
                 </div>
 
                 <!-- Carte Total Acheteur -->
@@ -404,6 +412,8 @@
             document.getElementById('r_comm_nk').textContent = '+' + fmt(commNewket);
             document.getElementById('r_payin_line_pct').textContent = (payinRate * 100).toFixed(1) + '%';
             document.getElementById('r_payin_line').textContent = '+' + fmt(payinFee);
+            const fpTotalEl = document.getElementById('r_frais_protection_total');
+            if (fpTotalEl) fpTotalEl.textContent = '+' + fmt(commNewket + payinFee);
 
             const remainPct = Math.round((1 - payinRate) * 1000) / 10;
             const remainRatio = (1 - payinRate).toFixed(3).replace('.', ',');

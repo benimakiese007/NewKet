@@ -94,6 +94,9 @@
             <a href="/simulateur" class="inline-flex items-center gap-1 text-[11px] font-bold text-gray-500 hover:text-black bg-white px-2.5 py-1.5 rounded-full border border-gray-200 shadow-sm">
                 <span>V1</span>
             </a>
+            <a href="/simulateurV3" class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2.5 py-1.5 rounded-full border border-emerald-200 shadow-sm">
+                <span>V3</span>
+            </a>
         </div>
         <div class="flex items-center gap-2">
             <span class="text-[10px] font-black uppercase tracking-widest bg-purple-100 text-purple-800 px-2 py-0.5 rounded-md">Audit Litiges</span>
@@ -831,6 +834,7 @@ function calc(){
                     <div class="pt-1 border-t border-dashed border-gray-200">Preuve : <span class="font-mono">${fmt(totalPayeAcheteur)} × ${(payinRate*100).toFixed(1)}% = ${fmt(payinFee)}</span></div>
                 </div>
             </div>
+            <div class="flex justify-between pt-1.5 border-t border-gray-200 text-xs font-black text-emerald-800"><span>= Frais de protection (affiché client)</span><span class="font-mono">${fmt(nkComm + payinFee)}</span></div>
             <div class="flex justify-between pt-1.5 border-t border-gray-200 text-sm font-black text-gray-900"><span>Total à payer par le client</span><span class="font-mono">${fmt(totalPayeAcheteur)}</span></div>
         `;
     }
@@ -929,7 +933,7 @@ function calc(){
         case 'PARTIAL_REFUND': {
             const partial = parseFloat(document.getElementById('partialRefundInput')?.value) || 15000;
             const restant = Math.max(0, articlesNets - partial);
-            const grossNvVendeur = restant + livraison;
+            const grossNvVendeur = restant;
             const nvVendeur = grossNvVendeur * (1 - payoutRate); // vendeur absorbe PayOut
             const nvPayout = grossNvVendeur * payoutRate;
             const nvNk = restant * nkRate;
