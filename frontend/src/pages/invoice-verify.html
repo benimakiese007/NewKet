@@ -231,16 +231,8 @@
                                 <span class="text-gray-800 font-bold">= Total avant frais</span>
                                 <strong id="baseBeforeFeesValue" class="text-gray-900 font-bold"></strong>
                             </div>
-                            <div id="commissionFeeRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-50">
-                                <span id="commissionFeeLabel" class="text-gray-500">Commission NewKet</span>
-                                <strong id="commissionFeeValue" class="text-gray-900 font-bold"></strong>
-                            </div>
-                            <div id="protectionFeeRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-50">
-                                <span id="protectionFeeLabel" class="text-gray-500">Frais protection acheteur</span>
-                                <strong id="protectionFeeValue" class="text-gray-900 font-bold"></strong>
-                            </div>
                             <div id="payinFeeRow" class="hidden flex items-center justify-between gap-3 py-1 border-b border-gray-50">
-                                <span class="text-gray-500">Frais de service &amp; protection</span>
+                                <span class="text-gray-500">Frais de protection</span>
                                 <strong id="payinFeeValue" class="text-gray-900 font-bold"></strong>
                             </div>
                             <div class="flex items-center justify-between gap-3 pt-2 text-sm sm:text-base">
@@ -392,12 +384,7 @@
             }
 
             const serviceFee = Number(data.order?.service_fee ?? data.order?.payin_fee ?? 0);
-            const commissionAmount = Number(data.order?.commission_amount ?? 0);
-            const payinFee = Number(data.order?.payin_fee ?? 0);
-            const hasSplitFees = commissionAmount > 0 && payinFee > 0;
             const baseBeforeFeesRow = document.getElementById('baseBeforeFeesRow');
-            const commissionFeeRow = document.getElementById('commissionFeeRow');
-            const protectionFeeRow = document.getElementById('protectionFeeRow');
             const payinFeeRow = document.getElementById('payinFeeRow');
             if (baseBeforeFeesRow) {
                 if (serviceFee > 0) {
@@ -407,25 +394,8 @@
                     baseBeforeFeesRow.classList.add('hidden');
                 }
             }
-            if (commissionFeeRow && protectionFeeRow) {
-                if (serviceFee > 0 && hasSplitFees) {
-                    const commLabel = String(data.order?.commission_rate ?? 2).replace('.', ',');
-                    const payinLabel = String(data.order?.payin_fee_rate ?? 2.5).replace('.', ',');
-                    const commLabelEl = document.getElementById('commissionFeeLabel');
-                    const protLabelEl = document.getElementById('protectionFeeLabel');
-                    if (commLabelEl) commLabelEl.textContent = `Commission NewKet (${commLabel} %)`;
-                    if (protLabelEl) protLabelEl.textContent = `Frais protection acheteur (${payinLabel} %)`;
-                    commissionFeeRow.classList.remove('hidden');
-                    protectionFeeRow.classList.remove('hidden');
-                    document.getElementById('commissionFeeValue').textContent = `+ ${formatAmount(commissionAmount)}`;
-                    document.getElementById('protectionFeeValue').textContent = `+ ${formatAmount(payinFee)}`;
-                } else {
-                    commissionFeeRow.classList.add('hidden');
-                    protectionFeeRow.classList.add('hidden');
-                }
-            }
             if (payinFeeRow) {
-                if (serviceFee > 0 && !hasSplitFees) {
+                if (serviceFee > 0) {
                     payinFeeRow.classList.remove('hidden');
                     document.getElementById('payinFeeValue').textContent = `+ ${formatAmount(serviceFee)}`;
                 } else {

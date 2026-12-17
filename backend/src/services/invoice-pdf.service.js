@@ -319,8 +319,7 @@ export async function buildInvoicePdfBufferFromData(result) {
             const hasBargain = Boolean(amounts.isBargained) && Number(amounts.bargainDiscount || 0) > 0;
             const hasDiscount = Number(amounts.discount || 0) > 0;
             const hasServiceFee = Number(amounts.serviceFee || 0) > 0;
-            const hasSplitFees = Number(amounts.commissionAmount || 0) > 0 && Number(amounts.payinFee || 0) > 0;
-            const totalRowsCount = 2 + (hasBargain ? 2 : 0) + (hasDiscount ? 1 : 0) + (hasServiceFee ? (hasSplitFees ? 3 : 2) : 0);
+            const totalRowsCount = 2 + (hasBargain ? 2 : 0) + (hasDiscount ? 1 : 0) + (hasServiceFee ? 2 : 0);
             const totalsHeight = (totalRowsCount * 15) + 42;
             if (y + totalsHeight + 96 > maxBodyY) {
                 doc.addPage();
@@ -352,14 +351,7 @@ export async function buildInvoicePdfBufferFromData(result) {
             }
             if (hasServiceFee) {
                 drawTotalRow('= Total avant frais', formatPdfAmount(amounts.baseBeforeFees), '#0f172a', true);
-                if (hasSplitFees) {
-                    const commLabel = String(amounts.commissionRatePct ?? 2).replace('.', ',');
-                    const payinLabel = String(amounts.payinRatePct ?? 2.5).replace('.', ',');
-                    drawTotalRow(`Commission NewKet (${commLabel} %)`, `+ ${formatPdfAmount(amounts.commissionAmount)}`);
-                    drawTotalRow(`Frais protection acheteur (${payinLabel} %)`, `+ ${formatPdfAmount(amounts.payinFee)}`);
-                } else {
-                    drawTotalRow('Frais de service & protection', `+ ${formatPdfAmount(amounts.serviceFee)}`);
-                }
+                drawTotalRow('Frais de protection', `+ ${formatPdfAmount(amounts.serviceFee)}`);
             }
 
             doc.moveTo(totalsBoxX + 14, ty).lineTo(totalsBoxX + totalsBoxW - 14, ty)

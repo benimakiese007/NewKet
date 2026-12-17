@@ -556,8 +556,7 @@ html.is-ios-capacitor #achatWebBackBtn,
             const baseBeforeFees = Math.max(0, Number(subtotal) + Number(deliveryFee) - Number(bargainDiscount) - Number(discount));
             const afterBargainAmount = Math.max(0, Number(subtotal) + Number(deliveryFee) - Number(bargainDiscount));
             const v3Fees = computeV3Fees(baseBeforeFees, nkRate, payinRate);
-            const commissionFee = v3Fees.commissionAmount;
-            const payinFee = v3Fees.payinFeeAmount;
+            const protectionFee = Math.round(Math.max(0, v3Fees.clientTotal - baseBeforeFees) * 100) / 100;
             const total = v3Fees.clientTotal;
             const statusLabel = window.OrderManager ? OrderManager.getStatusLabel(order.status) : (order.status || '');
             const appliedCode = safeText(order?.promo_code || '');
@@ -622,12 +621,8 @@ html.is-ios-capacitor #achatWebBackBtn,
                                     <span id="baseBeforeFeesValue" class="font-bold text-gray-900" data-price-raw="${baseBeforeFees}">${formatAmount(baseBeforeFees)}</span>
                                 </div>
                                 <div class="flex justify-between gap-3">
-                                    <span class="muted">Commission NewKet (${String(nkPct).replace('.', ',')} %)</span>
-                                    <span id="commissionFeeValue" class="font-bold text-gray-900" data-price-raw="${commissionFee}">${formatAmount(commissionFee)}</span>
-                                </div>
-                                <div class="flex justify-between gap-3">
-                                    <span class="muted">Frais protection acheteur (${String(payinPct).replace('.', ',')} %)</span>
-                                    <span id="payinFeeValue" class="font-bold text-gray-900" data-price-raw="${payinFee}">${formatAmount(payinFee)}</span>
+                                    <span class="muted">Frais de protection</span>
+                                    <span id="protectionFeeValue" class="font-bold text-gray-900" data-price-raw="${protectionFee}">${formatAmount(protectionFee)}</span>
                                 </div>
                                 <div class="border-t border-gray-100 pt-3 flex justify-between gap-3">
                                     <span class="font-black text-gray-900">Total</span>
@@ -781,6 +776,7 @@ html.is-ios-capacitor #achatWebBackBtn,
                     ? Math.round((basePlusComm / (1 - payinRate)) * 100) / 100
                     : Math.round(basePlusComm * 100) / 100;
                 const payinAmount = Math.round((totalAmount - basePlusComm) * 100) / 100;
+                const protectionAmount = Math.round(Math.max(0, totalAmount - baseBeforeFees) * 100) / 100;
 
                 order.subtotal_amount = subtotalAmount;
                 order.promo_id = promo?.id || null;
@@ -799,15 +795,10 @@ html.is-ios-capacitor #achatWebBackBtn,
                     baseEl.setAttribute('data-price-raw', baseBeforeFees);
                     baseEl.textContent = formatAmount(baseBeforeFees);
                 }
-                const commEl = document.getElementById('commissionFeeValue');
-                if (commEl) {
-                    commEl.setAttribute('data-price-raw', commissionAmount);
-                    commEl.textContent = formatAmount(commissionAmount);
-                }
-                const payinEl = document.getElementById('payinFeeValue');
-                if (payinEl) {
-                    payinEl.setAttribute('data-price-raw', payinAmount);
-                    payinEl.textContent = formatAmount(payinAmount);
+                const protEl = document.getElementById('protectionFeeValue');
+                if (protEl) {
+                    protEl.setAttribute('data-price-raw', protectionAmount);
+                    protEl.textContent = formatAmount(protectionAmount);
                 }
 
                 if (promoDiscountValue) {

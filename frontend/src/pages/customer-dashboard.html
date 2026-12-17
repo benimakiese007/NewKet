@@ -4866,9 +4866,13 @@
             
             // N'utilise client_total_paid que s'il est > 0 (évite le $0.00 des paiements mock)
             const clientPaid = Number(order?.client_total_paid ?? 0);
+            const baseBeforeFees = Math.max(0, subtotal + deliveryFee - bargainDiscount - discount);
             let total = clientPaid > 0
                 ? clientPaid
-                : Math.max(0, subtotal + deliveryFee + payinFee - bargainDiscount - discount);
+                : Math.max(0, baseBeforeFees + payinFee);
+            if (total > baseBeforeFees + 0.01) {
+                payinFee = Math.round((total - baseBeforeFees) * 100) / 100;
+            }
 
             return {
                 subtotal,

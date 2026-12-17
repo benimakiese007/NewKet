@@ -5400,9 +5400,10 @@
                     let payinFee = Number(order?.payin_fee_amount ?? 0);
                     let total = Number(order?.client_total_paid ?? order?.final_total_amount ?? order?.total ?? order?.total_amount ?? Math.max(0, subtotal + deliveryFee - discount));
 
-                    // If payin_fee is missing from DB, infer it from the gap between client total and merchandise total
-                    if (!(payinFee > 0) && total > subtotal + deliveryFee - discount + 0.01) {
-                        payinFee = total - subtotal - deliveryFee + discount;
+                    const isBargained = order?.bargain_status === 'ACCEPTED' && Number(order?.bargain_amount) > 0;
+                    const baseBeforeFees = Math.max(0, (isBargained ? Number(order.bargain_amount) : (subtotal + deliveryFee)) - discount);
+                    if (total > baseBeforeFees + 0.01) {
+                        payinFee = Math.round((total - baseBeforeFees) * 100) / 100;
                     }
 
                     if (order?.status === 'QUOTE' && order?.latest_delivery_quote) {
