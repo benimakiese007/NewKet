@@ -1194,6 +1194,13 @@ const ComponentLoader = {
             if (
                 el.id === 'nk-cookie-banner' ||
                 el.id === 'mobileMenu' ||
+                el.id === 'mobileOverlay' ||
+                el.id === 'cartOverlay' ||
+                el.id === 'cartSlideOver' ||
+                el.id === 'favoritesOverlay' ||
+                el.id === 'favoritesSlideOver' ||
+                el.id === 'notificationsOverlay' ||
+                el.id === 'notificationsSlideOver' ||
                 el.id === 'nk-splash' ||
                 el.id === 'confettiContainer' ||
                 el.id === 'adminOverlay' ||
