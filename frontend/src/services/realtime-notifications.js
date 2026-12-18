@@ -23,6 +23,9 @@ const AppNotifications = {
             this.syncDevicePushSubscription().catch(err => {
                 console.warn('[NewKet] Device push sync skipped:', err?.message || err);
             });
+            setTimeout(() => {
+                this._maybePromptFirstConnectionPush().catch(() => {});
+            }, 1200);
         };
 
         if (window.newketInitialized) {
@@ -780,6 +783,68 @@ const AppNotifications = {
         const registration = await this._getServiceWorkerRegistration();
         const subscription = await registration?.pushManager?.getSubscription();
         return subscription ? 'enabled' : 'default';
+    },
+
+    async _maybePromptFirstConnectionPush() {
+        if (this._isNative()) return;
+        if (localStorage.getItem('newket_pwa_push_prompted') === '1') return;
+
+        const path = String(window.location.pathname || '/').toLowerCase();
+        if (path.includes('/login') || path.includes('/choose-role') || path.includes('/achat') || path.includes('/admin')) {
+            return;
+        }
+
+        const hasToken = Boolean(
+            window.getSupabaseAccessToken?.() ||
+            window.localStorage?.getItem('sb-kuygjocnnlvjtoaquicq-auth-token')
+        );
+        if (!hasToken) return;
+
+        const status = await this.getDeviceNotificationStatus().catch(() => 'unsupported');
+        if (status !== 'default') return;
+        if (document.getElementById('nk-pwa-push-prompt')) return;
+
+        const card = document.createElement('div');
+        card.id = 'nk-pwa-push-prompt';
+        card.setAttribute('role', 'dialog');
+        card.setAttribute('aria-label', 'Activer les notifications');
+        card.className = 'fixed left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-[9500] bg-gray-900 text-white rounded-2xl p-4 shadow-2xl border border-white/10 flex items-start gap-3 animate-fade-in';
+        card.style.bottom = 'calc(80px + env(safe-area-inset-bottom, 0px))';
+        card.innerHTML = `
+            <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0 mt-0.5">
+                <iconify-icon icon="solar:bell-bing-bold" width="22" class="text-emerald-400"></iconify-icon>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-bold leading-snug">Activer les notifications</p>
+                <p class="text-xs text-gray-300 mt-1 leading-relaxed">Recevez vos alertes de commandes, livraisons et messages en direct sur cet appareil.</p>
+                <div class="flex items-center gap-2 mt-3">
+                    <button type="button" id="nkPwaPushAccept" class="px-3.5 py-2 rounded-xl bg-white text-gray-900 text-xs font-black uppercase tracking-wider hover:bg-gray-100 transition-colors">
+                        Activer
+                    </button>
+                    <button type="button" id="nkPwaPushLater" class="px-3 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:text-white transition-colors">
+                        Plus tard
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(card);
+
+        const dismiss = () => {
+            localStorage.setItem('newket_pwa_push_prompted', '1');
+            card.remove();
+        };
+
+        document.getElementById('nkPwaPushLater')?.addEventListener('click', dismiss);
+        document.getElementById('nkPwaPushAccept')?.addEventListener('click', async () => {
+            localStorage.setItem('newket_pwa_push_prompted', '1');
+            card.remove();
+            try {
+                await this.enableDeviceNotifications();
+                this.showToast('Notifications activées', 'Vous recevrez désormais vos alertes sur cet appareil.', 'success');
+            } catch (err) {
+                console.warn('[NewKet] PWA push activation:', err?.message || err);
+            }
+        });
     }
 };
 
