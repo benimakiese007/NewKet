@@ -699,8 +699,31 @@ export const getDisputes = async (req, res, next) => {
             }
         }
 
+        // Les fiches admin affichent les coordonnées des deux participants.
+        const participantIds = admin
+            ? [...new Set((disputesData || []).flatMap(d => [d.customer_id, d.vendor_id]).filter(Boolean))]
+            : [];
+        const participantsMap = {};
+        if (participantIds.length > 0) {
+            const { data: participants, error: participantsError } = await supabaseAdmin
+                .from('users')
+                .select('id, name, email')
+                .in('id', participantIds);
+            if (participantsError) {
+                console.error('getDisputes participants fetch error:', participantsError);
+            } else {
+                (participants || []).forEach(participant => {
+                    participantsMap[participant.id] = participant;
+                });
+            }
+        }
+
         const data = (disputesData || []).map(d => ({
             ...d,
+            ...(admin ? {
+                customer: participantsMap[d.customer_id] || null,
+                vendor: participantsMap[d.vendor_id] || null
+            } : {}),
             orders: ordersMap[d.order_id] || null
         })).filter(d => d.orders !== null); // Inner join behavior
 

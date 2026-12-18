@@ -32,6 +32,13 @@
     <link rel="stylesheet" href="/src/assets/css/responsive.css">
     <link rel="stylesheet" href="/src/assets/css/admin.css">
     <style>
+        html.admin-embedded-mode body.disputes-page .admin-shell {
+            padding: 0 !important;
+        }
+        html.admin-embedded-mode body.disputes-page .admin-shell > main {
+            padding: 1.5rem 0 2rem !important;
+            margin: 0 !important;
+        }
         /* Le dossier occupe la largeur du contenu admin et défile avec la page. */
         #disputeModal.dispute-dossier-view:not(.hidden) {
             position: static !important;
@@ -98,7 +105,7 @@
     </style>
 </head>
 
-<body class="text-gray-900 bg-[#f8fafc] min-h-screen flex flex-col">
+<body class="disputes-page text-gray-900 bg-[#f8fafc] min-h-screen flex flex-col">
     <div id="adminNavbarPlaceholder"></div>
 
     <div class="admin-shell max-w-[1800px] mx-auto px-4 sm:px-8 flex flex-col lg:flex-row gap-8">
@@ -401,6 +408,18 @@
         let selectedResolutionType = null;
         let unsubscribeRealtime = null;
 
+        const formatOrderReference = (id) => {
+            if (!id) return 'N/A';
+            return `#ORD_${String(id).replace(/^(?:ORD_)+/i, '').substring(0, 8).toUpperCase()}`;
+        };
+
+        const disputeLabels = {
+            OTHER: 'Autre',
+            OPEN_DISPUTE: 'Litige ouvert',
+            ADMIN_RESOLUTION: 'Décision de l’administrateur'
+        };
+        const formatDisputeLabel = (value) => disputeLabels[value] || value;
+
         // Fonction pour formater les statuts
         const getStatusBadge = (status) => {
             switch (status) {
@@ -486,7 +505,7 @@
             
             tbody.innerHTML = paginatedItems.map(dispute => {
                 const date = new Date(dispute.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
-                const orderIdShort = dispute.order_id ? `#ORD_${dispute.order_id.substring(0, 8).toUpperCase()}` : 'N/A';
+                const orderIdShort = formatOrderReference(dispute.order_id);
                 const amount = dispute.orders?.total_amount || 0;
                 
                 return `
@@ -558,11 +577,15 @@
             document.getElementById('partialAmountInput').value = '';
             document.getElementById('resolutionNotes').value = '';
 
-            const orderIdShort = currentDispute.order_id ? `#ORD_${currentDispute.order_id.substring(0, 8).toUpperCase()}` : 'N/A';
+            const orderIdShort = formatOrderReference(currentDispute.order_id);
             document.getElementById('modalDisputeTitle').textContent = `Litige ${orderIdShort}`;
             document.getElementById('modalDisputeSubtitle').innerHTML = `Statut : ${getStatusBadge(currentDispute.status)} • Fonds bloqués : ${window.CurrencyManager.formatPrice(currentDispute.orders?.total_amount || 0)}`;
 
-            document.getElementById('modalDisputeReason').textContent = currentDispute.reason;
+            document.getElementById('modalCustomerName').textContent = currentDispute.customer?.name || 'Client non renseigné';
+            document.getElementById('modalCustomerContact').textContent = currentDispute.customer?.email || 'Coordonnées indisponibles';
+            document.getElementById('modalVendorName').textContent = currentDispute.vendor?.name || 'Vendeur non renseigné';
+            document.getElementById('modalVendorContact').textContent = currentDispute.vendor?.email || 'Coordonnées indisponibles';
+            document.getElementById('modalDisputeReason').textContent = formatDisputeLabel(currentDispute.reason) || 'Motif non renseigné';
             document.getElementById('modalDisputeDescription').textContent = currentDispute.description || "Aucune description fournie.";
 
             // Show evidence if any
@@ -716,7 +739,7 @@
                 alignClass = 'self-start items-start';
             }
 
-            const messageText = msg.payload?.message || msg.payload?.event || msg.message || 'Mise à jour';
+            const messageText = formatDisputeLabel(msg.payload?.message || msg.payload?.event || msg.message || 'Mise à jour');
             const time = new Date(msg.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
 
             const msgHtml = `
