@@ -129,3 +129,113 @@ export const computeVendorPayout = (totalAmount, commissionRate, payoutFeeRate) 
         vendorPayout
     };
 };
+
+export const DEFAULT_REFUND_NK_POLICY = 'ZERO'; // 'ZERO' (0% NewKet sur remboursé) | 'KEEP' (NewKet garde 2% partout)
+
+/**
+ * Calcul V4 des remboursements (Total & Partiel) :
+ * - baseAmount : Total avant frais (marchandise + livraison - marchandage - promo)
+ * - faultParty : 'VENDOR' (client protégé) | 'BUYER' (client paie FlexPay Out)
+ * - nkPolicy : 'ZERO' (0% NewKet sur part remboursée) | 'KEEP' (NewKet garde sa comm partout)
+ */
+export const computeDisputeRefundBreakdown = ({
+    baseAmount,
+    commissionRate = DEFAULT_NEWKET_COMMISSION_RATE,
+    payoutRate = 0.02,
+    resolution = 'FULL_REFUND',
+    requestedRefundAmount = 0,
+    faultParty = 'VENDOR',
+    nkPolicy = DEFAULT_REFUND_NK_POLICY
+}) => {
+    const safeBase = Math.max(0, Number(baseAmount || 0));
+    const safeCommRate = (Number.isFinite(Number(commissionRate)) && Number(commissionRate) >= 0)
+        ? Number(commissionRate)
+        : DEFAULT_NEWKET_COMMISSION_RATE;
+    const safePayoutRate = (Number.isFinite(Number(payoutRate)) && Number(payoutRate) >= 0 && Number(payoutRate) < 1)
+        ? Number(payoutRate)
+        : 0.02;
+    const normalizedFault = String(faultParty || 'VENDOR').toUpperCase() === 'BUYER' ? 'BUYER' : 'VENDOR';
+    const normalizedPolicy = String(nkPolicy || DEFAULT_REFUND_NK_POLICY).toUpperCase() === 'KEEP' ? 'KEEP' : 'ZERO';
+
+    const nkCheckout = Math.round(safeBase * safeCommRate * 100) / 100;
+    const escrowAvailable = Math.round((safeBase + nkCheckout) * 100) / 100;
+
+    if (resolution === 'FULL_REFUND') {
+        const payoutClient = Math.round(safeBase * safePayoutRate * 100) / 100;
+        let clientRefund = safeBase;
+        let newketCommission = 0;
+
+        if (normalizedFault === 'VENDOR') {
+            if (normalizedPolicy === 'ZERO') {
+                clientRefund = safeBase;
+                newketCommission = Math.round((nkCheckout - payoutClient) * 100) / 100;
+            } else {
+                clientRefund = Math.max(0, Math.round((safeBase - payoutClient) * 100) / 100);
+                newketCommission = nkCheckout;
+            }
+        } else {
+            if (normalizedPolicy === 'ZERO') {
+                clientRefund = Math.max(0, Math.round((escrowAvailable - payoutClient) * 100) / 100);
+                newketCommission = 0;
+            } else {
+                clientRefund = Math.max(0, Math.round((safeBase - payoutClient) * 100) / 100);
+                newketCommission = nkCheckout;
+            }
+        }
+
+        return {
+            baseAmount: Math.round(safeBase * 100) / 100,
+            escrowAvailable,
+            clientShare: Math.round(safeBase * 100) / 100,
+            vendorShare: 0,
+            clientRefund,
+            vendorPayout: 0,
+            payoutClient,
+            payoutVendor: 0,
+            newketCommission,
+            faultParty: normalizedFault,
+            nkPolicy: normalizedPolicy
+        };
+    }
+
+    // PARTIAL_REFUND
+    const clientShare = Math.min(safeBase, Math.max(0, Math.round(Number(requestedRefundAmount || 0) * 100) / 100));
+    const vendorShare = Math.max(0, Math.round((safeBase - clientShare) * 100) / 100);
+    const payoutClient = Math.round(clientShare * safePayoutRate * 100) / 100;
+    const payoutVendor = Math.round(vendorShare * safePayoutRate * 100) / 100;
+    const vendorBasePayout = Math.max(0, Math.round((vendorShare - payoutVendor) * 100) / 100);
+
+    let clientRefund = clientShare;
+    let vendorPayout = vendorBasePayout;
+
+    if (normalizedFault === 'VENDOR') {
+        clientRefund = clientShare;
+        vendorPayout = normalizedPolicy === 'KEEP'
+            ? Math.max(0, Math.round((vendorBasePayout - payoutClient) * 100) / 100)
+            : vendorBasePayout;
+    } else {
+        clientRefund = Math.max(0, Math.round((clientShare - payoutClient) * 100) / 100);
+        if (normalizedPolicy === 'ZERO') {
+            const nkOnRefunded = Math.round(clientShare * safeCommRate * 100) / 100;
+            vendorPayout = Math.round((vendorBasePayout + nkOnRefunded) * 100) / 100;
+        } else {
+            vendorPayout = vendorBasePayout;
+        }
+    }
+
+    const newketCommission = Math.round((escrowAvailable - clientRefund - vendorPayout - payoutClient - payoutVendor) * 100) / 100;
+
+    return {
+        baseAmount: Math.round(safeBase * 100) / 100,
+        escrowAvailable,
+        clientShare,
+        vendorShare,
+        clientRefund,
+        vendorPayout,
+        payoutClient,
+        payoutVendor,
+        newketCommission,
+        faultParty: normalizedFault,
+        nkPolicy: normalizedPolicy
+    };
+};

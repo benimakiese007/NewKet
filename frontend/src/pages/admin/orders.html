@@ -588,9 +588,16 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Montant à rembourser ($)</label>
-                            <input type="number" id="adminRefundAmount" data-track-action="admin_orders:refund_amount_change" min="0" step="0.01" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-red-500 outline-none text-sm transition-all bg-gray-50" placeholder="0.00">
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Montant à rembourser (FC)</label>
+                            <input type="number" id="adminRefundAmount" data-track-action="admin_orders:refund_amount_change" min="0" step="1" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-red-500 outline-none text-sm transition-all bg-gray-50" placeholder="0">
                         </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Qui est fautif ? (2 % FlexPay Out)</label>
+                        <select id="adminRefundFaultParty" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-red-500 outline-none text-sm font-semibold transition-all bg-gray-50">
+                            <option value="VENDOR">Faute du Vendeur (Client 100 % net)</option>
+                            <option value="BUYER">Faute de l'Acheteur (Client − 2 % FlexPay Out)</option>
+                        </select>
                     </div>
                 </div>
             </div>
@@ -820,6 +827,7 @@
             
             const resolution_decision = document.getElementById('adminResolutionDesc').value.trim();
             const action_for_order = document.getElementById('adminResolutionAction').value;
+            const fault_party = document.getElementById('adminRefundFaultParty')?.value || 'VENDOR';
             const refund_amount = parseFloat(document.getElementById('adminRefundAmount').value) || 0;
             let resolution = 'RELEASE_TO_SELLER';
 
@@ -843,6 +851,7 @@
                     resolution_decision,
                     resolution,
                     action_for_order,
+                    fault_party,
                     refund_amount
                 });
 

@@ -1,6 +1,11 @@
 import { supabaseAdmin } from '../config/supabase.js';
 import EmailService from '../services/emailService.js';
 import {
+    DEFAULT_REFUND_NK_POLICY,
+    computeDisputeRefundBreakdown,
+    getNewKetCommissionRate
+} from '../services/flexpay-fees.service.js';
+import {
     ORDER_STATUSES,
     ESCROW_EVENT_TYPES,
     ESCROW_STATUSES,
@@ -123,24 +128,42 @@ async function setOrderDisputeState(order, disputeStatus, escrowStatus, changedB
     }
 }
 
-async function applyDisputeResolution({ dispute, order, resolution, refundAmount = 0, changedBy, source }) {
+async function applyDisputeResolution({
+    dispute,
+    order,
+    resolution,
+    refundAmount = 0,
+    faultParty = 'VENDOR',
+    nkPolicy = DEFAULT_REFUND_NK_POLICY,
+    changedBy,
+    source
+}) {
     const nowIso = new Date().toISOString();
-    
-    // ─── Calcul de la commission ───
-    const totalAmount = parseFloat(order.total_amount || order.total || 0);
-    let commissionAmount = parseFloat(order.platform_commission_amount || 0);
-    
-    if (!order.platform_commission_amount && order.platform_commission_amount !== 0) {
-        const commissionRate = await getCommissionRate(supabaseAdmin);
-        commissionAmount = Math.round(totalAmount * commissionRate) / 100;
-    }
-    
-    const maxPayoutAmount = Math.round((totalAmount - commissionAmount) * 100) / 100;
+
+    const baseAmount = parseFloat(order.total_amount || order.total || 0);
+    const frozenRatePct = Number(order?.platform_commission_rate);
+    const commissionRate = (order?.platform_commission_rate !== null && order?.platform_commission_rate !== undefined && Number.isFinite(frozenRatePct) && frozenRatePct >= 0)
+        ? (frozenRatePct / 100)
+        : await getNewKetCommissionRate(supabaseAdmin);
+
+    const payoutRateRaw = Number(order?.payout_fee_rate);
+    const payoutRate = (Number.isFinite(payoutRateRaw) && payoutRateRaw > 0 && payoutRateRaw < 1)
+        ? payoutRateRaw
+        : 0.02;
+
+    const refundPhone = order?.customer_phone || order?.phone_number || null;
 
     if (resolution === DISPUTE_RESOLUTIONS.FULL_REFUND) {
-        const actualRefundAmount = maxPayoutAmount; // Le client reçoit tout sauf la commission
-        
-        await supabaseAdmin
+        const breakdown = computeDisputeRefundBreakdown({
+            baseAmount,
+            commissionRate,
+            payoutRate,
+            resolution: 'FULL_REFUND',
+            faultParty,
+            nkPolicy
+        });
+
+        const { error: orderUpdErr } = await supabaseAdmin
             .from('orders')
             .update({
                 status: ORDER_STATUSES.REFUNDED,
@@ -148,33 +171,51 @@ async function applyDisputeResolution({ dispute, order, resolution, refundAmount
                 completed_at: nowIso,
                 released_at: nowIso,
                 updated_at: nowIso,
-                refund_status: 'APPROVED',
-                refund_amount: actualRefundAmount,
-                refunded_at: nowIso,
-                platform_commission_amount: commissionAmount,
-                payout_amount: 0 // Le vendeur ne reçoit rien
+                refund_status: 'PENDING',
+                refund_amount: breakdown.clientRefund,
+                refund_fee_amount: breakdown.payoutClient,
+                refund_fault_party: breakdown.faultParty,
+                refund_nk_policy: breakdown.nkPolicy,
+                refund_phone: refundPhone,
+                refund_operator: null,
+                refunded_at: null,
+                refund_last_error: null,
+                platform_commission_amount: breakdown.newketCommission,
+                payout_amount: 0,
+                payout_status: null
             })
             .eq('id', order.id);
+
+        if (orderUpdErr) throw orderUpdErr;
 
         await createEscrowEvent(supabaseAdmin, {
             orderId: order.id,
             eventType: ESCROW_EVENT_TYPES.REFUNDED,
-            amount: totalAmount,
+            amount: baseAmount,
             metadata: {
                 dispute_id: dispute.id,
                 source,
-                refund_amount: actualRefundAmount,
-                commission_amount: commissionAmount,
+                refund_amount: breakdown.clientRefund,
+                refund_fee_amount: breakdown.payoutClient,
+                fault_party: breakdown.faultParty,
+                nk_policy: breakdown.nkPolicy,
+                commission_amount: breakdown.newketCommission,
                 seller_amount: 0
             },
             processedAt: nowIso
         });
     } else if (resolution === DISPUTE_RESOLUTIONS.PARTIAL_REFUND) {
-        // Sécurité : le remboursement partiel ne peut pas dépasser ce qui est distribuable
-        const safeRefundAmount = Math.min(parseFloat(refundAmount || 0), maxPayoutAmount);
-        const sellerAmount = Math.max(0, maxPayoutAmount - safeRefundAmount);
+        const breakdown = computeDisputeRefundBreakdown({
+            baseAmount,
+            commissionRate,
+            payoutRate,
+            resolution: 'PARTIAL_REFUND',
+            requestedRefundAmount: refundAmount,
+            faultParty,
+            nkPolicy
+        });
 
-        await supabaseAdmin
+        const { error: orderUpdErr } = await supabaseAdmin
             .from('orders')
             .update({
                 status: ORDER_STATUSES.COMPLETED,
@@ -182,24 +223,38 @@ async function applyDisputeResolution({ dispute, order, resolution, refundAmount
                 completed_at: nowIso,
                 released_at: nowIso,
                 updated_at: nowIso,
-                refund_status: 'APPROVED',
-                refund_amount: safeRefundAmount,
-                refunded_at: nowIso,
-                platform_commission_amount: commissionAmount,
-                payout_amount: sellerAmount
+                refund_status: breakdown.clientRefund > 0 ? 'PENDING' : null,
+                refund_amount: breakdown.clientRefund,
+                refund_fee_amount: breakdown.payoutClient,
+                refund_fault_party: breakdown.faultParty,
+                refund_nk_policy: breakdown.nkPolicy,
+                refund_phone: refundPhone,
+                refund_operator: null,
+                refunded_at: null,
+                refund_last_error: null,
+                platform_commission_amount: breakdown.newketCommission,
+                payout_withdrawal_fee_amount: breakdown.payoutVendor,
+                payout_amount: breakdown.vendorPayout,
+                payout_status: breakdown.vendorPayout > 0 ? 'PENDING' : null
             })
             .eq('id', order.id);
+
+        if (orderUpdErr) throw orderUpdErr;
 
         await createEscrowEvent(supabaseAdmin, {
             orderId: order.id,
             eventType: ESCROW_EVENT_TYPES.PARTIAL,
-            amount: totalAmount,
+            amount: baseAmount,
             metadata: {
                 dispute_id: dispute.id,
                 source,
-                refund_amount: safeRefundAmount,
-                commission_amount: commissionAmount,
-                seller_amount: sellerAmount
+                refund_amount: breakdown.clientRefund,
+                refund_fee_amount: breakdown.payoutClient,
+                payout_vendor_fee: breakdown.payoutVendor,
+                fault_party: breakdown.faultParty,
+                nk_policy: breakdown.nkPolicy,
+                commission_amount: breakdown.newketCommission,
+                seller_amount: breakdown.vendorPayout
             },
             processedAt: nowIso
         });
@@ -929,7 +984,9 @@ export const resolveDispute = async (req, res, next) => {
             resolution_decision,
             resolution,
             refund_amount = 0,
-            action_for_order
+            action_for_order,
+            fault_party = 'VENDOR',
+            nk_refund_policy = DEFAULT_REFUND_NK_POLICY
         } = req.body;
 
         if (!isAdmin(req.user, 'manage')) {
@@ -1006,6 +1063,8 @@ export const resolveDispute = async (req, res, next) => {
             order,
             resolution: finalResolution,
             refundAmount: Number(refund_amount || 0),
+            faultParty: fault_party,
+            nkPolicy: nk_refund_policy,
             changedBy: req.user.id,
             source: 'admin_resolution'
         });

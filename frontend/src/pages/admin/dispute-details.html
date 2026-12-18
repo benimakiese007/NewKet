@@ -180,6 +180,14 @@
                                 </button>
                             </div>
 
+                            <div id="faultPartyContainer" class="hidden mb-4">
+                                <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-1.5">Qui est fautif (supporte les 2 % FlexPay Out) ?</label>
+                                <select id="faultPartySelect" onchange="updateBreakdown()" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-black">
+                                    <option value="VENDOR">Faute du Vendeur (Client protégé à 100 %)</option>
+                                    <option value="BUYER">Faute de l'Acheteur (Client − 2 % FlexPay Out)</option>
+                                </select>
+                            </div>
+
                             <div id="partialAmountContainer" class="hidden mb-4 space-y-4">
                                 <div class="flex items-center gap-2">
                                     <button type="button" id="btnModePercent" onclick="setSplitMode('percent')" class="flex-1 py-2 px-3 rounded-xl text-xs font-black border-2 border-amber-500 bg-amber-50 text-amber-800 transition-all">% Pourcentage</button>
@@ -720,7 +728,9 @@
                 b.classList.add('border-gray-200');
             });
 
+            const faultContainer = document.getElementById('faultPartyContainer');
             partialContainer.classList.add('hidden');
+            if (faultContainer) faultContainer.classList.add('hidden');
 
             if (type === 'RELEASE_TO_SELLER') {
                 btnResVendor.classList.remove('border-gray-200');
@@ -728,9 +738,11 @@
             } else if (type === 'FULL_REFUND') {
                 btnResBuyer.classList.remove('border-gray-200');
                 btnResBuyer.classList.add('border-red-500', 'bg-red-50');
+                if (faultContainer) faultContainer.classList.remove('hidden');
             } else if (type === 'PARTIAL_REFUND') {
                 btnResPartial.classList.remove('border-gray-200');
                 btnResPartial.classList.add('border-amber-500', 'bg-amber-50');
+                if (faultContainer) faultContainer.classList.remove('hidden');
                 partialContainer.classList.remove('hidden');
                 currentSplitMode = 'percent';
                 setSplitMode('percent');
@@ -749,16 +761,16 @@
                 return;
             }
 
+            const faultParty = document.getElementById('faultPartySelect')?.value || 'VENDOR';
             let refundAmount = 0;
             if (selectedResolutionType === 'FULL_REFUND') {
-                const totalAmount = Number(currentDispute.orders?.total_amount || 0);
-                const commission = Number(currentDispute.orders?.platform_commission_amount || 0);
-                refundAmount = totalAmount - commission; // Commission always kept by NewKet
+                const baseAmount = Number(currentDispute.orders?.total_amount || 0);
+                refundAmount = faultParty === 'BUYER' ? Math.round(baseAmount * 0.98 * 100) / 100 : baseAmount;
             } else if (selectedResolutionType === 'PARTIAL_REFUND') {
                 refundAmount = window._computedRefundAmount ?? 0;
-                const payoutAmount = Number(currentDispute.orders?.total_amount || 0) - Number(currentDispute.orders?.platform_commission_amount || 0);
-                if (isNaN(refundAmount) || refundAmount < 0 || refundAmount > payoutAmount) {
-                    alert("Montant de remboursement partiel invalide. Il doit être entre 0 et le montant distribuable (hors commission).");
+                const baseAmount = Number(currentDispute.orders?.total_amount || 0);
+                if (isNaN(refundAmount) || refundAmount < 0 || refundAmount > baseAmount) {
+                    alert("Montant de remboursement partiel invalide. Il doit être entre 0 et la base de la commande.");
                     return;
                 }
             }
@@ -783,6 +795,7 @@
                     method: 'PATCH',
                     body: JSON.stringify({
                         resolution: selectedResolutionType,
+                        fault_party: faultParty,
                         refund_amount: refundAmount,
                         resolution_decision: notes || 'Résolution administrative'
                     })
