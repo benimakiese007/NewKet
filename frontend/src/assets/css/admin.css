@@ -938,6 +938,24 @@ html:not(.dark) #adminSidebar .sidebar-link.active::before {
     transform: rotate(180deg);
 }
 
+/* Keep the collapse button outside the scrolling area on desktop. */
+@media (min-width: 1024px) {
+    #adminSidebar {
+        overflow: visible !important;
+    }
+
+    #adminSidebar > .admin-sidebar-scroll {
+        width: 100%;
+        max-height: inherit;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    #adminSidebar > .sidebar-toggle-btn {
+        right: -32px;
+    }
+}
+
 /* Gradients */
 .glass-panel.premium-gradient-blue { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); }
 .glass-panel.premium-gradient-green { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); }

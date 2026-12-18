@@ -800,7 +800,7 @@ const AdminLayout = {
                 </button>
                 
 
-                <div class="min-h-0 px-6 pb-6 pt-0 lg:min-h-0 lg:px-4 lg:pb-8 lg:pt-0 lg:sticky lg:top-[64px]">
+                <div class="admin-sidebar-scroll min-h-0 px-6 pb-6 pt-0 lg:min-h-0 lg:px-4 lg:pb-8 lg:pt-0">
                     <!-- Admin Profile Header -->
                     <div class="mb-6">
                         <div class="flex items-center gap-3 p-3 rounded-2xl bg-gray-50/50 border border-gray-100/50 shadow-sm transition-all hover:bg-gray-100/50">
