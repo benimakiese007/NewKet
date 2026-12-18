@@ -142,9 +142,9 @@
     </div>
 
     <!-- Modal de confirmation de paiement -->
-    <div id="confirmModal" style="display: none;" class="fixed inset-0 z-[999] hidden items-center justify-center p-4">
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
-        <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 animate-premium">
+    <div id="confirmModal" style="display: none; position: fixed; inset: 0; z-index: 99999; align-items: center; justify-content: center; padding: 1rem;" class="fixed inset-0 z-[99999] hidden items-center justify-center p-4">
+        <div style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6);" class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
+        <div style="position: relative; z-index: 1; background: #ffffff; border-radius: 1.5rem; width: 100%; max-width: 28rem; padding: 2rem;" class="relative bg-white rounded-3xl shadow-2xl w-full max-w-md p-8">
             <button onclick="closeConfirmModal()" class="absolute top-5 right-5 w-9 h-9 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 transition-all">
                 <iconify-icon icon="solar:close-bold" width="18"></iconify-icon>
             </button>
@@ -494,10 +494,24 @@
                 `;
                 document.getElementById('confirmNote').value = '';
                 const modal = document.getElementById('confirmModal');
+                const titleEl = modal.querySelector('h2');
+                const descEl = modal.querySelector('p');
+                if (titleEl) titleEl.textContent = 'Confirmer le remboursement';
+                if (descEl) descEl.textContent = "Confirmez que vous avez envoyé le remboursement sur le Mobile Money de l'acheteur.";
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
-                modal.style.display = 'flex';
-                console.log('[AdminPayouts] confirmModal opened (refunds)');
+                modal.style.setProperty('display', 'flex', 'important');
+                modal.style.setProperty('visibility', 'visible', 'important');
+                modal.style.setProperty('opacity', '1', 'important');
+                modal.style.setProperty('z-index', '99999', 'important');
+                const cs = window.getComputedStyle(modal);
+                console.log('[AdminPayouts] confirmModal opened (refunds)', {
+                    display: cs.display,
+                    visibility: cs.visibility,
+                    opacity: cs.opacity,
+                    zIndex: cs.zIndex,
+                    rect: modal.getBoundingClientRect().toJSON ? modal.getBoundingClientRect().toJSON() : modal.getBoundingClientRect()
+                });
                 return;
             }
 
@@ -535,16 +549,23 @@
 
             document.getElementById('confirmNote').value = '';
             const modal = document.getElementById('confirmModal');
+            const titleEl = modal.querySelector('h2');
+            const descEl = modal.querySelector('p');
+            if (titleEl) titleEl.textContent = 'Confirmer le paiement';
+            if (descEl) descEl.textContent = "Confirmez que vous avez envoyé l'argent sur le Mobile Money du vendeur.";
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            modal.style.display = 'flex';
+            modal.style.setProperty('display', 'flex', 'important');
+            modal.style.setProperty('visibility', 'visible', 'important');
+            modal.style.setProperty('opacity', '1', 'important');
+            modal.style.setProperty('z-index', '99999', 'important');
         }
 
         function closeConfirmModal() {
             const modal = document.getElementById('confirmModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
-            modal.style.display = 'none';
+            modal.style.setProperty('display', 'none', 'important');
             currentOrderId = null;
         }
 
