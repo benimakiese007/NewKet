@@ -137,7 +137,7 @@
     </div>
 
     <!-- Modale de Détails & Résolution du Litige -->
-    <div id="disputeModal" class="fixed inset-0 z-[200] hidden">
+    <div id="disputeModal" style="z-index: 2147483647; pointer-events: auto;" class="fixed inset-0 z-[2147483647] hidden">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeDisputeModal()"></div>
         <div class="absolute right-0 top-0 bottom-0 w-full md:w-[600px] lg:w-[800px] bg-white shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300 ease-in-out" id="disputeModalContent">
             
@@ -547,6 +547,21 @@
 
             const modal = document.getElementById('disputeModal');
             const content = document.getElementById('disputeModalContent');
+            if (modal && modal.parentElement !== document.documentElement) {
+                document.documentElement.appendChild(modal);
+            }
+            try {
+                if (window.frameElement && window.parent) {
+                    const frameRect = window.frameElement.getBoundingClientRect();
+                    const visibleTop = Math.max(0, -frameRect.top);
+                    const visibleBottom = Math.min(window.parent.innerHeight, frameRect.bottom);
+                    const visibleHeight = Math.max(360, visibleBottom - Math.max(0, frameRect.top));
+                    modal.style.setProperty('top', `${visibleTop}px`, 'important');
+                    modal.style.setProperty('height', `${visibleHeight}px`, 'important');
+                    modal.style.setProperty('bottom', 'auto', 'important');
+                    console.log('[AdminDisputes] openDisputeModal viewport positioned:', { visibleTop, visibleHeight });
+                }
+            } catch (_) {}
             
             modal.classList.remove('hidden');
             setTimeout(() => {

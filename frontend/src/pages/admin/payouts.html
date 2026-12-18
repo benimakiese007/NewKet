@@ -142,10 +142,10 @@
     </div>
 
     <!-- Modal de confirmation de paiement -->
-    <div id="confirmModal" style="display: none; position: fixed; inset: 0; z-index: 99999; align-items: center; justify-content: center; padding: 1rem;" class="fixed inset-0 z-[99999] hidden items-center justify-center p-4">
-        <div style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6);" class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
-        <div style="position: relative; z-index: 1; background: #ffffff; border-radius: 1.5rem; width: 100%; max-width: 28rem; padding: 2rem;" class="relative bg-white rounded-3xl shadow-2xl w-full max-w-md p-8">
-            <button onclick="closeConfirmModal()" class="absolute top-5 right-5 w-9 h-9 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 transition-all">
+    <div id="confirmModal" style="display: none; position: fixed; inset: 0; z-index: 2147483647; align-items: center; justify-content: center; padding: 1rem; pointer-events: auto;" class="fixed inset-0 hidden items-center justify-center p-4">
+        <div id="confirmModalBackdrop" style="position: absolute; inset: 0; z-index: 1; background: rgba(17, 24, 39, 0.6); backdrop-filter: blur(4px); pointer-events: auto;" class="absolute inset-0 bg-gray-900/60 backdrop-blur-[4px]" onclick="closeConfirmModal('backdrop')"></div>
+        <div id="confirmModalCard" style="position: relative; z-index: 10; background: #ffffff; border-radius: 1.5rem; width: 100%; max-width: 28rem; padding: 2rem; pointer-events: auto;" class="relative bg-white rounded-3xl shadow-2xl w-full max-w-md p-8">
+            <button type="button" onclick="closeConfirmModal('close-btn')" style="pointer-events: auto;" class="absolute top-5 right-5 w-9 h-9 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 transition-all cursor-pointer">
                 <iconify-icon icon="solar:close-bold" width="18"></iconify-icon>
             </button>
 
@@ -163,15 +163,15 @@
 
             <!-- Note optionnelle -->
             <div class="mb-6">
-                <label class="block text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">Note (optionnel)</label>
-                <textarea id="confirmNote" rows="2" placeholder="Ex: Envoyé via MTN MoMo à 14h30..." class="w-full bg-white border border-gray-200 rounded-2xl px-4 py-3 text-sm font-medium outline-none focus:ring-2 focus:ring-black resize-none"></textarea>
+                <label for="confirmNote" class="block text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">Note (optionnel)</label>
+                <textarea id="confirmNote" rows="2" placeholder="Ex: Envoyé via MTN MoMo à 14h30..." style="pointer-events: auto; user-select: text; -webkit-user-select: text;" class="w-full bg-white border border-gray-200 rounded-2xl px-4 py-3 text-sm font-medium outline-none focus:ring-2 focus:ring-black resize-none"></textarea>
             </div>
 
             <div class="flex gap-3">
-                <button onclick="closeConfirmModal()" class="flex-1 py-3.5 rounded-2xl border border-gray-200 text-sm font-black text-gray-500 hover:bg-gray-50 transition-all">
+                <button type="button" onclick="closeConfirmModal('cancel-btn')" style="pointer-events: auto;" class="flex-1 py-3.5 rounded-2xl border border-gray-200 text-sm font-black text-gray-500 hover:bg-gray-50 transition-all cursor-pointer">
                     Annuler
                 </button>
-                <button onclick="submitConfirm()" id="confirmBtn" class="flex-1 py-3.5 rounded-2xl bg-green-600 text-white text-sm font-black hover:bg-green-700 transition-all flex items-center justify-center gap-2">
+                <button type="button" onclick="submitConfirm()" id="confirmBtn" style="pointer-events: auto;" class="flex-1 py-3.5 rounded-2xl bg-green-600 text-white text-sm font-black hover:bg-green-700 transition-all flex items-center justify-center gap-2 cursor-pointer">
                     <iconify-icon icon="solar:check-bold" width="18"></iconify-icon>
                     Confirmer le paiement
                 </button>
@@ -452,6 +452,37 @@
             `;
         }
 
+        function mountAndPositionModal(modal) {
+            if (!modal) return null;
+            if (modal.parentElement !== document.documentElement) {
+                document.documentElement.appendChild(modal);
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            modal.style.setProperty('display', 'flex', 'important');
+            modal.style.setProperty('visibility', 'visible', 'important');
+            modal.style.setProperty('opacity', '1', 'important');
+            modal.style.setProperty('z-index', '2147483647', 'important');
+            modal.style.setProperty('pointer-events', 'auto', 'important');
+
+            let viewportInfo = { mode: 'standalone' };
+            try {
+                if (window.frameElement && window.parent) {
+                    const frameRect = window.frameElement.getBoundingClientRect();
+                    const visibleTop = Math.max(0, -frameRect.top);
+                    const visibleBottom = Math.min(window.parent.innerHeight, frameRect.bottom);
+                    const visibleHeight = Math.max(320, visibleBottom - Math.max(0, frameRect.top));
+                    modal.style.setProperty('top', `${visibleTop}px`, 'important');
+                    modal.style.setProperty('height', `${visibleHeight}px`, 'important');
+                    modal.style.setProperty('bottom', 'auto', 'important');
+                    viewportInfo = { mode: 'iframe', visibleTop, visibleHeight, parentInnerHeight: window.parent.innerHeight, frameTop: frameRect.top };
+                }
+            } catch (e) {
+                viewportInfo = { mode: 'iframe-err', error: e?.message };
+            }
+            return viewportInfo;
+        }
+
         // ──────────────────────────────────────────
         // Modal de confirmation
         // ──────────────────────────────────────────
@@ -498,18 +529,15 @@
                 const descEl = modal.querySelector('p');
                 if (titleEl) titleEl.textContent = 'Confirmer le remboursement';
                 if (descEl) descEl.textContent = "Confirmez que vous avez envoyé le remboursement sur le Mobile Money de l'acheteur.";
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                modal.style.setProperty('display', 'flex', 'important');
-                modal.style.setProperty('visibility', 'visible', 'important');
-                modal.style.setProperty('opacity', '1', 'important');
-                modal.style.setProperty('z-index', '99999', 'important');
+                const viewportInfo = mountAndPositionModal(modal);
                 const cs = window.getComputedStyle(modal);
                 console.log('[AdminPayouts] confirmModal opened (refunds)', {
+                    viewportInfo,
                     display: cs.display,
                     visibility: cs.visibility,
                     opacity: cs.opacity,
                     zIndex: cs.zIndex,
+                    pointerEvents: cs.pointerEvents,
                     rect: modal.getBoundingClientRect().toJSON ? modal.getBoundingClientRect().toJSON() : modal.getBoundingClientRect()
                 });
                 return;
@@ -553,15 +581,12 @@
             const descEl = modal.querySelector('p');
             if (titleEl) titleEl.textContent = 'Confirmer le paiement';
             if (descEl) descEl.textContent = "Confirmez que vous avez envoyé l'argent sur le Mobile Money du vendeur.";
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            modal.style.setProperty('display', 'flex', 'important');
-            modal.style.setProperty('visibility', 'visible', 'important');
-            modal.style.setProperty('opacity', '1', 'important');
-            modal.style.setProperty('z-index', '99999', 'important');
+            const viewportInfo = mountAndPositionModal(modal);
+            console.log('[AdminPayouts] confirmModal opened (payouts)', { viewportInfo });
         }
 
-        function closeConfirmModal() {
+        function closeConfirmModal(reason = 'unknown') {
+            console.log('[AdminPayouts] closeConfirmModal:', reason);
             const modal = document.getElementById('confirmModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -670,9 +695,24 @@
         }
 
         // ──────────────────────────────────────────
-        // Chargement initial
+        // Chargement initial & Diagnostics globaux
         // ──────────────────────────────────────────
+        window.addEventListener('error', (ev) => {
+            console.error('[AdminPayouts][ERROR]', ev?.message, ev?.filename, ev?.lineno);
+        });
+        window.addEventListener('unhandledrejection', (ev) => {
+            console.error('[AdminPayouts][PROMISE]', ev?.reason?.message || ev?.reason);
+        });
         document.addEventListener('DOMContentLoaded', () => {
+            const noteEl = document.getElementById('confirmNote');
+            const btnEl = document.getElementById('confirmBtn');
+            if (noteEl) {
+                noteEl.addEventListener('focus', () => console.log('[AdminPayouts] confirmNote focused'));
+                noteEl.addEventListener('input', () => console.log('[AdminPayouts] confirmNote input len=', noteEl.value.length));
+            }
+            if (btnEl) {
+                btnEl.addEventListener('click', () => console.log('[AdminPayouts] confirmBtn DOM click, disabled=', btnEl.disabled));
+            }
             loadPayouts();
         });
     </script>

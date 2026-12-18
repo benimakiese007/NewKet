@@ -534,6 +534,12 @@ function setupSecretLogoListener() {
 function initDebugOverlay() {
     if (typeof document === 'undefined') return;
 
+    // Éviter le double badge OTA dans les iframes embarquées du shell Admin
+    try {
+        const isEmbeddedAdminFrame = window.self !== window.top && new URLSearchParams(window.location.search).get('embedded') === '1';
+        if (isEmbeddedAdminFrame) return;
+    } catch (_) {}
+
     // Show debug pill (activé pour diagnostic mobile iOS/Android)
     const isDebugRequested = true;
     if (!isDebugRequested) return;
