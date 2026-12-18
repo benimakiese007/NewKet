@@ -510,7 +510,15 @@
             document.querySelectorAll('#disputesTableBody tr').forEach(r => r.classList.remove('selected-row'));
             
             if (unsubscribeRealtime) {
-                unsubscribeRealtime();
+                try {
+                    if (typeof unsubscribeRealtime === 'function') {
+                        unsubscribeRealtime();
+                    } else if (typeof unsubscribeRealtime.unsubscribe === 'function') {
+                        unsubscribeRealtime.unsubscribe();
+                    } else if (window.OrderManager?.unsubscribeFromDisputeMessages && currentDispute?.id) {
+                        window.OrderManager.unsubscribeFromDisputeMessages(currentDispute.id);
+                    }
+                } catch (_) {}
                 unsubscribeRealtime = null;
             }
         };
