@@ -546,15 +546,35 @@ const AdminLayout = {
             }
         };
 
+        let lastOpenState = null;
+        const notifyParentModalState = (open) => {
+            if (lastOpenState === open) return;
+            lastOpenState = open;
+            try {
+                const targetOrigin = (window.location.origin && window.location.origin !== 'null')
+                    ? window.location.origin
+                    : '*';
+                window.parent?.postMessage({
+                    type: 'newket-admin-modal-state',
+                    open
+                }, targetOrigin);
+            } catch (_) {}
+        };
+
         const syncAllOpenModals = () => {
+            let openCount = 0;
             document.querySelectorAll('.fixed.inset-0[id]').forEach((el) => {
                 if (isVisibleModal(el)) {
+                    openCount++;
                     positionModal(el);
                 } else if (el.dataset.nkModalPositioned === '1') {
                     delete el.dataset.nkModalPositioned;
                 }
             });
+            notifyParentModalState(openCount > 0);
         };
+
+        window.addEventListener('pagehide', () => notifyParentModalState(false));
 
         const observer = new MutationObserver(() => syncAllOpenModals());
         const startObserving = () => {

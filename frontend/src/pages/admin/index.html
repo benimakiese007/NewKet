@@ -51,6 +51,32 @@
             display: none !important;
             pointer-events: none;
         }
+
+        /* Backdrop global du shell admin quand une modale s'ouvre dans l'iframe */
+        #adminShellModalBackdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            background: rgba(17, 24, 39, 0.6);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: none;
+            pointer-events: auto;
+        }
+
+        html.admin-modal-open #adminShellModalBackdrop {
+            display: block;
+        }
+
+        html.admin-modal-open #adminNavbarPlaceholder,
+        html.admin-modal-open #adminSidebarPlaceholder {
+            pointer-events: none !important;
+        }
+
+        html.admin-modal-open #adminEmbeddedPanel {
+            position: relative;
+            z-index: 950;
+        }
     </style>
 </head>
 
@@ -1298,7 +1324,12 @@
                 }
             }
 
+            function setAdminModalBackdrop(open) {
+                document.documentElement.classList.toggle('admin-modal-open', Boolean(open));
+            }
+
             function navigate(view, options = {}) {
+                setAdminModalBackdrop(false);
                 const targetView = shellViewSources[view] ? view : 'overview';
                 const pushState = options.pushState !== false;
 
@@ -1354,6 +1385,11 @@
 
                 if (event.data.type === 'newket-admin-embed-navigate' && event.data.view) {
                     navigate(event.data.view, { email: event.data.email, id: event.data.id });
+                }
+
+                if (event.data.type === 'newket-admin-modal-state') {
+                    setAdminModalBackdrop(Boolean(event.data.open));
+                    console.log('[AdminShell] modal backdrop sync:', Boolean(event.data.open));
                 }
             });
 
@@ -1416,6 +1452,9 @@
             }
         });
     </script>
+
+    <!-- Backdrop unifié (header + sidebar) quand une modale s'ouvre dans l'iframe -->
+    <div id="adminShellModalBackdrop" aria-hidden="true"></div>
 
     <!-- Top-level Lightbox for embedded views -->
     <div id="adminShellLightbox" class="fixed inset-0 z-[60] bg-black/85 backdrop-blur-md hidden items-center justify-center p-6 cursor-pointer" onclick="closeAdminShellLightbox()">
