@@ -36,8 +36,11 @@
             padding: 0 !important;
         }
         html.admin-embedded-mode body.disputes-page .admin-shell:has(#disputeModal:not(.hidden)) > main {
-            padding: 1.5rem 0 2rem !important;
+            padding: 0 0 2rem !important;
             margin: 0 !important;
+        }
+        html.admin-embedded-mode body.disputes-page #disputeModal {
+            margin-top: 0 !important;
         }
         /* Le dossier occupe la largeur du contenu admin et défile avec la page. */
         #disputeModal.dispute-dossier-view:not(.hidden) {
