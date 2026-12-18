@@ -511,12 +511,23 @@ const AdminLayout = {
     setupEmbeddedModalViewportSync() {
         if (window.__newketAdminModalObserver) return;
 
+        const IGNORED_FIXED_IDS = new Set([
+            'adminOverlay',
+            'adminSidebar',
+            'adminNavbar',
+            'adminMobileMenuBtn',
+            'nk-debug-pill',
+            'nk-debug-panel'
+        ]);
+
         const isVisibleModal = (el) => {
             if (!el || el.nodeType !== 1 || !el.id) return false;
+            if (IGNORED_FIXED_IDS.has(el.id)) return false;
             if (!el.classList.contains('fixed') || !el.classList.contains('inset-0')) return false;
-            if (el.id === 'adminOverlay') return false;
             if (el.classList.contains('hidden')) return false;
             if (el.style.display === 'none') return false;
+            const cs = window.getComputedStyle(el);
+            if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') === 0) return false;
             return true;
         };
 
@@ -562,16 +573,19 @@ const AdminLayout = {
         };
 
         const syncAllOpenModals = () => {
-            let openCount = 0;
+            const openIds = [];
             document.querySelectorAll('.fixed.inset-0[id]').forEach((el) => {
                 if (isVisibleModal(el)) {
-                    openCount++;
+                    openIds.push(el.id);
                     positionModal(el);
                 } else if (el.dataset.nkModalPositioned === '1') {
                     delete el.dataset.nkModalPositioned;
                 }
             });
-            notifyParentModalState(openCount > 0);
+            if (lastOpenState !== (openIds.length > 0)) {
+                console.log('[AdminModal] open state changed:', { open: openIds.length > 0, openIds });
+            }
+            notifyParentModalState(openIds.length > 0);
         };
 
         window.addEventListener('pagehide', () => notifyParentModalState(false));
