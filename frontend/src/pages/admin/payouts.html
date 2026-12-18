@@ -142,7 +142,7 @@
     </div>
 
     <!-- Modal de confirmation de paiement -->
-    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="confirmModal" style="display: none;" class="fixed inset-0 z-[999] hidden items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
         <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 animate-premium">
             <button onclick="closeConfirmModal()" class="absolute top-5 right-5 w-9 h-9 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 transition-all">
@@ -456,9 +456,19 @@
         // Modal de confirmation
         // ──────────────────────────────────────────
         function openConfirmModal(orderId) {
+            console.log('[AdminPayouts] openConfirmModal clicked:', { orderId, queueMode, count: allPayouts.length });
             currentOrderId = orderId;
-            const payout = allPayouts.find(p => p.id === orderId);
-            if (!payout) return;
+            const payout = allPayouts.find(p => String(p.id) === String(orderId));
+            if (!payout) {
+                console.warn('[AdminPayouts] openConfirmModal: commande introuvable dans allPayouts', orderId);
+                showToast('Commande introuvable dans la liste, actualisez.', 'error');
+                return;
+            }
+            const confirmBtn = document.getElementById('confirmBtn');
+            if (confirmBtn) {
+                confirmBtn.disabled = false;
+                confirmBtn.innerHTML = `<iconify-icon icon="solar:check-bold" width="18"></iconify-icon> Confirmer le paiement`;
+            }
 
             if (queueMode === 'refunds') {
                 const customer = payout.customer || {};
@@ -486,6 +496,8 @@
                 const modal = document.getElementById('confirmModal');
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
+                modal.style.display = 'flex';
+                console.log('[AdminPayouts] confirmModal opened (refunds)');
                 return;
             }
 
@@ -525,14 +537,23 @@
             const modal = document.getElementById('confirmModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            modal.style.display = 'flex';
         }
 
         function closeConfirmModal() {
             const modal = document.getElementById('confirmModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+            modal.style.display = 'none';
             currentOrderId = null;
         }
+
+        window.openConfirmModal = openConfirmModal;
+        window.closeConfirmModal = closeConfirmModal;
+        window.submitConfirm = submitConfirm;
+        window.retryPayout = retryPayout;
+        window.switchQueueMode = switchQueueMode;
+        window.loadPayouts = loadPayouts;
 
         async function submitConfirm() {
             if (!currentOrderId) return;
@@ -547,6 +568,7 @@
                 const endpoint = queueMode === 'refunds'
                     ? `/api/admin/payouts/refunds/${currentOrderId}/confirm`
                     : `/api/admin/payouts/${currentOrderId}/confirm`;
+                console.log('[AdminPayouts] submitConfirm ->', { endpoint, currentOrderId, queueMode, hasToken: Boolean(token) });
                 const res = await fetch(endpoint, {
                     method: 'POST',
                     headers: {
@@ -556,7 +578,8 @@
                     body: JSON.stringify({ note })
                 });
                 const json = await res.json();
-                if (!json.success) throw new Error(json.message);
+                console.log('[AdminPayouts] submitConfirm response:', res.status, json);
+                if (!json.success) throw new Error(json.message || `HTTP ${res.status}`);
 
                 closeConfirmModal();
                 showToast('Paiement confirmé avec succès.', 'success');
