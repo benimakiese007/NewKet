@@ -32,6 +32,59 @@
     <link rel="stylesheet" href="/src/assets/css/responsive.css">
     <link rel="stylesheet" href="/src/assets/css/admin.css">
     <style>
+        /* Le dossier occupe la largeur du contenu admin et défile avec la page. */
+        #disputeModal.dispute-dossier-view:not(.hidden) {
+            position: static !important;
+            display: block !important;
+            padding: 0 !important;
+            overflow: visible !important;
+        }
+        #disputeModal #disputeModalContent {
+            width: 100% !important;
+            max-width: none !important;
+            max-height: none !important;
+            height: auto !important;
+            margin: 0 !important;
+            overflow: hidden !important;
+        }
+        #disputeModal .dispute-dossier-body {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            gap: 1.5rem;
+            align-items: start;
+            overflow: visible !important;
+            padding: clamp(1rem, 2vw, 1.75rem) !important;
+        }
+        #disputeModal .dispute-dossier-info {
+            display: grid;
+            gap: 1.25rem;
+            min-width: 0;
+        }
+        #disputeModal .dispute-parties {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+        }
+        #disputeModal .dispute-conversation {
+            min-width: 0;
+            height: 400px;
+        }
+        #disputeModal #adminMessageInput {
+            min-width: 0;
+        }
+        #disputeModal .glass-panel {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+        @media (max-width: 900px) {
+            #disputeModal .dispute-dossier-body {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+        @media (max-width: 480px) {
+            #disputeModal .dispute-parties {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
         .chat-container::-webkit-scrollbar {
             width: 4px;
         }
@@ -137,7 +190,7 @@
             </div>
 
     <!-- Vue Pleine Page : Détails & Résolution du Litige -->
-    <div id="disputeModal" class="hidden w-full">
+    <div id="disputeModal" class="dispute-dossier-view hidden w-full">
         <div class="w-full bg-white rounded-3xl shadow-sm border border-gray-100 flex flex-col overflow-hidden" id="disputeModalContent">
             
             <!-- Header Dossier -->
@@ -155,10 +208,11 @@
             </div>
 
             <!-- Scrollable Content -->
-            <div class="flex-1 overflow-y-auto p-6 space-y-8 bg-white">
+            <div class="dispute-dossier-body flex-1 bg-white">
+                <div class="dispute-dossier-info">
                 
                 <!-- Détails du Litige -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="dispute-parties grid gap-6">
                     <div class="glass-panel p-5 space-y-3 bg-gray-50/50 border border-gray-100">
                         <div class="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-gray-400 mb-2">
                             <iconify-icon icon="solar:user-bold" width="16"></iconify-icon>
@@ -190,8 +244,9 @@
                     </div>
                 </div>
 
+                </div>
                 <!-- Historique / Chat -->
-                <div class="glass-panel flex flex-col border border-gray-200 overflow-hidden h-[400px]">
+                <div class="dispute-conversation glass-panel flex flex-col border border-gray-200 overflow-hidden">
                     <div class="bg-gray-100 p-3 border-b border-gray-200 flex justify-between items-center">
                         <span class="text-xs font-black uppercase tracking-widest text-gray-600">
                             Messagerie du Litige
