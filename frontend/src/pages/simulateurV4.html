@@ -90,10 +90,14 @@
             </div>
 
             <!-- Rappel séquestre -->
-            <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-2xl p-3 border border-slate-200/70 text-xs">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center bg-slate-50 rounded-2xl p-3 border border-slate-200/70 text-xs">
                 <div>
                     <div class="text-[9px] font-black uppercase text-gray-400">Payé par l'acheteur</div>
                     <div id="hdr_client_paid" class="font-mono font-black text-gray-900 mt-0.5">41 427,69 FC</div>
+                </div>
+                <div>
+                    <div class="text-[9px] font-black uppercase text-gray-400">Frais de protection</div>
+                    <div id="hdr_protection" class="font-mono font-black text-blue-700 mt-0.5">1 827,69 FC</div>
                 </div>
                 <div>
                     <div class="text-[9px] font-black uppercase text-gray-400">FlexPay Pay-In gardé</div>
@@ -250,15 +254,22 @@
                     <div id="res_vendor_sub" class="text-[10px] text-slate-500 mt-0.5">Aucun virement</div>
                 </div>
                 <div class="p-4 rounded-2xl bg-red-50 border border-red-200">
-                    <div class="text-[10px] font-black uppercase text-red-700">FlexPay total (In + Out)</div>
-                    <div id="res_flexpay" class="text-xl font-black font-mono text-red-900 mt-1">1 827,69 FC</div>
-                    <div id="res_flexpay_sub" class="text-[10px] text-red-700 mt-0.5">Pay-in + Pay-out</div>
+                    <div class="text-[10px] font-black uppercase text-red-700">FlexPay Pay-In (Entrée)</div>
+                    <div id="res_flexpay_in" class="text-xl font-black font-mono text-red-900 mt-1">1 035,69 FC</div>
+                    <div class="text-[10px] text-red-700 mt-0.5">Pris au checkout (hors séquestre)</div>
                 </div>
-                <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200">
+                <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                    <div class="text-[10px] font-black uppercase text-amber-700">FlexPay Pay-Out (Sortie)</div>
+                    <div id="res_flexpay_out" class="text-xl font-black font-mono text-amber-900 mt-1">792 FC</div>
+                    <div id="res_flexpay_out_sub" class="text-[10px] text-amber-700 mt-0.5">Client + Vendeur</div>
+                </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-between">
+                <div>
                     <div class="text-[10px] font-black uppercase text-blue-700">NewKet Marge Nette</div>
-                    <div id="res_newket" class="text-xl font-black font-mono text-blue-950 mt-1">0 FC</div>
                     <div id="res_newket_sub" class="text-[10px] text-blue-700 mt-0.5">Équilibre séquestre</div>
                 </div>
+                <div id="res_newket" class="text-xl font-black font-mono text-blue-950">0 FC</div>
             </div>
 
             <!-- Explication claire + preuve comptable -->
@@ -327,6 +338,7 @@
         const payinFee = Math.round((clientPaid - escrowDispo) * 100) / 100;
 
         document.getElementById('hdr_client_paid').textContent = fmt(clientPaid);
+        document.getElementById('hdr_protection').textContent = fmt(nkCheckout + payinFee);
         document.getElementById('hdr_payin').textContent = fmt(payinFee);
         document.getElementById('hdr_escrow').textContent = fmt(escrowDispo);
 
@@ -373,18 +385,15 @@
                     noteLines.push(`• Le client reçoit donc <strong>${fmt(clientReceives)}</strong>.`);
                 }
             } else {
-                // Faute acheteur : acheteur paie FlexPay Out
-                clientReceives = Math.max(0, Math.round((base - payoutClient) * 100) / 100);
-                newketNet = nkPolicy === 'KEEP'
-                    ? nkCheckout
-                    : Math.round((nkCheckout - 0) * 100) / 100; // si ZERO sur remboursé, l'excédent non distribué reste ou est rendu
                 if (nkPolicy === 'ZERO') {
-                    // Si NewKet ne garde rien ET l'acheteur paie FlexPay Out, la comm checkout reste non facturée (= client paierait moins ou NewKet garde nkCheckout)
-                    newketNet = nkCheckout;
-                    noteLines.push(`• Faute de l'acheteur : les 2 % FlexPay Out (${fmt(payoutClient)}) sont coupés sur son virement ➔ il reçoit <strong>${fmt(clientReceives)}</strong>.`);
-                    noteLines.push(`• Comme la somme en séquestre est ${fmt(escrowDispo)}, les ${fmt(nkCheckout)} du checkout restent chez NewKet (à moins de ne pas les avoir facturés au départ).`);
+                    clientReceives = Math.max(0, Math.round((escrowDispo - payoutClient) * 100) / 100);
+                    newketNet = 0;
+                    noteLines.push(`• Faute de l'acheteur mais <strong>0 % NewKet</strong> : FlexPay Out (${fmt(payoutClient)}) est déduit du séquestre (${fmt(escrowDispo)}) et NewKet ne garde rien (<strong>0 FC</strong>) ➔ Client reçoit <strong>${fmt(clientReceives)}</strong>.`);
                 } else {
-                    noteLines.push(`• Faute de l'acheteur : il reçoit <strong>${fmt(clientReceives)}</strong> (base − ${fmt(payoutClient)} FlexPay Out) et NewKet garde <strong>+${fmt(newketNet)}</strong>.`);
+                    clientReceives = Math.max(0, Math.round((base - payoutClient) * 100) / 100);
+                    newketNet = nkCheckout;
+                    noteLines.push(`• Faute de l'acheteur &amp; <strong>NewKet garde 2 %</strong> : les 2 % FlexPay Out (${fmt(payoutClient)}) sont coupés sur son virement ➔ il reçoit <strong>${fmt(clientReceives)}</strong>.`);
+                    noteLines.push(`• NewKet conserve sa commission checkout : <strong>+${fmt(newketNet)}</strong>.`);
                 }
             }
         } else {
@@ -412,17 +421,26 @@
                     noteLines.push(`• NewKet garde l'intégralité de sa commission : <strong>+${fmt(newketNet)}</strong>.`);
                 }
             } else {
-                // Faute acheteur : acheteur paie son propre FlexPay Out
                 clientReceives = Math.max(0, Math.round((clientShare - payoutClient) * 100) / 100);
-                vendorReceives = vendorBasePayout;
-                newketNet = Math.round((escrowDispo - clientReceives - vendorReceives - payoutClient - payoutVendor) * 100) / 100;
-                noteLines.push(`• Faute de l'acheteur : il paie les 2 % FlexPay Out (${fmt(payoutClient)}) sur son virement ➔ il reçoit <strong>${fmt(clientReceives)}</strong>.`);
-                noteLines.push(`• Vendeur reçoit <strong>${fmt(vendorReceives)}</strong> (${fmt(vendorShare)} − ${fmt(payoutVendor)} FlexPay Out).`);
-                noteLines.push(`• NewKet encaisse <strong>+${fmt(newketNet)}</strong>.`);
+                if (nkPolicy === 'ZERO') {
+                    const nkOnRefunded = Math.round(clientShare * nkRate * 100) / 100;
+                    vendorReceives = Math.round((vendorBasePayout + nkOnRefunded) * 100) / 100;
+                    newketNet = Math.round((escrowDispo - clientReceives - vendorReceives - payoutClient - payoutVendor) * 100) / 100;
+                    noteLines.push(`• Faute acheteur : il reçoit <strong>${fmt(clientReceives)}</strong> (${fmt(clientShare)} − ${fmt(payoutClient)} FlexPay Out).`);
+                    noteLines.push(`• <strong>0 % NewKet sur le remboursé</strong> : NewKet cède sa part (${fmt(nkOnRefunded)}) pour compenser le vendeur non fautif ➔ Vendeur reçoit <strong>${fmt(vendorReceives)}</strong>.`);
+                    noteLines.push(`• NewKet garde <strong>+${fmt(newketNet)}</strong> (2 % uniquement sur les ${fmt(vendorShare)} vendus).`);
+                } else {
+                    vendorReceives = vendorBasePayout;
+                    newketNet = Math.round((escrowDispo - clientReceives - vendorReceives - payoutClient - payoutVendor) * 100) / 100;
+                    noteLines.push(`• Faute acheteur : il reçoit <strong>${fmt(clientReceives)}</strong> (${fmt(clientShare)} − ${fmt(payoutClient)} FlexPay Out).`);
+                    noteLines.push(`• Vendeur reçoit <strong>${fmt(vendorReceives)}</strong> (${fmt(vendorShare)} − ${fmt(payoutVendor)} FlexPay Out).`);
+                    noteLines.push(`• <strong>NewKet garde 2 % partout</strong> : <strong>+${fmt(newketNet)}</strong>.`);
+                }
             }
         }
 
-        const flexpayTotal = Math.round((payinFee + payoutClient + payoutVendor) * 100) / 100;
+        const payoutTotal = Math.round((payoutClient + payoutVendor) * 100) / 100;
+        const flexpayTotal = Math.round((payinFee + payoutTotal) * 100) / 100;
 
         document.getElementById('m_payin').textContent = fmt(payinFee);
         document.getElementById('m_nk').textContent = fmt(nkCheckout);
@@ -435,8 +453,11 @@
         document.getElementById('res_client_sub').textContent = faultParty === 'VENDOR' ? 'Part 100 % nette' : 'Après −2 % FlexPay Out';
         document.getElementById('res_vendor').textContent = fmt(vendorReceives);
         document.getElementById('res_vendor_sub').textContent = vendorReceives > 0 ? 'Après FlexPay Out' : 'Aucun virement';
-        document.getElementById('res_flexpay').textContent = fmt(flexpayTotal);
-        document.getElementById('res_flexpay_sub').textContent = `${fmt(payinFee)} In + ${fmt(payoutClient + payoutVendor)} Out`;
+        document.getElementById('res_flexpay_in').textContent = fmt(payinFee);
+        document.getElementById('res_flexpay_out').textContent = fmt(payoutTotal);
+        document.getElementById('res_flexpay_out_sub').textContent = payoutVendor > 0
+            ? `${fmt(payoutClient)} Client + ${fmt(payoutVendor)} Vendeur`
+            : `${fmt(payoutClient)} Client`;
         document.getElementById('res_newket').textContent = (newketNet >= 0 ? '+' : '') + fmt(newketNet);
         document.getElementById('res_newket_sub').textContent = newketNet === 0 ? 'Équilibre exact (0 FC)' : 'Marge nette plateforme';
 
