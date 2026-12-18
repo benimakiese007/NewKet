@@ -504,6 +504,81 @@ const AdminLayout = {
                 view: this.shellViewMap[this.getCurrentAdminFile(url.pathname)] || 'overview'
             }, targetOrigin);
         }, true);
+
+        this.setupEmbeddedModalViewportSync();
+    },
+
+    setupEmbeddedModalViewportSync() {
+        if (window.__newketAdminModalObserver) return;
+
+        const isVisibleModal = (el) => {
+            if (!el || el.nodeType !== 1 || !el.id) return false;
+            if (!el.classList.contains('fixed') || !el.classList.contains('inset-0')) return false;
+            if (el.id === 'adminOverlay') return false;
+            if (el.classList.contains('hidden')) return false;
+            if (el.style.display === 'none') return false;
+            return true;
+        };
+
+        const positionModal = (el) => {
+            try {
+                if (el.parentElement !== document.documentElement) {
+                    document.documentElement.appendChild(el);
+                }
+                el.style.setProperty('z-index', '2147483647', 'important');
+                el.style.setProperty('pointer-events', 'auto', 'important');
+
+                if (window.frameElement && window.parent) {
+                    const frameRect = window.frameElement.getBoundingClientRect();
+                    const visibleTop = Math.max(0, -frameRect.top);
+                    const visibleBottom = Math.min(window.parent.innerHeight, frameRect.bottom);
+                    const visibleHeight = Math.max(320, visibleBottom - Math.max(0, frameRect.top));
+                    el.style.setProperty('top', `${visibleTop}px`, 'important');
+                    el.style.setProperty('height', `${visibleHeight}px`, 'important');
+                    el.style.setProperty('bottom', 'auto', 'important');
+                    if (el.dataset.nkModalPositioned !== '1') {
+                        el.dataset.nkModalPositioned = '1';
+                        console.log('[AdminModal] viewport positioned:', { id: el.id, visibleTop, visibleHeight });
+                    }
+                }
+            } catch (err) {
+                console.warn('[AdminModal] position err:', el?.id, err?.message);
+            }
+        };
+
+        const syncAllOpenModals = () => {
+            document.querySelectorAll('.fixed.inset-0[id]').forEach((el) => {
+                if (isVisibleModal(el)) {
+                    positionModal(el);
+                } else if (el.dataset.nkModalPositioned === '1') {
+                    delete el.dataset.nkModalPositioned;
+                }
+            });
+        };
+
+        const observer = new MutationObserver(() => syncAllOpenModals());
+        const startObserving = () => {
+            observer.observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ['class', 'style'],
+                childList: true,
+                subtree: true
+            });
+            syncAllOpenModals();
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', startObserving, { once: true });
+        } else {
+            startObserving();
+        }
+
+        try {
+            window.parent?.addEventListener('scroll', syncAllOpenModals, { passive: true });
+            window.parent?.addEventListener('resize', syncAllOpenModals, { passive: true });
+        } catch (_) {}
+
+        window.__newketAdminModalObserver = observer;
     },
 
     promoteEmbeddedStyles() {
