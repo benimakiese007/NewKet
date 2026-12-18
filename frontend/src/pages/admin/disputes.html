@@ -32,10 +32,10 @@
     <link rel="stylesheet" href="/src/assets/css/responsive.css">
     <link rel="stylesheet" href="/src/assets/css/admin.css">
     <style>
-        html.admin-embedded-mode body.disputes-page .admin-shell {
+        html.admin-embedded-mode body.disputes-page .admin-shell:has(#disputeModal:not(.hidden)) {
             padding: 0 !important;
         }
-        html.admin-embedded-mode body.disputes-page .admin-shell > main {
+        html.admin-embedded-mode body.disputes-page .admin-shell:has(#disputeModal:not(.hidden)) > main {
             padding: 1.5rem 0 2rem !important;
             margin: 0 !important;
         }
@@ -505,7 +505,7 @@
             
             tbody.innerHTML = paginatedItems.map(dispute => {
                 const date = new Date(dispute.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
-                const orderIdShort = formatOrderReference(dispute.order_id);
+                const orderIdShort = dispute.order_id ? `#ORD_${dispute.order_id.substring(0, 8).toUpperCase()}` : 'N/A';
                 const amount = dispute.orders?.total_amount || 0;
                 
                 return `
