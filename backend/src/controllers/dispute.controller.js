@@ -151,7 +151,7 @@ async function applyDisputeResolution({
         ? payoutRateRaw
         : 0.02;
 
-    const refundPhone = order?.customer_phone || order?.phone_number || null;
+    const refundPhone = order?.refund_phone || order?.customer_phone || order?.phone_number || null;
 
     if (resolution === DISPUTE_RESOLUTIONS.FULL_REFUND) {
         const breakdown = computeDisputeRefundBreakdown({
@@ -177,7 +177,7 @@ async function applyDisputeResolution({
                 refund_fault_party: breakdown.faultParty,
                 refund_nk_policy: breakdown.nkPolicy,
                 refund_phone: refundPhone,
-                refund_operator: null,
+                refund_operator: order?.refund_operator || null,
                 refunded_at: null,
                 refund_last_error: null,
                 platform_commission_amount: breakdown.newketCommission,
@@ -229,7 +229,7 @@ async function applyDisputeResolution({
                 refund_fault_party: breakdown.faultParty,
                 refund_nk_policy: breakdown.nkPolicy,
                 refund_phone: refundPhone,
-                refund_operator: null,
+                refund_operator: order?.refund_operator || null,
                 refunded_at: null,
                 refund_last_error: null,
                 platform_commission_amount: breakdown.newketCommission,
@@ -451,7 +451,7 @@ function normalizeEvidence(evidenceInput = []) {
 
 export const createDispute = async (req, res, next) => {
     try {
-        const { order_id, reason, description, evidence = [] } = req.body;
+        const { order_id, reason, description, evidence = [], refund_phone, refund_operator } = req.body;
         const customerId = req.user.id;
 
         if (!order_id || !reason || !description?.trim()) {
@@ -597,6 +597,17 @@ export const createDispute = async (req, res, next) => {
         }
 
         await setOrderDisputeState(order, DISPUTE_STATUSES.OPEN, ESCROW_STATUSES.FROZEN, customerId, 'Dispute opened');
+        const cleanedRefundPhone = String(refund_phone || order?.customer_phone || order?.phone_number || '').trim() || null;
+        const cleanedRefundOperator = String(refund_operator || '').trim().toUpperCase() || null;
+        if (cleanedRefundPhone || cleanedRefundOperator) {
+            await supabaseAdmin
+                .from('orders')
+                .update({
+                    ...(cleanedRefundPhone ? { refund_phone: cleanedRefundPhone } : {}),
+                    ...(cleanedRefundOperator ? { refund_operator: cleanedRefundOperator } : {})
+                })
+                .eq('id', order.id);
+        }
         await createEscrowEvent(supabaseAdmin, {
             orderId: order.id,
             eventType: ESCROW_EVENT_TYPES.FROZEN,

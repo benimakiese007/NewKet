@@ -352,6 +352,13 @@ const OrderManager = {
             payin_fee_rate: order.payin_fee_rate || 0,
             payin_operator: order.payin_operator || null,
             client_total_paid: order.client_total_paid || 0,
+            refund_status: order.refund_status || null,
+            refund_amount: Number(order.refund_amount || 0),
+            refund_fee_amount: Number(order.refund_fee_amount || 0),
+            refund_fault_party: order.refund_fault_party || null,
+            refund_phone: order.refund_phone || null,
+            refund_operator: order.refund_operator || null,
+            refunded_at: order.refunded_at || null,
             type: 'order',
             items: allItems.map(item => ({
                 id: item.product_id || item.id,
@@ -798,15 +805,18 @@ const OrderManager = {
         }
     },
 
-    async openDispute(orderId, reasonCategory, description, evidence) {
+    async openDispute(orderId, reasonCategory, description, evidence, refundDetails = {}) {
         if (!window.ApiClient) throw new Error('ApiClient non disponible');
         try {
-            const data = await ApiClient.post(`/disputes`, {
+            const payload = {
                 order_id: orderId,
                 reason: reasonCategory,
                 description,
                 evidence
-            });
+            };
+            if (refundDetails?.refund_phone) payload.refund_phone = refundDetails.refund_phone;
+            if (refundDetails?.refund_operator) payload.refund_operator = refundDetails.refund_operator;
+            const data = await ApiClient.post(`/disputes`, payload);
             this._initialized = false; // Rafraîchissement
             window.dispatchEvent(new CustomEvent('ordersUpdated'));
             return data;

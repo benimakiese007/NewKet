@@ -971,6 +971,16 @@
 
                 <!-- Pane 3: Escrow Actions & Help / Dispute -->
                 <div id="custModalTab-actions" class="cust-modal-pane space-y-4 hidden">
+                    <!-- Suivi Remboursement Client -->
+                    <div id="customerRefundTrackingSection" class="hidden rounded-2xl border p-4 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-black uppercase tracking-widest" id="customerRefundBadge">Suivi remboursement</span>
+                            <span class="text-sm font-black font-mono" id="customerRefundAmount"></span>
+                        </div>
+                        <p class="text-xs font-medium leading-relaxed" id="customerRefundMessage"></p>
+                        <div class="text-[11px] font-bold opacity-80" id="customerRefundMeta"></div>
+                    </div>
+
                     <!-- Escrow Actions (Dynamic) -->
                     <div id="modalEscrowSection" class="hidden space-y-4 pt-2">
                         <div id="quoteSummarySection" class="hidden p-4 bg-amber-50 rounded-xl border border-amber-100 text-left">
@@ -3871,6 +3881,44 @@
                 timelineEl.innerHTML = buildCustomerOrderTimelineHTML(order);
             }
 
+            // Suivi Remboursement Client (si PENDING, FAILED ou SUCCESS)
+            const refundSection = document.getElementById('customerRefundTrackingSection');
+            if (refundSection) {
+                const rStatus = String(order?.refund_status || '').toUpperCase();
+                if (['PENDING', 'FAILED', 'SUCCESS'].includes(rStatus)) {
+                    const rAmount = Number(order?.refund_amount || 0);
+                    const rPhone = order?.refund_phone || order?.customer_phone || order?.phone_number || '';
+                    const rOp = order?.refund_operator ? ` (${order.refund_operator})` : '';
+                    const badgeEl = document.getElementById('customerRefundBadge');
+                    const amtEl = document.getElementById('customerRefundAmount');
+                    const msgEl = document.getElementById('customerRefundMessage');
+                    const metaEl = document.getElementById('customerRefundMeta');
+
+                    if (amtEl) amtEl.textContent = fmtModal(rAmount);
+
+                    if (rStatus === 'SUCCESS') {
+                        refundSection.className = 'rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 p-4 space-y-2';
+                        if (badgeEl) badgeEl.textContent = '✅ Remboursement envoyé';
+                        if (msgEl) msgEl.textContent = `Votre remboursement de ${fmtModal(rAmount)} a été envoyé sur votre Mobile Money${rPhone ? ` ${rPhone}${rOp}` : ''}.`;
+                        const dtTxt = order?.refunded_at ? new Date(order.refunded_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+                        if (metaEl) metaEl.textContent = dtTxt ? `Confirmé le ${dtTxt}` : '';
+                    } else if (rStatus === 'FAILED') {
+                        refundSection.className = 'rounded-2xl border border-red-200 bg-red-50 text-red-900 p-4 space-y-2';
+                        if (badgeEl) badgeEl.textContent = '⚠️ Virement en cours de relance';
+                        if (msgEl) msgEl.textContent = `Le virement de ${fmtModal(rAmount)} vers ${rPhone || 'votre numéro'} a rencontré un incident opérateur. Notre équipe relance l'envoi.`;
+                        if (metaEl) metaEl.textContent = 'Délai maximum estimé : 24h';
+                    } else {
+                        refundSection.className = 'rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 p-4 space-y-2';
+                        if (badgeEl) badgeEl.textContent = '⏳ Remboursement en attente';
+                        if (msgEl) msgEl.textContent = `Votre remboursement de ${fmtModal(rAmount)} est approuvé et sera envoyé vers ${rPhone ? `${rPhone}${rOp}` : 'votre Mobile Money'}.`;
+                        if (metaEl) metaEl.textContent = 'Traitement sous 24h maximum';
+                    }
+                    refundSection.classList.remove('hidden');
+                } else {
+                    refundSection.classList.add('hidden');
+                }
+            }
+
             // Escrow Logic UI
             const escrowSection = document.getElementById('modalEscrowSection');
             const otpSection = document.getElementById('otpDisplaySection');
@@ -4461,6 +4509,14 @@
             document.getElementById('disputeReason').value = '';
             document.getElementById('disputeDescription').value = '';
             document.getElementById('disputeVideoLink').value = '';
+            const refundPhoneInput = document.getElementById('disputeRefundPhone');
+            const refundOpSelect = document.getElementById('disputeRefundOperator');
+            if (refundPhoneInput) {
+                refundPhoneInput.value = currentSelectedOrder.refund_phone || currentSelectedOrder.customer_phone || currentSelectedOrder.phone_number || '';
+            }
+            if (refundOpSelect) {
+                refundOpSelect.value = currentSelectedOrder.refund_operator || currentSelectedOrder.payin_operator || '';
+            }
 
             // Reset photos
             for (const item of disputePhotoFiles) URL.revokeObjectURL(item.previewUrl);
@@ -4508,6 +4564,8 @@
             const category = document.getElementById('disputeReason').value;
             const description = document.getElementById('disputeDescription').value.trim();
             const videoLink = document.getElementById('disputeVideoLink').value.trim();
+            const refundPhone = (document.getElementById('disputeRefundPhone')?.value || '').trim();
+            const refundOperator = (document.getElementById('disputeRefundOperator')?.value || '').trim();
 
             if (!category || !description) {
                 showInlineMessage('open-dispute-feedback', 'Catégorie et description sont obligatoires.', 'error');
@@ -4549,7 +4607,10 @@
                 btn.innerHTML = '<iconify-icon icon="line-md:loading-twotone-loop" width="20"></iconify-icon> Envoi du litige...';
 
                 // 3. Soumettre le litige
-                await OrderManager.openDispute(currentSelectedOrder.id, category, description, evidence);
+                await OrderManager.openDispute(currentSelectedOrder.id, category, description, evidence, {
+                    refund_phone: refundPhone,
+                    refund_operator: refundOperator
+                });
 
                 showInlineMessage('client-modal-feedback', 'Litige ouvert. Notre équipe va analyser votre demande dans les 24h.', 'warning');
                 closeDisputeModal();
@@ -5256,6 +5317,29 @@
                     <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1">Description détaillée</label>
                         <textarea id="disputeDescription" rows="4" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm transition-all resize-none bg-gray-50" placeholder="Décrivez précisément votre problème avec cette commande..."></textarea>
+                    </div>
+
+                    <!-- Coordonnées Mobile Money pour remboursement -->
+                    <div class="rounded-xl border border-emerald-100 bg-emerald-50/50 p-4 space-y-3">
+                        <div>
+                            <div class="text-xs font-black uppercase tracking-wider text-emerald-800">Mobile Money de remboursement</div>
+                            <p class="text-[11px] text-emerald-700 mt-0.5">Pré-rempli avec votre numéro de commande — modifiez-le si vous souhaitez recevoir un éventuel remboursement sur un autre numéro.</p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="disputeRefundPhone" class="block text-xs font-semibold text-gray-700 mb-1">Numéro Mobile Money</label>
+                                <input type="tel" id="disputeRefundPhone" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500" placeholder="+243 8XX XXX XXX">
+                            </div>
+                            <div>
+                                <label for="disputeRefundOperator" class="block text-xs font-semibold text-gray-700 mb-1">Opérateur</label>
+                                <select id="disputeRefundOperator" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <option value="">-- Choisir l'opérateur --</option>
+                                    <option value="VODACOM_MPESA">Vodacom M-Pesa</option>
+                                    <option value="AIRTEL">Airtel Money</option>
+                                    <option value="ORANGE">Orange Money</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Zone Photos de Preuves -->
