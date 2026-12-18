@@ -7,7 +7,7 @@ export const getActivities = async (req, res, next) => {
 
         // The route is protected by requireAdmin, so we can assume the user is an admin
         // but we still check metadata for double safety if we ever change the route.
-        const isAdmin = req.user?.app_metadata?.role === 'admin' || true; 
+        const isAdmin = Boolean(req.adminAccess?.allowed || req.user?.app_metadata?.role === 'admin');
 
         // ✅ OPTIMISATION: Colonnes précises seulement
         let query = supabaseAdmin

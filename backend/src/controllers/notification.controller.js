@@ -1,5 +1,22 @@
 import { supabaseAdmin } from '../config/supabase.js';
 import { enqueuePushNotification } from '../services/push-queue.service.js';
+import { resolveStaffAccessByUser } from '../services/admin-security.service.js';
+
+async function isAdminActor(user, userEmail) {
+    if (user?.app_metadata?.role === 'admin') return true;
+    const access = await resolveStaffAccessByUser(user).catch(() => null);
+    if (access?.allowed) return true;
+    if (!userEmail) return false;
+    const { data: userData, error } = await supabaseAdmin
+        .from('users')
+        .select('role')
+        .eq('email', userEmail)
+        .maybeSingle();
+    if (error && error.code !== 'PGRST116') {
+        console.error('Erreur lookup utilisateur:', error);
+    }
+    return userData?.role === 'admin';
+}
 
 export const getNotifications = async (req, res, next) => {
     try {
@@ -164,14 +181,7 @@ export const deleteNotification = async (req, res, next) => {
 
         if (!userEmail) return res.status(401).json({ error: 'Non autorisé' });
 
-        // Vérifier si l'utilisateur est admin
-        const { data: userData } = await supabaseAdmin
-            .from('users')
-            .select('role')
-            .eq('email', userEmail)
-            .single();
-
-        const isAdmin = userData && userData.role === 'admin';
+        const isAdmin = await isAdminActor(req.user, userEmail);
 
         const deleteOne = async (filter) => {
             let query = supabaseAdmin
@@ -214,18 +224,7 @@ export const clearNotifications = async (req, res, next) => {
         const userEmail = req.user?.email;
         if (!userEmail) return res.status(401).json({ error: 'Non autorisé' });
 
-        // Retrieve user role to see if they are admin
-        const { data: userData, error: userError } = await supabaseAdmin
-            .from('users')
-            .select('role')
-            .eq('email', userEmail)
-            .single();
-
-        if (userError && userError.code !== 'PGRST116') { // PGRST116 is code for "no rows found"
-            console.error('Erreur lookup utilisateur:', userError);
-        }
-
-        const isAdmin = userData && userData.role === 'admin';
+        const isAdmin = await isAdminActor(req.user, userEmail);
         let query = supabaseAdmin.from('notifications').delete();
 
         if (!isAdmin) {

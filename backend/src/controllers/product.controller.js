@@ -48,7 +48,7 @@ async function getActorRole(user) {
     if (!user?.id) return null;
 
     const access = await resolveStaffAccessByUser(user).catch(() => null);
-    if (access?.allowed && (access.isSuperAdmin || access.permissionSet.has('products:manage'))) {
+    if (access?.allowed) {
         return 'admin';
     }
 
