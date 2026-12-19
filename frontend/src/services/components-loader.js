@@ -1,5 +1,7 @@
 if (!window.ComponentLoader) {
 
+const isPublishPath = (path = window.location.pathname) => /\/publish(?:\.html)?\/?$/i.test(path);
+
 /* NewKet EMarket Component Loader */
 
 /**
@@ -585,7 +587,7 @@ const ComponentLoader = {
                 });
             } catch (_) {}
             // Sur iOS Capacitor, les dashboards (client, vendeur, admin) n'ont pas de TabBar, comme sur Web et Android
-            if (isDashboardPage || isAdminPage || isAchatPage || isMinimalPage) {
+            if (isDashboardPage || isAdminPage || isAchatPage || isMinimalPage || isPublishPath()) {
                 try { window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {}); } catch (_) {}
             }
             this.initNativeHeaderButtons();
@@ -642,7 +644,10 @@ const ComponentLoader = {
             } catch (e) {}
 
             const isSellerOrAdmin = userRole === 'seller' || userRole === 'supplier' || userRole === 'admin';
-            if (isIOSCapacitor()) {
+            if (isPublishPath()) {
+                existingMobileNav?.remove();
+                document.getElementById('mobile-nav-placeholder')?.remove();
+            } else if (isIOSCapacitor()) {
                 // Sur iOS, la Tab Bar est 100% native SwiftUI (Liquid Glass iOS 26)
                 document.documentElement.classList.add('is-ios-capacitor');
                 if (existingMobileNav) existingMobileNav.remove();
@@ -1131,7 +1136,7 @@ const ComponentLoader = {
         const isDashboard = path.includes('-dashboard') || path.includes('dashboard') || isAdmin;
         const isAchat     = path.includes('/achat');
         const isMinimal   = path.includes('/login') || path.includes('/choose-role') || path.includes('/payment-success') || path.includes('/payment-cancel');
-        const isTabBarForbidden = isMinimal || isDashboard || isAchat;
+        const isTabBarForbidden = isMinimal || isDashboard || isAchat || isPublishPath(path);
 
         if (isTabBarForbidden) {
             window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
@@ -1292,7 +1297,7 @@ const ComponentLoader = {
         } catch (_) {}
 
         // TabBar interdite sur les dashboards, l'admin et les pages minimales (exactement comme tous les autres supports)
-        const isTabBarForbidden = isMinimal || isDashboard || isAchat;
+        const isTabBarForbidden = isMinimal || isDashboard || isAchat || isPublishPath(path);
         const rightIcon = isDashboard
             ? 'rectangle.portrait.and.arrow.right'
             : 'magnifyingglass';

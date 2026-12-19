@@ -514,7 +514,17 @@ export const SidebarManager = {
             close.textContent = '×';
             close.className = 'dashboard-drawer-close';
             close.addEventListener('click', () => this.close());
-            sidebar.prepend(close);
+            const header = document.createElement('div');
+            header.className = 'dashboard-drawer-header';
+            const logo = document.querySelector('.newket-dashboard-header .header-brand-image');
+            if (logo) {
+                const image = document.createElement('img');
+                image.src = logo.currentSrc || logo.src;
+                image.alt = 'NewKet';
+                header.append(image);
+            }
+            header.append(close);
+            sidebar.prepend(header);
         }
         if (sidebar) sidebar.classList.add('no-transition');
          

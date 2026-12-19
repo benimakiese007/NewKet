@@ -27918,22 +27918,36 @@ html.is-native-app #customerDevicePushCard,
 html.is-native-app #notifDeviceCard {
   display: none !important;
 }
-.dashboard-drawer-close {
+.dashboard-drawer-header {
   display: none;
 }
 
 @media (max-width: 1023px) {
-  .dashboard-drawer-close {
+  .dashboard-drawer-header {
     display: flex;
     position: sticky;
-    top: 12px;
-    float: right;
-    z-index: 2;
+    top: 0;
+    z-index: 5;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 64px;
+    background: #1e293b;
+    padding: 8px 16px;
+  }
+  .dashboard-drawer-header img {
+    height: 32px;
+    width: auto;
+    max-width: 65%;
+    object-fit: contain;
+  }
+  .dashboard-drawer-close {
+    display: flex;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
-    margin: 12px 16px 4px 8px;
+    margin: 0;
     border: 1px solid #cbd5e1;
     border-radius: 50%;
     background: #f1f5f9;

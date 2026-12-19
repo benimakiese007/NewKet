@@ -1,5 +1,6 @@
 // Read-only UI observations. Navigation targets omit query strings and fragments.
 const KEY = 'nk_visual_debug_events';
+const PAGES_KEY = 'nk_visual_debug_pages';
 let events = [];
 let nativeListenersInstalled = false;
 try { events = JSON.parse(sessionStorage.getItem(KEY) || '[]').slice(0, 40); } catch (_) {}
@@ -121,4 +122,41 @@ export async function getVisualReport() {
         ...events.map(e => e.time + ' · ' + e.message)
     ];
     return lines.join('\n');
+}
+
+function readPages() {
+    try { return JSON.parse(sessionStorage.getItem(PAGES_KEY) || '[]'); }
+    catch (_) { return []; }
+}
+
+function savePageReport(report) {
+    const page = pathOf(location.href);
+    const pages = readPages().filter(item => item.page !== page);
+    pages.push({ page, time: new Date().toLocaleTimeString(), report });
+    try { sessionStorage.setItem(PAGES_KEY, JSON.stringify(pages.slice(-100))); } catch (_) {}
+}
+
+export async function getAllPagesVisualReport(currentReport) {
+    const report = currentReport && currentReport !== 'Indisponible' ? currentReport : await getVisualReport();
+    savePageReport(report);
+    const pages = readPages();
+    return 'Diagnostic des pages visitées · ' + pages.length + '\n\n' + pages
+        .map(item => '── ' + item.page + ' · ' + item.time + ' ──\n' + item.report).join('\n\n');
+}
+
+if (typeof document !== 'undefined') {
+    const capturePage = () => requestAnimationFrame(() => {
+        getVisualReport().then(savePageReport).catch(() => {});
+    });
+    if (document.readyState === 'complete') capturePage();
+    else window.addEventListener('load', capturePage, { once: true });
+    window.addEventListener('pagehide', () => {
+        const page = pathOf(location.href);
+        const previous = readPages().find(item => item.page === page);
+        const visible = [...document.querySelectorAll('button, a[href], [role="button"]')]
+            .filter(el => !el.closest('#nk-debug-panel, #nk-debug-pill, #nk-debug-card') && isVisible(el));
+        const summary = 'Dernier passage · commandes web visibles : ' + visible.length
+            + '\nDerniers clics :\n' + events.map(e => e.time + ' · ' + e.message).join('\n');
+        savePageReport(summary + (previous ? '\n\nMesure précédente\n' + previous.report.split('\n\nDerniers clics et ouvertures')[0] : ''));
+    });
 }
