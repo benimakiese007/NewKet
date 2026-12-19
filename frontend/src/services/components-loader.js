@@ -1269,6 +1269,9 @@ const ComponentLoader = {
 
         const plugin = window.Capacitor?.Plugins?.NativeHeaderButtons;
         if (!plugin) return;
+        plugin.isGlassAvailable?.().then(({ available }) => {
+            document.documentElement.classList.toggle('has-native-glass-header', available === true);
+        }).catch(() => {});
 
         const path = window.location.pathname;
         const isAdmin     = path.includes('/admin') || path.includes('/pages/admin');
@@ -1379,6 +1382,7 @@ const ComponentLoader = {
         let _isOverlayActive = false;
         let _lastCloseConfigKey = '';
         let _overlayDebounceTimer = null;
+        let _closeRequest = 0;
 
         const _getOverlayCloseConfig = () => {
             const fav = document.getElementById('favoritesSlideOver');
@@ -1393,6 +1397,23 @@ const ComponentLoader = {
         };
 
         const _hideButtons = () => {
+            const menu = document.getElementById('mobileMenu');
+            const menuOpen = Boolean(menu && (menu.classList.contains('active') ||
+                document.body.classList.contains('mobile-menu-open')));
+            if (menuOpen && document.documentElement.classList.contains('has-native-glass-header')) {
+                if (_isOverlayActive && _lastCloseConfigKey === 'native_menu_close') return;
+                _isOverlayActive = true;
+                _lastCloseConfigKey = 'native_menu_close';
+                const request = ++_closeRequest;
+                plugin.update({ showLeft: false, showRight: false }).catch(() => {});
+                window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
+                plugin.showClose({ position: 'top-right' }).then(({ shown }) => {
+                    if (shown && request === _closeRequest) {
+                        document.documentElement.classList.add('native-menu-close');
+                    }
+                }).catch(() => {});
+                return;
+            }
             const isModal = isAnyWebModalOpen();
             const isSuccessOverlay = document.getElementById('orderSuccessOverlay') || document.getElementById('paymentSuccessOverlay');
             const isCallOverlay = (document.getElementById('dt-call-fullscreen') && !document.getElementById('dt-call-fullscreen').classList.contains('hidden')) ||
@@ -1402,6 +1423,8 @@ const ComponentLoader = {
             // 🍏 Les modales web, plein écran d'appel et toasts masquent les boutons natifs Liquid Glass sans X natif parasite
             const hasWebDrawer = Boolean(
                 window.SidebarManager?.state?.isDrawerOpen ||
+                document.getElementById('mobileMenu')?.classList.contains('active') ||
+                document.body.classList.contains('mobile-menu-open') ||
                 ['cartSlideOver', 'favoritesSlideOver', 'notificationsSlideOver'].some(id => {
                     const drawer = document.getElementById(id);
                     return drawer && !drawer.classList.contains('translate-x-full');
@@ -1411,6 +1434,8 @@ const ComponentLoader = {
                 )
             );
             if (isModal || isSuccessOverlay || isCallOverlay || isToast || isDebugPanel || hasWebDrawer) {
+                ++_closeRequest;
+                document.documentElement.classList.remove('native-menu-close');
                 _isOverlayActive = true;
                 _lastCloseConfigKey = 'modal_no_native_close';
                 plugin.update({ showLeft: false, showRight: false }).catch(() => {});
@@ -1424,12 +1449,18 @@ const ComponentLoader = {
             _isOverlayActive = true;
             _lastCloseConfigKey = cfgKey;
             plugin.update({ showLeft: false, showRight: false }).catch(() => {});
-            plugin.showClose?.(cfg)?.catch?.(() => {});
+            // Web panels keep their own close controls.
+            plugin.hideClose?.().catch?.(() => {});
             window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
         };
 
         const _showButtons = () => {
-            if (!_isOverlayActive) return;
+            ++_closeRequest;
+            document.documentElement.classList.remove('native-menu-close');
+            if (!_isOverlayActive) {
+                if (!isAnyWebOverlayOpen()) this.syncNativeHeaderButtonsVisibility();
+                return;
+            }
             _isOverlayActive = false;
             _lastCloseConfigKey = '';
             plugin.hideClose?.()?.catch?.(() => {});

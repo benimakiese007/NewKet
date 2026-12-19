@@ -2883,24 +2883,24 @@ html.is-ios-capacitor .sidebar-link[data-logout-safe]:active iconify-icon {
    Masquage absolu des boutons Web de l'en-tête sur iOS Capacitor
    (Sur iOS, les boutons de navigation et d'actions sont 100% natifs Swift UIKit)
    ========================================================================== */
-html.is-ios-capacitor .dashboard-topbar-inner > div:first-child,
-html.is-ios-capacitor .dashboard-topbar-inner > div:last-child,
-html.is-ios-capacitor .dashboard-topbar #vendorMobileBtn,
-html.is-ios-capacitor .dashboard-topbar #customerMobileBtn,
-html.is-ios-capacitor .dashboard-topbar #adminMobileMenuBtn,
-html.is-ios-capacitor .dashboard-topbar button[data-logout-safe],
-html.is-ios-capacitor .newket-dashboard-header #vendorMobileBtn,
-html.is-ios-capacitor .newket-dashboard-header #customerMobileBtn,
-html.is-ios-capacitor .newket-dashboard-header #adminMobileMenuBtn,
-html.is-ios-capacitor .newket-dashboard-header button[data-logout-safe],
-html.is-ios-capacitor .header-brand-row > div:first-child,
-html.is-ios-capacitor .header-brand-row > div:last-child,
-html.is-ios-capacitor .header-actions,
-html.is-ios-capacitor #mobileMenuBtn,
-html.is-ios-capacitor #mobileHeaderSearchBtn,
-html.is-ios-capacitor #cartBtnTablet,
-html.is-ios-capacitor #accountLinkTablet,
-html.is-ios-capacitor #achatWebBackBtn {
+html.is-ios-capacitor.has-native-glass-header .dashboard-topbar-inner > div:first-child,
+html.is-ios-capacitor.has-native-glass-header .dashboard-topbar-inner > div:last-child,
+html.is-ios-capacitor.has-native-glass-header .dashboard-topbar #vendorMobileBtn,
+html.is-ios-capacitor.has-native-glass-header .dashboard-topbar #customerMobileBtn,
+html.is-ios-capacitor.has-native-glass-header .dashboard-topbar #adminMobileMenuBtn,
+html.is-ios-capacitor.has-native-glass-header .dashboard-topbar button[data-logout-safe],
+html.is-ios-capacitor.has-native-glass-header .newket-dashboard-header #vendorMobileBtn,
+html.is-ios-capacitor.has-native-glass-header .newket-dashboard-header #customerMobileBtn,
+html.is-ios-capacitor.has-native-glass-header .newket-dashboard-header #adminMobileMenuBtn,
+html.is-ios-capacitor.has-native-glass-header .newket-dashboard-header button[data-logout-safe],
+html.is-ios-capacitor.has-native-glass-header .header-brand-row > div:first-child,
+html.is-ios-capacitor.has-native-glass-header .header-brand-row > div:last-child,
+html.is-ios-capacitor.has-native-glass-header .header-actions,
+html.is-ios-capacitor.has-native-glass-header #mobileMenuBtn,
+html.is-ios-capacitor.has-native-glass-header #mobileHeaderSearchBtn,
+html.is-ios-capacitor.has-native-glass-header #cartBtnTablet,
+html.is-ios-capacitor.has-native-glass-header #accountLinkTablet,
+html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
@@ -11790,21 +11790,21 @@ html.dark .liquid-glass-nav .nav-item.active span {
   }
 
   /* Sur iOS Capacitor, les boutons headers et fermetures de tiroirs sont 100% natifs UIKit Liquid Glass */
-  html.is-ios-capacitor #mobileMenuBtn,
-  html.is-ios-capacitor #mobileHeaderSearchBtn,
-  html.is-ios-capacitor #customerMobileBtn,
-  html.is-ios-capacitor #vendorMobileBtn,
-  html.is-ios-capacitor #adminMobileMenuBtn,
-  html.is-ios-capacitor .dashboard-topbar button[data-logout-safe],
-  html.is-ios-capacitor #achatWebBackBtn,
-  html.is-ios-capacitor .lens-header .btn-back,
-  html.is-ios-capacitor .header-brand-row > div:first-child,
-  html.is-ios-capacitor .header-brand-row > div:last-child,
-  html.is-ios-capacitor .dashboard-topbar-inner > div:first-child,
-  html.is-ios-capacitor .dashboard-topbar-inner > div:last-child,
-  html.is-ios-capacitor .header-actions,
-  html.is-ios-capacitor #cartBtnTablet,
-  html.is-ios-capacitor #accountLinkTablet {
+  html.is-ios-capacitor.has-native-glass-header #mobileMenuBtn,
+  html.is-ios-capacitor.has-native-glass-header #mobileHeaderSearchBtn,
+  html.is-ios-capacitor.has-native-glass-header #customerMobileBtn,
+  html.is-ios-capacitor.has-native-glass-header #vendorMobileBtn,
+  html.is-ios-capacitor.has-native-glass-header #adminMobileMenuBtn,
+  html.is-ios-capacitor.has-native-glass-header .dashboard-topbar button[data-logout-safe],
+  html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn,
+  html.is-ios-capacitor.has-native-glass-header .lens-header .btn-back,
+  html.is-ios-capacitor.has-native-glass-header .header-brand-row > div:first-child,
+  html.is-ios-capacitor.has-native-glass-header .header-brand-row > div:last-child,
+  html.is-ios-capacitor.has-native-glass-header .dashboard-topbar-inner > div:first-child,
+  html.is-ios-capacitor.has-native-glass-header .dashboard-topbar-inner > div:last-child,
+  html.is-ios-capacitor.has-native-glass-header .header-actions,
+  html.is-ios-capacitor.has-native-glass-header #cartBtnTablet,
+  html.is-ios-capacitor.has-native-glass-header #accountLinkTablet {
     opacity: 0 !important;
     pointer-events: none !important;
     visibility: hidden !important;
@@ -27916,5 +27916,9 @@ html.dark .standard-bottom-nav .nav-item.active span {
 html.is-native-app #vendorDevicePushCard,
 html.is-native-app #customerDevicePushCard,
 html.is-native-app #notifDeviceCard {
+  display: none !important;
+}
+/* Hide the web menu close button only while the native one is shown. */
+html.is-ios-capacitor.native-menu-close #closeMobileMenu {
   display: none !important;
 }

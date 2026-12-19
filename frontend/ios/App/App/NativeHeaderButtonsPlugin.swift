@@ -18,12 +18,21 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "NativeHeaderButtonsPlugin"
     public let jsName = "NativeHeaderButtons"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "isGlassAvailable", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "show",      returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hide",      returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "update",    returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "showClose", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hideClose", returnType: CAPPluginReturnPromise),
     ]
+
+    @objc func isGlassAvailable(_ call: CAPPluginCall) {
+        if #available(iOS 26.0, *) {
+            call.resolve(["available": true])
+        } else {
+            call.resolve(["available": false])
+        }
+    }
 
     public struct HeaderButtonConfig: Equatable {
         public let showLeft: Bool
@@ -64,7 +73,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
             // Transition validée à 100% : passage de relais avec morphing vers les boutons de Z
             if let target = self.pendingConfig {
                 self.pendingConfig = nil
-                if #available(iOS 16.0, *) {
+                if #available(iOS 26.0, *) {
                     self.applyConfig(target, animated: true)
                 }
             }
@@ -154,7 +163,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: - show
 
     @objc func show(_ call: CAPPluginCall) {
-        guard #available(iOS 16.0, *) else {
+        guard #available(iOS 26.0, *) else {
             call.resolve(["shown": false])
             return
         }
@@ -196,7 +205,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: - hide
 
     @objc func hide(_ call: CAPPluginCall) {
-        guard #available(iOS 16.0, *) else {
+        guard #available(iOS 26.0, *) else {
             call.resolve(["hidden": false])
             return
         }
@@ -217,7 +226,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: - update
 
     @objc func update(_ call: CAPPluginCall) {
-        guard #available(iOS 16.0, *) else {
+        guard #available(iOS 26.0, *) else {
             call.resolve()
             return
         }
@@ -250,7 +259,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: - showClose (Native Liquid Glass Close "X" Button & Optional Action Button)
 
     @objc func showClose(_ call: CAPPluginCall) {
-        guard #available(iOS 16.0, *) else {
+        guard #available(iOS 26.0, *) else {
             call.resolve(["shown": false])
             return
         }
