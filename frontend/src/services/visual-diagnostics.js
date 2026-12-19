@@ -68,7 +68,7 @@ export async function getVisualReport() {
         return describe(el) + ' (' + Math.round(r.width) + ' × ' + Math.round(r.height) + ')';
     };
     const cartButton = document.getElementById('cartExploreCatalog');
-    const drawerClose = document.querySelector('[data-dashboard-close]');
+    const dashboardMenu = document.querySelector('#adminMobileMenuBtn, #customerMobileBtn, #vendorMobileBtn');
     const logos = [...document.querySelectorAll('.header-brand-image')].filter(isVisible);
     const duplicateLabels = new Map();
     for (const el of buttons) {
@@ -79,7 +79,7 @@ export async function getVisualReport() {
     const visibleState = el => !el ? 'absent' : isVisible(el) ? 'visible' : 'masqué ou hors écran';
     const page = pathOf(location.href);
     const cartState = visibleState(cartButton);
-    const drawerState = visibleState(drawerClose);
+    const drawerState = window.SidebarManager?.state?.isDrawerOpen ? 'ouvert' : visibleState(dashboardMenu);
     const links = buttons.filter(el => el.matches('a[href]')).slice(0, 12)
         .map(el => describe(el) + ' → ' + pathOf(el.getAttribute('href')));
     const webLines = [
@@ -89,7 +89,7 @@ export async function getVisualReport() {
         'Commandes de moins de 44 px : ' + small.length,
         'Commandes potentiellement recouvertes : ' + covered.length,
         'Bouton Explorer le catalogue : ' + cartState,
-        'X du menu dashboard : ' + drawerState,
+        'Menu dashboard : ' + drawerState,
         'Logos NewKet visibles dans l’en-tête : ' + logos.length,
         'Libellés répétés à vérifier : ' + repeated.length,
         ...repeated.slice(0, 10).map(([label, count]) => 'Libellé répété : ' + label.slice(0, 60) + ' × ' + count),

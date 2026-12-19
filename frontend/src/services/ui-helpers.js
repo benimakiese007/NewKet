@@ -503,19 +503,6 @@ export const SidebarManager = {
          
         // Prevent transition flash on init
         const sidebar = document.getElementById(this.sidebarId);
-        if (sidebar && document.documentElement.classList.contains('is-ios-capacitor')
-            && ['adminSidebar', 'customerSidebar', 'vendorSidebar'].includes(sidebarId)
-            && !document.querySelector('[data-dashboard-close]')) {
-            const close = document.createElement('button');
-            close.type = 'button';
-            close.dataset.dashboardClose = 'true';
-            close.setAttribute('aria-label', 'Fermer le menu');
-            close.title = 'Fermer le menu';
-            close.textContent = '×';
-            close.className = 'dashboard-drawer-close';
-            close.addEventListener('click', () => this.close());
-            (document.querySelector('.newket-dashboard-header') || sidebar).append(close);
-        }
         if (sidebar) sidebar.classList.add('no-transition');
          
         this.applyState();
@@ -641,11 +628,6 @@ export const SidebarManager = {
         const dashboardDrawerOpen = document.documentElement.classList.contains('is-ios-capacitor')
             && ['adminSidebar', 'customerSidebar', 'vendorSidebar'].includes(this.sidebarId)
             && this.state.isMobile && this.state.isDrawerOpen;
-        if (dashboardDrawerOpen) {
-            const close = document.querySelector('[data-dashboard-close]');
-            const header = document.querySelector('.newket-dashboard-header');
-            if (close && header && close.parentElement !== header) header.append(close);
-        }
         document.documentElement.classList.toggle('dashboard-drawer-open', dashboardDrawerOpen);
 
         // Hard-override stacking for mobile drawers (prevents overlay tinting the drawer on some devices)

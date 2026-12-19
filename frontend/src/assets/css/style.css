@@ -27918,41 +27918,26 @@ html.is-native-app #customerDevicePushCard,
 html.is-native-app #notifDeviceCard {
   display: none !important;
 }
-.dashboard-drawer-close {
-  display: none;
-}
-
 @media (max-width: 1023px) {
   html.dashboard-drawer-open .newket-dashboard-header {
     z-index: 10001 !important;
-  }
-  html.dashboard-drawer-open .newket-dashboard-header button:not(.dashboard-drawer-close),
-  html.dashboard-drawer-open .newket-dashboard-header a:not(.nk-header-logo-link) {
-    visibility: hidden;
-  }
-  html.dashboard-drawer-open .newket-dashboard-header .dashboard-drawer-close {
-    display: flex;
-    position: absolute;
-    left: calc(50% + 48px);
-    top: calc(50% + env(safe-area-inset-top, 0px) / 2);
-    transform: translateY(-50%);
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    margin: 0;
-    border: 1px solid #cbd5e1;
-    border-radius: 50%;
-    background: #334155;
-    color: white;
-    font-size: 26px;
-    line-height: 1;
-    cursor: pointer;
   }
   html.dashboard-drawer-open :is(#adminSidebar, #customerSidebar, #vendorSidebar) {
     top: calc(64px + env(safe-area-inset-top, 0px)) !important;
     height: calc(100dvh - 64px - env(safe-area-inset-top, 0px)) !important;
   }
+}
+
+html.is-ios-capacitor:not(.has-native-glass-header) .newket-dashboard-header .dashboard-topbar-inner {
+  display: grid !important;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+html.is-ios-capacitor:not(.has-native-glass-header) .newket-dashboard-header .dashboard-topbar-inner > :first-child {
+  justify-self: start;
+}
+html.is-ios-capacitor:not(.has-native-glass-header) .newket-dashboard-header .dashboard-topbar-inner > :last-child {
+  justify-self: end;
 }
 @media (min-width: 640px) and (max-width: 1023px) {
   html.dashboard-drawer-open :is(#adminSidebar, #customerSidebar, #vendorSidebar) {

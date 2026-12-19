@@ -1160,6 +1160,11 @@ const ComponentLoader = {
         const isAchat     = path.includes('/achat');
         const isMinimal   = path.includes('/login') || path.includes('/choose-role') || path.includes('/payment-success') || path.includes('/payment-cancel');
 
+        if (isDashboard && !document.documentElement.classList.contains('has-native-glass-header')) {
+            plugin.hide().catch(() => {});
+            return;
+        }
+
         if (isMinimal) {
             // Minimal pages (login, etc.) don't have header buttons
             plugin.hide().catch(() => {});
@@ -1268,21 +1273,27 @@ const ComponentLoader = {
         });
     },
 
-    initNativeHeaderButtons() {
+    async initNativeHeaderButtons() {
         if (this._nativeHeaderButtonsInitialized) return;
         this._nativeHeaderButtonsInitialized = true;
 
         const plugin = window.Capacitor?.Plugins?.NativeHeaderButtons;
         if (!plugin) return;
-        plugin.isGlassAvailable?.().then(({ available }) => {
-            document.documentElement.classList.toggle('has-native-glass-header', available === true);
-        }).catch(() => {});
-
         const path = window.location.pathname;
         const isAdmin     = path.includes('/admin') || path.includes('/pages/admin');
         const isDashboard = path.includes('-dashboard') || path.includes('dashboard') || isAdmin;
         const isAchat     = path.includes('/achat');
         const isMinimal   = path.includes('/login') || path.includes('/choose-role') || path.includes('/payment-success') || path.includes('/payment-cancel');
+
+        let glassAvailable = false;
+        try { glassAvailable = (await plugin.isGlassAvailable?.())?.available === true; } catch (_) {}
+        document.documentElement.classList.toggle('has-native-glass-header', glassAvailable);
+        if (isDashboard && !glassAvailable) {
+            // Keep the dashboard's web header on older iPhones.
+            plugin.hide().catch(() => {});
+            plugin.hideClose?.().catch?.(() => {});
+            return;
+        }
 
         // Initial badge sync for cart on iOS native TabView
         try {
@@ -1407,6 +1418,15 @@ const ComponentLoader = {
                                   (document.getElementById('dt-global-call-fullscreen') && !document.getElementById('dt-global-call-fullscreen').classList.contains('hidden'));
             const isToast = !!document.getElementById('dt-chat-toast-pill');
             const isDebugPanel = (document.getElementById('nk-debug-panel') && document.getElementById('nk-debug-panel').style.display !== 'none');
+            if (isDashboard && window.SidebarManager?.state?.isDrawerOpen
+                && !isModal && !isSuccessOverlay && !isCallOverlay && !isToast && !isDebugPanel) {
+                _isOverlayActive = true;
+                _lastCloseConfigKey = 'dashboard_sidebar';
+                plugin.hideClose?.().catch?.(() => {});
+                plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal',
+                    rightIcon: 'rectangle.portrait.and.arrow.right' }).catch(() => {});
+                return;
+            }
             // 🍏 Les modales web, plein écran d'appel et toasts masquent les boutons natifs Liquid Glass sans X natif parasite
             const hasWebDrawer = Boolean(
                 window.SidebarManager?.state?.isDrawerOpen ||
