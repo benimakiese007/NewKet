@@ -532,11 +532,18 @@ class CartManager {
                     <iconify-icon icon="solar:cart-large-minimalistic-linear" width="48" class="mb-4 opacity-50"></iconify-icon>
                     <p class="font-medium text-lg">Votre panier est vide</p>
                     <p class="text-sm mt-1">Commencez vos achats !</p>
+                    ${document.documentElement.classList.contains('is-ios-capacitor') ? `
+                    <button type="button" id="cartExploreCatalog" style="background:#0f172a;color:#fff;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 24px;border:0;border-radius:12px;font-weight:700;white-space:normal;cursor:pointer;" class="mt-6 btn-active-scale">Explorer le catalogue</button>
+                    ` : `
                     <button onclick="window.CartManager._hideSlideOver(); window.location.href = window.resolvePath?.('catalog') || '/catalog';" style="background:#0f172a!important;color:#fff!important;display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;white-space:normal;" class="mt-6 px-6 py-2 bg-slate-900 text-white rounded-xl font-bold btn-active-scale hover:bg-slate-800 transition-colors">
                         Explorer le catalogue
-                    </button>
+                    </button>`}
                 </div>
             `;
+            container.querySelector('#cartExploreCatalog')?.addEventListener('click', () => {
+                this._hideSlideOver();
+                window.location.href = window.resolvePath?.('catalog') || '/catalog';
+            });
             if (totalEl) totalEl.innerHTML = this.formatCurrency(0);
             document.getElementById('cartCheckoutBtn')?.setAttribute('disabled', 'true');
             document.getElementById('cartCheckoutBtn')?.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');

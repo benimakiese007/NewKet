@@ -503,6 +503,19 @@ export const SidebarManager = {
          
         // Prevent transition flash on init
         const sidebar = document.getElementById(this.sidebarId);
+        if (sidebar && document.documentElement.classList.contains('is-ios-capacitor')
+            && ['adminSidebar', 'customerSidebar', 'vendorSidebar'].includes(sidebarId)
+            && !sidebar.querySelector('[data-dashboard-close]')) {
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.dataset.dashboardClose = 'true';
+            close.setAttribute('aria-label', 'Fermer le menu');
+            close.title = 'Fermer le menu';
+            close.textContent = '×';
+            close.className = 'dashboard-drawer-close';
+            close.addEventListener('click', () => this.close());
+            sidebar.prepend(close);
+        }
         if (sidebar) sidebar.classList.add('no-transition');
          
         this.applyState();

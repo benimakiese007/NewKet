@@ -27918,3 +27918,28 @@ html.is-native-app #customerDevicePushCard,
 html.is-native-app #notifDeviceCard {
   display: none !important;
 }
+.dashboard-drawer-close {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .dashboard-drawer-close {
+    display: flex;
+    position: sticky;
+    top: 12px;
+    float: right;
+    z-index: 2;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 12px 16px 4px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #0f172a;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+  }
+}

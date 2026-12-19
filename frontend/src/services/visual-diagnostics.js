@@ -44,6 +44,59 @@ if (typeof document !== 'undefined') {
 }
 
 export async function getVisualReport() {
+    // Read the page before waiting for native replies or hiding the navigation.
+    const buttons = [...document.querySelectorAll('button, a[href], [role="button"]')]
+        .filter(el => !el.closest('#nk-debug-panel, #nk-debug-pill, #nk-debug-card') && isVisible(el));
+    const clipped = buttons.filter(el => el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2);
+    const unlabeled = buttons.filter(el => !el.getAttribute('aria-label') && !el.getAttribute('title')
+        && !el.textContent.trim());
+    const small = buttons.filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.width < 44 || r.height < 44;
+    });
+    const covered = buttons.filter(el => {
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
+        const top = document.elementFromPoint(x, y);
+        return top && top !== el && !el.contains(top) && !top.contains(el);
+    });
+    const describe = el => (el.getAttribute('aria-label') || el.title || el.textContent.trim().replace(/\s+/g, ' ') || el.id || el.tagName.toLowerCase()).slice(0, 60);
+    const size = el => {
+        const r = el.getBoundingClientRect();
+        return describe(el) + ' (' + Math.round(r.width) + ' × ' + Math.round(r.height) + ')';
+    };
+    const cartButton = document.getElementById('cartExploreCatalog');
+    const drawerClose = document.querySelector('[data-dashboard-close]');
+    const logos = [...document.querySelectorAll('.header-brand-image')].filter(isVisible);
+    const duplicateLabels = new Map();
+    for (const el of buttons) {
+        const label = (el.getAttribute('aria-label') || el.textContent).trim().replace(/\s+/g, ' ');
+        if (label) duplicateLabels.set(label, (duplicateLabels.get(label) || 0) + 1);
+    }
+    const repeated = [...duplicateLabels].filter(([, count]) => count > 1);
+    const visibleState = el => !el ? 'absent' : isVisible(el) ? 'visible' : 'masqué ou hors écran';
+    const page = pathOf(location.href);
+    const cartState = visibleState(cartButton);
+    const drawerState = visibleState(drawerClose);
+    const links = buttons.filter(el => el.matches('a[href]')).slice(0, 12)
+        .map(el => describe(el) + ' → ' + pathOf(el.getAttribute('href')));
+    const webLines = [
+        'Commandes web visibles : ' + buttons.length,
+        'Textes potentiellement coupés : ' + clipped.length,
+        'Commandes sans libellé détecté : ' + unlabeled.length,
+        'Commandes de moins de 44 px : ' + small.length,
+        'Commandes potentiellement recouvertes : ' + covered.length,
+        'Bouton Explorer le catalogue : ' + cartState,
+        'X du menu dashboard : ' + drawerState,
+        'Logos NewKet visibles dans l’en-tête : ' + logos.length,
+        'Libellés répétés à vérifier : ' + repeated.length,
+        ...repeated.slice(0, 10).map(([label, count]) => 'Libellé répété : ' + label.slice(0, 60) + ' × ' + count),
+        ...clipped.slice(0, 10).map(el => 'À vérifier, texte coupé : ' + size(el)),
+        ...unlabeled.slice(0, 10).map(el => 'À vérifier, libellé : ' + size(el)),
+        ...small.slice(0, 10).map(el => 'À vérifier, taille : ' + size(el)),
+        ...covered.slice(0, 10).map(el => 'À vérifier, superposition : ' + size(el))
+    ];
     const native = window.Capacitor?.Plugins;
     if (!nativeListenersInstalled && native?.NativeHeaderButtons && native?.NativeTabBar) {
         nativeListenersInstalled = true;
@@ -56,24 +109,13 @@ export async function getVisualReport() {
         native?.NativeHeaderButtons?.getVisualDiagnostics?.().catch(() => null) ?? null,
         native?.NativeTabBar?.getVisualDiagnostics?.().catch(() => null) ?? null
     ]);
-    const buttons = [...document.querySelectorAll('button, a[href], [role="button"]')]
-        .filter(el => !el.closest('#nk-debug-panel, #nk-debug-pill') && isVisible(el));
-    const clipped = buttons.filter(el => el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2);
-    const unlabeled = buttons.filter(el => !el.getAttribute('aria-label') && !el.getAttribute('title')
-        && !el.textContent.trim());
-    const describe = el => (el.id || el.getAttribute('aria-label') || el.tagName.toLowerCase()).slice(0, 60);
-    const links = buttons.filter(el => el.matches('a[href]')).slice(0, 12)
-        .map(el => describe(el) + ' → ' + pathOf(el.getAttribute('href')));
     const lines = [
-        'Page : ' + pathOf(location.href),
+        'Page : ' + page,
         'Liquid Glass natif visible : ' + (header?.available ? header.glassViews : 'indisponible'),
         'Boutons natifs du haut : ' + (header?.available ? header.headerButtons : 'indisponible'),
         'Barre native : ' + (tab?.available ? (tab.visible ? 'visible' : 'masquée') + ' · ' + tab.tabs + ' onglets' : 'indisponible'),
-        'Commandes web visibles : ' + buttons.length,
-        'Textes potentiellement coupés : ' + clipped.length,
-        'Commandes sans libellé détecté : ' + unlabeled.length,
-        ...clipped.slice(0, 10).map(el => 'Taille à vérifier : ' + describe(el)),
-        ...unlabeled.slice(0, 10).map(el => 'Libellé à vérifier : ' + describe(el)),
+        ...(tab?.available ? ['Onglet sélectionné : ' + (tab.selected || 'indisponible')] : []),
+        ...webLines,
         '', 'Liens visibles', ...links,
         '', 'Derniers clics et ouvertures',
         ...events.map(e => e.time + ' · ' + e.message)
