@@ -1382,8 +1382,6 @@ const ComponentLoader = {
         let _isOverlayActive = false;
         let _lastCloseConfigKey = '';
         let _overlayDebounceTimer = null;
-        let _closeRequest = 0;
-        let _nativeCloseTarget = '';
 
         const _getOverlayCloseConfig = () => {
             const fav = document.getElementById('favoritesSlideOver');
@@ -1398,32 +1396,6 @@ const ComponentLoader = {
         };
 
         const _hideButtons = () => {
-            const menu = document.getElementById('mobileMenu');
-            const menuOpen = Boolean(menu && (menu.classList.contains('active') ||
-                document.body.classList.contains('mobile-menu-open')));
-            const drawerTarget = ['cartSlideOver', 'favoritesSlideOver', 'notificationsSlideOver'].find(id => {
-                const drawer = document.getElementById(id);
-                return drawer && !drawer.classList.contains('translate-x-full');
-            });
-            const closeTarget = menuOpen ? 'mobileMenu' : drawerTarget;
-            if (closeTarget && document.documentElement.classList.contains('has-native-glass-header')) {
-                if (_isOverlayActive && _lastCloseConfigKey === closeTarget) return;
-                _isOverlayActive = true;
-                _lastCloseConfigKey = closeTarget;
-                _nativeCloseTarget = closeTarget;
-                delete document.documentElement.dataset.nativeCloseTarget;
-                document.documentElement.classList.remove('native-menu-close');
-                const request = ++_closeRequest;
-                plugin.update({ showLeft: false, showRight: false }).catch(() => {});
-                window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
-                plugin.showClose({ position: 'top-right' }).then(({ shown }) => {
-                    if (shown && request === _closeRequest) {
-                        if (closeTarget === 'mobileMenu') document.documentElement.classList.add('native-menu-close');
-                        else document.documentElement.dataset.nativeCloseTarget = closeTarget;
-                    }
-                }).catch(() => {});
-                return;
-            }
             const isModal = isAnyWebModalOpen();
             const isSuccessOverlay = document.getElementById('orderSuccessOverlay') || document.getElementById('paymentSuccessOverlay');
             const isCallOverlay = (document.getElementById('dt-call-fullscreen') && !document.getElementById('dt-call-fullscreen').classList.contains('hidden')) ||
@@ -1444,10 +1416,6 @@ const ComponentLoader = {
                 )
             );
             if (isModal || isSuccessOverlay || isCallOverlay || isToast || isDebugPanel || hasWebDrawer) {
-                ++_closeRequest;
-                _nativeCloseTarget = '';
-                delete document.documentElement.dataset.nativeCloseTarget;
-                document.documentElement.classList.remove('native-menu-close');
                 _isOverlayActive = true;
                 _lastCloseConfigKey = 'modal_no_native_close';
                 plugin.update({ showLeft: false, showRight: false }).catch(() => {});
@@ -1467,10 +1435,6 @@ const ComponentLoader = {
         };
 
         const _showButtons = () => {
-            ++_closeRequest;
-            _nativeCloseTarget = '';
-            delete document.documentElement.dataset.nativeCloseTarget;
-            document.documentElement.classList.remove('native-menu-close');
             if (!_isOverlayActive) {
                 if (!isAnyWebOverlayOpen()) this.syncNativeHeaderButtonsVisibility();
                 return;
@@ -1538,18 +1502,6 @@ const ComponentLoader = {
             }
         });
 
-        // -- Wire close tap (Native Swift Liquid Glass "X") --> close active overlay
-        plugin.addListener('closeTap', () => {
-            if (_nativeCloseTarget === 'mobileMenu') {
-                window.closeMobileMenu?.(true);
-            } else if (_nativeCloseTarget === 'cartSlideOver') {
-                window.CartManager?._hideSlideOver?.();
-            } else if (_nativeCloseTarget === 'favoritesSlideOver') {
-                window.DrawersManager?.closeFavorites?.();
-            } else if (_nativeCloseTarget === 'notificationsSlideOver') {
-                window.DrawersManager?.closeNotifications?.();
-            }
-        });
 
         // -- Wire burger tap --> open mobile menu -------------------------
         const handleBackAction = () => {

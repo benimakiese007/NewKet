@@ -532,7 +532,7 @@ class CartManager {
                     <iconify-icon icon="solar:cart-large-minimalistic-linear" width="48" class="mb-4 opacity-50"></iconify-icon>
                     <p class="font-medium text-lg">Votre panier est vide</p>
                     <p class="text-sm mt-1">Commencez vos achats !</p>
-                    <button onclick="window.CartManager._hideSlideOver()" class="mt-6 px-6 py-2 bg-slate-900 text-white rounded-xl font-bold btn-active-scale hover:bg-slate-800 transition-colors">
+                    <button onclick="window.CartManager._hideSlideOver(); window.location.href = window.resolvePath?.('catalog') || '/catalog';" style="background:#0f172a!important;color:#fff!important;display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;white-space:normal;" class="mt-6 px-6 py-2 bg-slate-900 text-white rounded-xl font-bold btn-active-scale hover:bg-slate-800 transition-colors">
                         Explorer le catalogue
                     </button>
                 </div>

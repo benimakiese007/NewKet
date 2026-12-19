@@ -1,3 +1,6 @@
+import { getVisualReport } from './visual-diagnostics.js';
+let visualBeforeDebug = null;
+
 // Auto-hide debug pill & test panels by default from t=0ms
 if (typeof document !== 'undefined') {
     const _initHideStyle = document.createElement('style');
@@ -684,6 +687,11 @@ function initDebugOverlay() {
 
                 <!-- Onglet 1 : Diagnostic & Mouchard -->
                 <div id="nk-debug-info-wrap">
+                    <section style="margin-bottom:10px;padding:10px;border:1px solid #334155;border-radius:12px;">
+                        <strong style="color:#38bdf8;font-size:12px;">Diagnostic interface</strong>
+                        <button id="nk-dbg-visual-refresh" style="display:block;margin:8px 0;padding:7px 12px;background:#0369a1;color:white;border:0;border-radius:8px;">Actualiser le diagnostic</button>
+                        <pre id="nk-dbg-visual-report" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:11px;color:#cbd5e1;">Appuie sur Actualiser pour voir les boutons et les derniers clics.</pre>
+                    </section>
                     <button id="nk-dbg-request-all-perms" style="width:100%; margin-bottom:8px; background:linear-gradient(135deg, #6366f1, #a855f7); color:#fff; border:none; border-radius:12px; padding:10px 14px; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(168,85,247,0.3); display:flex; align-items:center; justify-content:center; gap:8px;">
                         <span>🛡️ Déclencher toutes les autorisations</span>
                     </button>
@@ -1466,6 +1474,15 @@ function initDebugOverlay() {
     });
 
     document.body.appendChild(panel);
+    panel.querySelector('#nk-dbg-visual-refresh')?.addEventListener('click', async () => {
+        const report = panel.querySelector('#nk-dbg-visual-report');
+        if (!report) return;
+        try {
+            const before = visualBeforeDebug ? await visualBeforeDebug : 'Indisponible';
+            report.textContent = 'Avant ouverture du debug\n' + before + '\n\nÉtat actuel\n' + await getVisualReport();
+        }
+        catch (_) { report.textContent = 'Diagnostic indisponible pour le moment.'; }
+    });
 
     // Listeners for updates
     window.addEventListener('productsUpdated', updatePanel);
@@ -1489,6 +1506,7 @@ function toggleDebugPanel(force) {
     isOpen = typeof force === 'boolean' ? force : !isOpen;
     if (panel) {
         if (isOpen) {
+            visualBeforeDebug = getVisualReport().catch(() => 'Indisponible');
             // Masquer la tabbar HTML (Android / Web) — forcer via style inline !important
             const htmlNav = document.getElementById('mobileBottomNav');
             if (htmlNav) {

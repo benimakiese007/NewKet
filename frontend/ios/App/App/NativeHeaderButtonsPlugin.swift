@@ -18,6 +18,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "NativeHeaderButtonsPlugin"
     public let jsName = "NativeHeaderButtons"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "getVisualDiagnostics", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "isGlassAvailable", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "show",      returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hide",      returnType: CAPPluginReturnPromise),
@@ -25,6 +26,31 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "showClose", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hideClose", returnType: CAPPluginReturnPromise),
     ]
+
+    @objc func getVisualDiagnostics(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let root = self.bridge?.viewController?.view, root.window != nil else {
+                call.resolve(["available": false, "glassViews": 0, "headerButtons": 0])
+                return
+            }
+            func visible(_ view: UIView) -> Bool {
+                guard !view.isHidden, view.alpha > 0.05 else { return false }
+                if let parent = view.superview { return visible(parent) }
+                return true
+            }
+            var glassViews = 0
+            var headerButtons = 0
+            func visit(_ view: UIView) {
+                guard visible(view) else { return }
+                if view is GlassCircleButton { headerButtons += 1 }
+                if #available(iOS 26.0, *), let effect = view as? UIVisualEffectView,
+                   effect.effect is UIGlassEffect { glassViews += 1 }
+                view.subviews.forEach(visit)
+            }
+            visit(root)
+            call.resolve(["available": true, "glassViews": glassViews, "headerButtons": headerButtons])
+        }
+    }
 
     @objc func isGlassAvailable(_ call: CAPPluginCall) {
         if #available(iOS 26.0, *) {
@@ -49,7 +75,6 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private var overlayView: UIView?
-    private var closeOverlayView: UIView?
     private var currentConfig: HeaderButtonConfig?
     private var pendingConfig: HeaderButtonConfig?
     private var isSwipeInProgress: Bool = false
@@ -260,118 +285,15 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    // MARK: - showClose (Native Liquid Glass Close "X" Button & Optional Action Button)
-
+    // Keep these calls compatible with older web bundles. Close buttons belong to the web UI.
     @objc func showClose(_ call: CAPPluginCall) {
-        guard #available(iOS 26.0, *) else {
-            call.resolve(["shown": false])
-            return
-        }
-
-        let position = call.getString("position") ?? "top-right"
-        let topOffset = CGFloat(call.getDouble("topOffset") ?? 12.0)
-        let sideOffset = CGFloat(call.getDouble("sideOffset") ?? 16.0)
-        let actionIcon = call.getString("actionIcon")
-        let actionType = call.getString("actionType") ?? ""
-
-        DispatchQueue.main.async { [weak self] in
-            guard let self,
-                  let vc = self.bridge?.viewController,
-                  let root = vc.view else {
-                call.reject("NativeHeaderButtonsPlugin: rootView not found")
-                return
-            }
-
-            self.closeOverlayView?.removeFromSuperview()
-            self.closeOverlayView = nil
-
-            let container = PassthroughOverlayView()
-            container.translatesAutoresizingMaskIntoConstraints = false
-            container.backgroundColor = .clear
-
-            let closeBtn = GlassCircleButton(sfSymbol: "xmark", size: 40)
-            closeBtn.translatesAutoresizingMaskIntoConstraints = false
-            closeBtn.onTap = { [weak self] in
-                self?.notifyListeners("closeTap", data: [:])
-            }
-
-            container.addSubview(closeBtn)
-            root.addSubview(container)
-
-            var constraints: [NSLayoutConstraint] = [
-                closeBtn.widthAnchor.constraint(equalToConstant: 40),
-                closeBtn.heightAnchor.constraint(equalToConstant: 40),
-                closeBtn.topAnchor.constraint(equalTo: container.safeAreaLayoutGuide.topAnchor, constant: topOffset),
-                container.topAnchor.constraint(equalTo: root.topAnchor),
-                container.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-                container.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-                container.trailingAnchor.constraint(equalTo: root.trailingAnchor)
-            ]
-
-            if position == "top-left" {
-                constraints.append(closeBtn.leadingAnchor.constraint(equalTo: container.safeAreaLayoutGuide.leadingAnchor, constant: sideOffset))
-            } else {
-                constraints.append(closeBtn.trailingAnchor.constraint(equalTo: container.safeAreaLayoutGuide.trailingAnchor, constant: -sideOffset))
-            }
-
-            var animatedButtons: [UIView] = [closeBtn]
-
-            if let actionIcon = actionIcon, !actionIcon.isEmpty {
-                let actionBtn = GlassCircleButton(sfSymbol: actionIcon, size: 40)
-                actionBtn.translatesAutoresizingMaskIntoConstraints = false
-                actionBtn.onTap = { [weak self] in
-                    self?.notifyListeners("actionTap", data: ["action": actionType])
-                }
-                container.addSubview(actionBtn)
-                animatedButtons.append(actionBtn)
-
-                constraints.append(contentsOf: [
-                    actionBtn.widthAnchor.constraint(equalToConstant: 40),
-                    actionBtn.heightAnchor.constraint(equalToConstant: 40),
-                    actionBtn.centerYAnchor.constraint(equalTo: closeBtn.centerYAnchor),
-                    actionBtn.trailingAnchor.constraint(equalTo: closeBtn.leadingAnchor, constant: -10)
-                ])
-            }
-
-            NSLayoutConstraint.activate(constraints)
-
-            for btn in animatedButtons {
-                btn.alpha = 0
-                btn.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)
-            }
-
-            UIView.animate(withDuration: 0.28, delay: 0, usingSpringWithDamping: 0.75, initialSpringVelocity: 0.5, options: [.allowUserInteraction]) {
-                for btn in animatedButtons {
-                    btn.alpha = 1.0
-                    btn.transform = .identity
-                }
-            }
-
-            self.closeOverlayView = container
-            call.resolve(["shown": true])
-        }
+        call.resolve(["shown": false])
     }
-
-    // MARK: - hideClose
 
     @objc func hideClose(_ call: CAPPluginCall) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self, let container = self.closeOverlayView else {
-                call.resolve(["hidden": true])
-                return
-            }
-            UIView.animate(withDuration: 0.20, delay: 0, options: [.beginFromCurrentState]) {
-                container.alpha = 0
-                container.transform = CGAffineTransform(scaleX: 0.8, y: 0.8)
-            } completion: { _ in
-                container.removeFromSuperview()
-                if self.closeOverlayView === container {
-                    self.closeOverlayView = nil
-                }
-            }
-            call.resolve(["hidden": true])
-        }
+        call.resolve(["hidden": true])
     }
+
 }
 
 // MARK: - GlassCircleButton (iOS 26+ Interactive Liquid Glass Sphere)

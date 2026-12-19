@@ -40,6 +40,7 @@ public class NativeTabBarPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "NativeTabBarPlugin"
     public let jsName = "NativeTabBar"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "getVisualDiagnostics", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setActiveTab",  returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setRole",       returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setBadge",      returnType: CAPPluginReturnPromise),
@@ -50,6 +51,21 @@ public class NativeTabBarPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     public weak var coordinator: NativeTabCoordinator?
+
+    @objc func getVisualDiagnostics(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let coordinator = self.coordinator else {
+                call.resolve(["available": false, "visible": false, "tabs": 0])
+                return
+            }
+            call.resolve([
+                "available": true,
+                "visible": !coordinator.isTabBarHidden,
+                "tabs": coordinator.tabs.count,
+                "selected": coordinator.selectedTabId
+            ])
+        }
+    }
 
     @objc func show(_ call: CAPPluginCall) {
         let animated = call.getBool("animated") ?? true
