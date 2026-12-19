@@ -21,6 +21,12 @@
     let _remoteStream = null;
     let _orderChannel = null;      // Canal Supabase order pour les signaux WebRTC
     let _callState = 'idle';       // 'idle' | 'incoming' | 'connected'
+    let _nativeAnswerTimer = null;
+    function clearNativeAnswer() {
+        if (_nativeAnswerTimer) clearInterval(_nativeAnswerTimer);
+        _nativeAnswerTimer = null;
+        try { sessionStorage.removeItem('nk_pending_native_answer'); } catch (_) {}
+    }
     let _callTimerInterval = null;
     let _callDurationSecs = 0;
     let _isMuted = false;
@@ -1120,6 +1126,7 @@
                 })
                 .on('broadcast', { event: 'cancel-call' }, () => {
                     console.log('[NewKet CallNotifier] cancel-call reçu');
+                    clearNativeAnswer();
                     _dismissCallUI();
                 })
                 .on('broadcast', { event: 'incoming-message' }, ({ payload }) => {
@@ -1189,18 +1196,42 @@
         } catch (_) {}
 
         // Prise en charge du décrochage depuis l'écran natif d'appel (Android / iOS)
+        const waitForNativeAnswer = (orderId, expiresAt = Date.now() + 30000) => {
+            if (!orderId) return;
+            if (_nativeAnswerTimer) clearInterval(_nativeAnswerTimer);
+            try {
+                sessionStorage.setItem('nk_pending_native_answer', JSON.stringify({ orderId, expiresAt }));
+            } catch (_) {}
+            const attempt = () => {
+                const finish = () => {
+                    clearNativeAnswer();
+                };
+                if (Date.now() >= expiresAt) return finish();
+                const button = document.getElementById('dt-global-btn-answer');
+                if (_callState === 'incoming' && String(_activeIncomingData?.orderId) === String(orderId) && button) {
+                    finish();
+                    button.click();
+                    return;
+                }
+                const tracker = window.deliveryTrackerInstance;
+                if (tracker?.callState === 'incoming' && String(tracker.orderId) === String(orderId)
+                    && typeof tracker.acceptCall === 'function') {
+                    finish();
+                    tracker.acceptCall();
+                }
+            };
+            _nativeAnswerTimer = setInterval(attempt, 500);
+            attempt();
+        };
         window.addEventListener('newket:native_call_answered', (e) => {
-            const orderId = e.detail?.order_id;
-            console.log('[NewKet CallNotifier] 📲 Reçu newket:native_call_answered, orderId:', orderId);
-            const answerBtn = document.getElementById('dt-global-btn-answer');
-            if (answerBtn) {
-                answerBtn.click();
-            } else if (window.deliveryTrackerInstance && typeof window.deliveryTrackerInstance.answerCall === 'function') {
-                window.deliveryTrackerInstance.answerCall();
-            }
+            waitForNativeAnswer(e.detail?.order_id ?? e.detail?.orderId);
         });
+        try {
+            const pending = JSON.parse(sessionStorage.getItem('nk_pending_native_answer') || 'null');
+            if (pending) waitForNativeAnswer(pending.orderId, pending.expiresAt);
+        } catch (_) {}
 
-        // Déclencheur de test manuel de l'UI d'appel plein écran & PiP (depuis le panneau Diag)
+        window.newketNativeCallListenerReady = true;
         window.addEventListener('newket:trigger_test_call', (e) => {
             console.log('[NewKet CallNotifier] 🧪 Déclenchement test UI appel entrant...');
             _buildDashboardStyleCallUI({

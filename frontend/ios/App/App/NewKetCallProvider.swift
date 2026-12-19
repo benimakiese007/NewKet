@@ -25,6 +25,7 @@ import AVFoundation
     private(set) var currentCallUUID: UUID?
     private var currentOrderId: String?
     private var currentCallerName: String?
+    private var answeredCallUUID: UUID?
 
     // MARK: - Init
 
@@ -59,6 +60,7 @@ import AVFoundation
         }
 
         let uuid = UUID()
+        answeredCallUUID = nil
         currentCallUUID   = uuid
         currentOrderId    = orderId
         currentCallerName = callerName
@@ -75,13 +77,20 @@ import AVFoundation
         provider.reportNewIncomingCall(with: uuid, update: update) { error in
             if let error = error {
                 print("[NewKetCallProvider] reportNewIncomingCall error: \(error)")
-                self.currentCallUUID = nil
+                DispatchQueue.main.async {
+                    if self.currentCallUUID == uuid {
+                        self.currentCallUUID = nil
+                        self.answeredCallUUID = nil
+                        self.currentOrderId = nil
+                        self.currentCallerName = nil
+                    }
+                }
             }
         }
 
         // Auto-dismiss after 45 seconds if not answered
         DispatchQueue.main.asyncAfter(deadline: .now() + 45) { [weak self] in
-            guard let self = self, self.currentCallUUID == uuid else { return }
+            guard let self = self, self.currentCallUUID == uuid, self.answeredCallUUID != uuid else { return }
             self.provider.reportCall(with: uuid, endedAt: Date(), reason: .unanswered)
             self.currentCallUUID = nil
         }
@@ -92,18 +101,29 @@ import AVFoundation
         guard let uuid = currentCallUUID else { return }
         let action = CXEndCallAction(call: uuid)
         let tx = CXTransaction(action: action)
-        callController.request(tx) { _ in }
-        currentCallUUID = nil
+        callController.request(tx) { error in
+            if let error = error {
+                print("[NewKetCallProvider] End call error: \(error)")
+            }
+        }
     }
 
     // MARK: - CXProviderDelegate
 
     func providerDidReset(_ provider: CXProvider) {
         currentCallUUID = nil
+        answeredCallUUID = nil
+        currentOrderId = nil
+        currentCallerName = nil
     }
 
     /// User pressed "Answer" in the native CallKit UI
     func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
+        guard currentCallUUID == action.callUUID else {
+            action.fail()
+            return
+        }
+        answeredCallUUID = action.callUUID
         // Notify the WebView to auto-answer the WebRTC call
         let orderId    = currentOrderId ?? ""
         let callerName = currentCallerName ?? ""
@@ -115,7 +135,12 @@ import AVFoundation
 
     /// User pressed "Decline" in the native CallKit UI
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
+        guard currentCallUUID == action.callUUID else {
+            action.fulfill()
+            return
+        }
         currentCallUUID   = nil
+        answeredCallUUID = nil
         currentOrderId    = nil
         currentCallerName = nil
         action.fulfill()

@@ -5,19 +5,28 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 import com.getcapacitor.BridgeActivity;
+import org.json.JSONObject;
+import org.json.JSONException;
 
 public class MainActivity extends BridgeActivity {
     private static final String TAG = "NewKetMain";
+    private final Handler callHandler = new Handler(Looper.getMainLooper());
+    private int deliveryGeneration = 0;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(LiveActivityPlugin.class);
         registerPlugin(AppUpdatePlugin.class);
         super.onCreate(savedInstanceState);
-        requestFullScreenIntentPermissionIfNeeded();
+        if (getIntent() == null || !"incoming-call".equals(getIntent().getStringExtra("type"))) {
+            requestFullScreenIntentPermissionIfNeeded();
+        }
         handleCallIntent(getIntent());
     }
 
@@ -37,6 +46,8 @@ public class MainActivity extends BridgeActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) { // API 34
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm != null && !nm.canUseFullScreenIntent()) {
+                if (getPreferences(MODE_PRIVATE).getBoolean("full_screen_settings_shown", false)) return;
+                getPreferences(MODE_PRIVATE).edit().putBoolean("full_screen_settings_shown", true).apply();
                 Log.w(TAG, "USE_FULL_SCREEN_INTENT non accordée — redirection vers paramètres.");
                 try {
                     Intent intent = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);
@@ -57,21 +68,48 @@ public class MainActivity extends BridgeActivity {
             final String openChat = intent.getStringExtra("open_chat") != null ? intent.getStringExtra("open_chat") : "1";
             final String autoAnswer = intent.getStringExtra("auto_answer") != null ? intent.getStringExtra("auto_answer") : "1";
 
-            if (bridge != null && bridge.getWebView() != null) {
-                String js = String.format(
-                    "javascript:(function(){" +
-                    "  try {" +
-                    "    localStorage.setItem('nk_auto_open_order_id', '%s');" +
-                    "    localStorage.setItem('nk_auto_open_chat', '%s');" +
-                    "    localStorage.setItem('nk_auto_answer_call', '%s');" +
-                    "    window.dispatchEvent(new CustomEvent('newket:native_call_answered', { detail: { order_id: '%s' } }));" +
-                    "  } catch(e) {}" +
-                    "})();",
-                    orderId, openChat, autoAnswer, orderId
-                );
-                bridge.getWebView().post(() -> bridge.getWebView().evaluateJavascript(js, null));
-            }
+            int generation = ++deliveryGeneration;
+            deliverCall(generation, SystemClock.elapsedRealtime() + 60000, orderId, openChat, autoAnswer);
         }
+    }
+
+    private void deliverCall(int generation, long deadline, String orderId, String openChat, String autoAnswer) {
+        if (generation != deliveryGeneration || isFinishing() || isDestroyed()
+                || SystemClock.elapsedRealtime() >= deadline) return;
+        if (bridge == null || bridge.getWebView() == null) {
+            callHandler.postDelayed(() -> deliverCall(generation, deadline, orderId, openChat, autoAnswer), 500);
+            return;
+        }
+        try {
+            JSONObject detail = new JSONObject();
+            detail.put("order_id", orderId);
+            detail.put("openChat", openChat);
+            detail.put("autoAnswer", autoAnswer);
+            String js = "(function(){ if (!window.newketNativeCallListenerReady) return false;"
+                + "const detail = " + detail.toString() + ";"
+                + "localStorage.setItem('nk_auto_open_order_id', detail.order_id);"
+                + "localStorage.setItem('nk_auto_open_chat', detail.openChat);"
+                + "localStorage.setItem('nk_auto_answer_call', detail.autoAnswer);"
+                + "window.dispatchEvent(new CustomEvent('newket:native_call_answered', {detail}));"
+                + "return true; })();";
+            bridge.getWebView().evaluateJavascript(js, result -> {
+                if (generation != deliveryGeneration) return;
+                if ("true".equals(result)) {
+                    if (getIntent() != null) getIntent().removeExtra("type");
+                } else {
+                    callHandler.postDelayed(() -> deliverCall(generation, deadline, orderId, openChat, autoAnswer), 500);
+                }
+            });
+        } catch (JSONException e) {
+            Log.w(TAG, "Impossible de préparer les données de l'appel", e);
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        deliveryGeneration++;
+        callHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 }
 

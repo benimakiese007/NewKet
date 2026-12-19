@@ -156,13 +156,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         reloadWidgetsIfNeeded()
 
         // ─── Flush any call that was answered while the app was cold-launching ───
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            NewKetCallBridge.shared.flushPendingCallIfNeeded()
-        }
+        NewKetCallBridge.shared.flushPendingCallIfNeeded()
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         reloadWidgetsIfNeeded()
+        NewKetCallBridge.shared.flushPendingCallIfNeeded()
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

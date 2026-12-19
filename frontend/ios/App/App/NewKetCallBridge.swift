@@ -1,87 +1,121 @@
 import Foundation
 import WebKit
+import UIKit
 
-// ─────────────────────────────────────────────────────────────────────────────
-// NewKetCallBridge
-// Bridges the native CallKit answer event to the JavaScript WebView layer.
-// Sets localStorage flags + dispatches 'newket:native_call_answered' so
-// call-notifier.js can click the WebRTC answer button.
-// ─────────────────────────────────────────────────────────────────────────────
-
+/// Delivers an answered call once the Capacitor JavaScript listener is ready.
 @objc class NewKetCallBridge: NSObject {
-
     @objc static let shared = NewKetCallBridge()
     private override init() {}
 
-    /// Called by NewKetCallProvider when the user taps Answer in CallKit UI.
-    /// We walk the view hierarchy to find the WKWebView owned by Capacitor.
+    private var pendingID: UUID?
+    private var pendingOrder: String?
+    private var pendingCaller: String?
+    private var deadline: Date?
+    private var delivering = false
+
     @objc func notifyCallAnswered(orderId: String, callerName: String) {
-        guard let webView = findCapacitorWebView() else {
-            // App not in foreground yet — store in UserDefaults, pick up on launch
-            let defaults = UserDefaults.standard
-            defaults.set(orderId, forKey: "nk_pending_call_order_id")
-            defaults.set(callerName, forKey: "nk_pending_call_caller")
-            defaults.set(true, forKey: "nk_pending_call_answer")
+        DispatchQueue.main.async {
+            self.pendingID = UUID()
+            self.pendingOrder = orderId
+            self.pendingCaller = callerName
+            self.deadline = Date().addingTimeInterval(60)
+            self.savePending()
+            self.delivering = false
+            self.flushPendingCallIfNeeded()
+        }
+    }
+
+    @objc func flushPendingCallIfNeeded() {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { self.flushPendingCallIfNeeded() }
             return
         }
-        injectAnswerScript(into: webView, orderId: orderId, callerName: callerName)
-    }
-
-    /// Called by SceneDelegate on willConnectTo / scene:openURLContexts
-    /// to flush any pending call that was answered while app was launching.
-    @objc func flushPendingCallIfNeeded() {
-        let defaults = UserDefaults.standard
-        guard defaults.bool(forKey: "nk_pending_call_answer"),
-              let orderId = defaults.string(forKey: "nk_pending_call_order_id")
-        else { return }
-
-        // Clear flags immediately
-        defaults.removeObject(forKey: "nk_pending_call_answer")
-        defaults.removeObject(forKey: "nk_pending_call_order_id")
-        defaults.removeObject(forKey: "nk_pending_call_caller")
-
-        guard let webView = findCapacitorWebView() else { return }
-        // Give the WebView 1.5 s to finish loading before injecting
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            self.injectAnswerScript(into: webView, orderId: orderId, callerName: "")
+        if pendingID == nil { restorePending() }
+        guard let id = pendingID, let order = pendingOrder, !delivering else { return }
+        guard let deadline = deadline, Date() < deadline else {
+            clearPending()
+            return
+        }
+        guard let webView = findCapacitorWebView(),
+              let data = try? JSONSerialization.data(withJSONObject: [
+                "order_id": order, "callerName": pendingCaller ?? ""
+              ]),
+              let json = String(data: data, encoding: .utf8) else {
+            retry(id)
+            return
+        }
+        delivering = true
+        let script = """
+        (function() {
+          if (!window.newketNativeCallListenerReady) return false;
+          const detail = \(json);
+          localStorage.setItem('nk_auto_open_order_id', detail.order_id);
+          localStorage.setItem('nk_auto_open_chat', '1');
+          localStorage.setItem('nk_auto_answer_call', '1');
+          window.dispatchEvent(new CustomEvent('newket:native_call_answered', { detail }));
+          return true;
+        })();
+        """
+        webView.evaluateJavaScript(script) { result, _ in
+            DispatchQueue.main.async {
+                guard self.pendingID == id else { return }
+                self.delivering = false
+                if result as? Bool == true {
+                    self.clearPending()
+                } else {
+                    self.retry(id)
+                }
+            }
         }
     }
 
-    // MARK: - Private helpers
-
-    private func injectAnswerScript(into webView: WKWebView, orderId: String, callerName: String) {
-        let safeOrderId    = orderId.replacingOccurrences(of: "'", with: "\\'")
-        let safeCallerName = callerName.replacingOccurrences(of: "'", with: "\\'")
-
-        let js = """
-        (function() {
-          try {
-            localStorage.setItem('nk_auto_open_order_id', '\(safeOrderId)');
-            localStorage.setItem('nk_auto_open_chat', '1');
-            localStorage.setItem('nk_auto_answer_call', '1');
-            window.dispatchEvent(new CustomEvent('newket:native_call_answered', {
-              detail: { orderId: '\(safeOrderId)', callerName: '\(safeCallerName)' }
-            }));
-          } catch(e) {}
-        })();
-        """
-        webView.evaluateJavaScript(js, completionHandler: nil)
+    private func retry(_ id: UUID) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            guard self.pendingID == id else { return }
+            self.flushPendingCallIfNeeded()
+        }
     }
 
-    /// Walk the key window's view hierarchy to find WKWebView.
+    private func clearPending() {
+        pendingID = nil
+        pendingOrder = nil
+        pendingCaller = nil
+        deadline = nil
+        delivering = false
+        UserDefaults.standard.removeObject(forKey: "nk_pending_native_call")
+    }
+
+    private func savePending() {
+        guard let order = pendingOrder, let deadline = deadline else { return }
+        let saved: [String: Any] = [
+            "order": order, "caller": pendingCaller ?? "", "deadline": deadline
+        ]
+        UserDefaults.standard.set(saved, forKey: "nk_pending_native_call")
+    }
+
+    private func restorePending() {
+        guard let saved = UserDefaults.standard.dictionary(forKey: "nk_pending_native_call"),
+              let order = saved["order"] as? String,
+              let expiry = saved["deadline"] as? Date else { return }
+        pendingID = UUID()
+        pendingOrder = order
+        pendingCaller = saved["caller"] as? String
+        deadline = expiry
+    }
+
     private func findCapacitorWebView() -> WKWebView? {
-        guard let scene = UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene })
-                .first,
-              let window = scene.windows.first(where: { $0.isKeyWindow })
-        else { return nil }
-        return findWebView(in: window)
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        for scene in scenes where scene.activationState == .foregroundActive || scene.activationState == .foregroundInactive {
+            if let window = scene.windows.first(where: { $0.isKeyWindow }),
+               let webView = findWebView(in: window) { return webView }
+        }
+        return nil
     }
 
     private func findWebView(in view: UIView) -> WKWebView? {
-        if let wk = view as? WKWebView { return wk }
-        for sub in view.subviews {
-            if let found = findWebView(in: sub) { return found }
+        if let webView = view as? WKWebView { return webView }
+        for subview in view.subviews {
+            if let found = findWebView(in: subview) { return found }
         }
         return nil
     }
