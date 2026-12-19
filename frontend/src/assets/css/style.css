@@ -27918,31 +27918,24 @@ html.is-native-app #customerDevicePushCard,
 html.is-native-app #notifDeviceCard {
   display: none !important;
 }
-.dashboard-drawer-header {
+.dashboard-drawer-close {
   display: none;
 }
 
 @media (max-width: 1023px) {
-  .dashboard-drawer-header {
-    display: flex;
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    min-height: 64px;
-    background: #1e293b;
-    padding: 8px 16px;
+  html.dashboard-drawer-open .newket-dashboard-header {
+    z-index: 10001 !important;
   }
-  .dashboard-drawer-header img {
-    height: 32px;
-    width: auto;
-    max-width: 65%;
-    object-fit: contain;
+  html.dashboard-drawer-open .newket-dashboard-header button:not(.dashboard-drawer-close),
+  html.dashboard-drawer-open .newket-dashboard-header a:not(.nk-header-logo-link) {
+    visibility: hidden;
   }
-  .dashboard-drawer-close {
+  html.dashboard-drawer-open .newket-dashboard-header .dashboard-drawer-close {
     display: flex;
+    position: absolute;
+    left: calc(50% + 48px);
+    top: calc(50% + env(safe-area-inset-top, 0px) / 2);
+    transform: translateY(-50%);
     align-items: center;
     justify-content: center;
     width: 44px;
@@ -27950,10 +27943,20 @@ html.is-native-app #notifDeviceCard {
     margin: 0;
     border: 1px solid #cbd5e1;
     border-radius: 50%;
-    background: #f1f5f9;
-    color: #0f172a;
+    background: #334155;
+    color: white;
     font-size: 26px;
     line-height: 1;
     cursor: pointer;
+  }
+  html.dashboard-drawer-open :is(#adminSidebar, #customerSidebar, #vendorSidebar) {
+    top: calc(64px + env(safe-area-inset-top, 0px)) !important;
+    height: calc(100dvh - 64px - env(safe-area-inset-top, 0px)) !important;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  html.dashboard-drawer-open :is(#adminSidebar, #customerSidebar, #vendorSidebar) {
+    top: calc(80px + env(safe-area-inset-top, 0px)) !important;
+    height: calc(100dvh - 80px - env(safe-area-inset-top, 0px)) !important;
   }
 }

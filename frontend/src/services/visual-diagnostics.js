@@ -14,7 +14,7 @@ function record(message) {
 function pathOf(value) {
     try {
         const url = new URL(value, location.href);
-        return url.origin === location.origin ? url.pathname : url.origin;
+        return url.origin === location.origin ? (url.pathname || '/') : url.origin;
     } catch (_) { return 'destination inconnue'; }
 }
 
@@ -125,7 +125,7 @@ export async function getVisualReport() {
 }
 
 function readPages() {
-    try { return JSON.parse(sessionStorage.getItem(PAGES_KEY) || '[]'); }
+    try { return JSON.parse(sessionStorage.getItem(PAGES_KEY) || '[]').map(item => ({ ...item, page: item.page || '/' })); }
     catch (_) { return []; }
 }
 

@@ -505,7 +505,7 @@ export const SidebarManager = {
         const sidebar = document.getElementById(this.sidebarId);
         if (sidebar && document.documentElement.classList.contains('is-ios-capacitor')
             && ['adminSidebar', 'customerSidebar', 'vendorSidebar'].includes(sidebarId)
-            && !sidebar.querySelector('[data-dashboard-close]')) {
+            && !document.querySelector('[data-dashboard-close]')) {
             const close = document.createElement('button');
             close.type = 'button';
             close.dataset.dashboardClose = 'true';
@@ -514,17 +514,7 @@ export const SidebarManager = {
             close.textContent = '×';
             close.className = 'dashboard-drawer-close';
             close.addEventListener('click', () => this.close());
-            const header = document.createElement('div');
-            header.className = 'dashboard-drawer-header';
-            const logo = document.querySelector('.newket-dashboard-header .header-brand-image');
-            if (logo) {
-                const image = document.createElement('img');
-                image.src = logo.currentSrc || logo.src;
-                image.alt = 'NewKet';
-                header.append(image);
-            }
-            header.append(close);
-            sidebar.prepend(header);
+            (document.querySelector('.newket-dashboard-header') || sidebar).append(close);
         }
         if (sidebar) sidebar.classList.add('no-transition');
          
@@ -648,6 +638,15 @@ export const SidebarManager = {
         const sidebar = document.getElementById(this.sidebarId);
         const overlay = document.getElementById(this.overlayId);
         if (!sidebar) return;
+        const dashboardDrawerOpen = document.documentElement.classList.contains('is-ios-capacitor')
+            && ['adminSidebar', 'customerSidebar', 'vendorSidebar'].includes(this.sidebarId)
+            && this.state.isMobile && this.state.isDrawerOpen;
+        if (dashboardDrawerOpen) {
+            const close = document.querySelector('[data-dashboard-close]');
+            const header = document.querySelector('.newket-dashboard-header');
+            if (close && header && close.parentElement !== header) header.append(close);
+        }
+        document.documentElement.classList.toggle('dashboard-drawer-open', dashboardDrawerOpen);
 
         // Hard-override stacking for mobile drawers (prevents overlay tinting the drawer on some devices)
         if (overlay) {
