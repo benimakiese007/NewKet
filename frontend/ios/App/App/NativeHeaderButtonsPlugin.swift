@@ -103,10 +103,13 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                     UIView.animate(withDuration: 0.20, delay: 0, options: [.beginFromCurrentState]) {
                         overlay.alpha = 0
                     } completion: { _ in
-                        overlay.removeFromSuperview()
                         if self.overlayView === overlay {
+                            if self.currentConfig?.showLeft == true || self.currentConfig?.showRight == true {
+                                return
+                            }
                             self.overlayView = nil
                         }
+                        overlay.removeFromSuperview()
                     }
                 } else {
                     overlay.removeFromSuperview()
@@ -128,9 +131,10 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
             overlay.onLeftTap = { [weak self] in
                 let icon = overlay.leftIconName
-                self?.notifyListeners("burgerTap", data: ["icon": icon])
                 if icon.contains("chevron") || icon.contains("arrow") {
                     self?.notifyListeners("backTap", data: ["icon": icon])
+                } else {
+                    self?.notifyListeners("burgerTap", data: ["icon": icon])
                 }
             }
             overlay.onRightTap = { [weak self] in

@@ -27922,3 +27922,9 @@ html.is-native-app #notifDeviceCard {
 html.is-ios-capacitor.native-menu-close #closeMobileMenu {
   display: none !important;
 }
+
+html.is-ios-capacitor[data-native-close-target="cartSlideOver"] #cartSlideOver :is(#cartCloseBtn, #closeCartBtn, .cart-close-btn, .drawer-close-btn, button[onclick*="_hideSlideOver"]),
+html.is-ios-capacitor[data-native-close-target="favoritesSlideOver"] #favoritesCloseBtn,
+html.is-ios-capacitor[data-native-close-target="notificationsSlideOver"] #notificationsCloseBtn {
+  display: none !important;
+}

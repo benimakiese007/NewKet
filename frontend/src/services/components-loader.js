@@ -1383,6 +1383,7 @@ const ComponentLoader = {
         let _lastCloseConfigKey = '';
         let _overlayDebounceTimer = null;
         let _closeRequest = 0;
+        let _nativeCloseTarget = '';
 
         const _getOverlayCloseConfig = () => {
             const fav = document.getElementById('favoritesSlideOver');
@@ -1400,16 +1401,25 @@ const ComponentLoader = {
             const menu = document.getElementById('mobileMenu');
             const menuOpen = Boolean(menu && (menu.classList.contains('active') ||
                 document.body.classList.contains('mobile-menu-open')));
-            if (menuOpen && document.documentElement.classList.contains('has-native-glass-header')) {
-                if (_isOverlayActive && _lastCloseConfigKey === 'native_menu_close') return;
+            const drawerTarget = ['cartSlideOver', 'favoritesSlideOver', 'notificationsSlideOver'].find(id => {
+                const drawer = document.getElementById(id);
+                return drawer && !drawer.classList.contains('translate-x-full');
+            });
+            const closeTarget = menuOpen ? 'mobileMenu' : drawerTarget;
+            if (closeTarget && document.documentElement.classList.contains('has-native-glass-header')) {
+                if (_isOverlayActive && _lastCloseConfigKey === closeTarget) return;
                 _isOverlayActive = true;
-                _lastCloseConfigKey = 'native_menu_close';
+                _lastCloseConfigKey = closeTarget;
+                _nativeCloseTarget = closeTarget;
+                delete document.documentElement.dataset.nativeCloseTarget;
+                document.documentElement.classList.remove('native-menu-close');
                 const request = ++_closeRequest;
                 plugin.update({ showLeft: false, showRight: false }).catch(() => {});
                 window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
                 plugin.showClose({ position: 'top-right' }).then(({ shown }) => {
                     if (shown && request === _closeRequest) {
-                        document.documentElement.classList.add('native-menu-close');
+                        if (closeTarget === 'mobileMenu') document.documentElement.classList.add('native-menu-close');
+                        else document.documentElement.dataset.nativeCloseTarget = closeTarget;
                     }
                 }).catch(() => {});
                 return;
@@ -1435,6 +1445,8 @@ const ComponentLoader = {
             );
             if (isModal || isSuccessOverlay || isCallOverlay || isToast || isDebugPanel || hasWebDrawer) {
                 ++_closeRequest;
+                _nativeCloseTarget = '';
+                delete document.documentElement.dataset.nativeCloseTarget;
                 document.documentElement.classList.remove('native-menu-close');
                 _isOverlayActive = true;
                 _lastCloseConfigKey = 'modal_no_native_close';
@@ -1456,6 +1468,8 @@ const ComponentLoader = {
 
         const _showButtons = () => {
             ++_closeRequest;
+            _nativeCloseTarget = '';
+            delete document.documentElement.dataset.nativeCloseTarget;
             document.documentElement.classList.remove('native-menu-close');
             if (!_isOverlayActive) {
                 if (!isAnyWebOverlayOpen()) this.syncNativeHeaderButtonsVisibility();
@@ -1486,7 +1500,12 @@ const ComponentLoader = {
 
         // Global events that web layers dispatch when they open/close
         window.addEventListener('nativeOverlayOpen',  _hideButtons);
-        window.addEventListener('nativeOverlayClose', _showButtons);
+        window.addEventListener('nativeOverlayClose', () => {
+            setTimeout(() => {
+                if (isAnyWebOverlayOpen()) _hideButtons();
+                else _showButtons();
+            }, 80);
+        });
 
         // Debounced observer: only react when overlay state actually flips
         const bodyOverlayObserver = new MutationObserver(() => {
@@ -1521,50 +1540,15 @@ const ComponentLoader = {
 
         // -- Wire close tap (Native Swift Liquid Glass "X") --> close active overlay
         plugin.addListener('closeTap', () => {
-            if (typeof window.closeMobileMenu === 'function') {
-                window.closeMobileMenu(true);
+            if (_nativeCloseTarget === 'mobileMenu') {
+                window.closeMobileMenu?.(true);
+            } else if (_nativeCloseTarget === 'cartSlideOver') {
+                window.CartManager?._hideSlideOver?.();
+            } else if (_nativeCloseTarget === 'favoritesSlideOver') {
+                window.DrawersManager?.closeFavorites?.();
+            } else if (_nativeCloseTarget === 'notificationsSlideOver') {
+                window.DrawersManager?.closeNotifications?.();
             }
-            document.getElementById('closeMobileMenu')?.click?.();
-            if (window.SidebarManager && typeof window.SidebarManager.close === 'function') {
-                window.SidebarManager.close();
-            }
-            if (window.CartManager && typeof window.CartManager._hideSlideOver === 'function') {
-                window.CartManager._hideSlideOver();
-            }
-            document.getElementById('cartCloseBtn')?.click?.();
-            document.getElementById('closeCartBtn')?.click?.();
-            if (window.DrawersManager && typeof window.DrawersManager.closeAll === 'function') {
-                window.DrawersManager.closeAll();
-            }
-            document.getElementById('favoritesCloseBtn')?.click?.();
-            document.getElementById('notificationsCloseBtn')?.click?.();
-            if (typeof window.closeZoom === 'function') {
-                window.closeZoom();
-            }
-            if (typeof window.closeImageZoom === 'function') {
-                window.closeImageZoom();
-            }
-            if (typeof window.closeOrderModal === 'function') {
-                window.closeOrderModal();
-            }
-            if (typeof window.closeDisputeModal === 'function') {
-                window.closeDisputeModal();
-            }
-            // Nettoie la recherche et ses suggestions teleportees
-            window.SearchManager?.closeSearchOverlay?.();
-            const searchSuggestions = document.getElementById('searchSuggestions');
-            if (searchSuggestions) {
-                searchSuggestions.classList.remove('active');
-                searchSuggestions.innerHTML = '';
-            }
-            const searchContainer = document.getElementById('mobileSearchContainer');
-            if (searchContainer) {
-                searchContainer.classList.add('user-hidden-on-mobile');
-                const searchClose = document.getElementById('closeSearchBtn') || document.querySelector('[data-close-search]');
-                searchClose?.click?.();
-            }
-            const activeModalClose = document.querySelector('.modal:not(.hidden) [data-action*="close"], .modal:not(.hidden) .modal-close-btn, #orderModal:not([style*="display: none"]) [data-action*="close"], #disputeModal:not(.hidden) [data-action*="close"], [data-close-zoom], #cropperCancelBtn, .nk-modal-close');
-            activeModalClose?.click?.();
         });
 
         // -- Wire burger tap --> open mobile menu -------------------------
