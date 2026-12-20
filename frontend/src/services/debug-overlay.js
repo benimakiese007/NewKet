@@ -28,6 +28,7 @@ let isLogsExpanded = false;
 
 let _overlayAppUpdate = null;
 async function getAppUpdatePlugin() {
+    if (window.Capacitor?.getPlatform?.() !== 'android') return null;
     if (_overlayAppUpdate) return _overlayAppUpdate;
     if (window.Capacitor?.Plugins?.AppUpdate) {
         _overlayAppUpdate = window.Capacitor.Plugins.AppUpdate;

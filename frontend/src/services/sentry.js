@@ -45,6 +45,11 @@ export function initSentry() {
             tracesSampleRate: env === 'production' ? 0.2 : 1.0,
             replaysSessionSampleRate: 0.1,
             replaysOnErrorSampleRate: 1.0,
+            ignoreErrors: [
+                'Load failed',
+                'Failed to fetch',
+                /sw\.js load failed/i,
+            ],
             initialScope: {
                 tags: { service: 'newket-frontend' }
             }

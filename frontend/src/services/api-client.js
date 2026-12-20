@@ -389,7 +389,7 @@ export const ApiClient = {
                     captureError(error, { endpoint, method: options.method || 'GET', silent: true });
                 } else {
                     console.error(`[ApiClient] Error on ${endpoint}:`, error);
-                    captureError(error, { endpoint, method: options.method || 'GET' });
+                    if (Number(error?.status) !== 401 && !isNetworkFailure(error)) captureError(error, { endpoint, method: options.method || 'GET' });
                 }
             }
 
