@@ -5,7 +5,22 @@
  * À appeler au tout début (dans `main.js`).
  */
 
+import { Capacitor } from '@capacitor/core';
 import * as Sentry from '@sentry/browser';
+import * as SentryCapacitor from '@sentry/capacitor';
+
+function detectPlatformTag() {
+    try {
+        if (Capacitor.isNativePlatform()) {
+            return Capacitor.getPlatform(); // 'ios' | 'android'
+        }
+        const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches
+            || window.navigator?.standalone === true;
+        return isStandalone ? 'pwa' : 'web';
+    } catch {
+        return 'web';
+    }
+}
 
 function isSentryEnabled() {
     const dsn = import.meta.env.VITE_SENTRY_DSN;
@@ -35,7 +50,9 @@ export function initSentry() {
     }
 
     try {
-        Sentry.init({
+        const platform = detectPlatformTag();
+        const isNative = Capacitor.isNativePlatform();
+        const options = {
             dsn,
             environment: env,
             integrations: [
@@ -51,12 +68,26 @@ export function initSentry() {
                 /sw\.js load failed/i,
             ],
             initialScope: {
-                tags: { service: 'newket-frontend' }
+                tags: {
+                    service: 'newket-frontend',
+                    platform,
+                }
             }
-        });
+        };
+
+        if (isNative) {
+            try {
+                SentryCapacitor.init(options, Sentry.init);
+            } catch (nativeErr) {
+                console.warn('[Sentry] Native init fallback to browser SDK:', nativeErr?.message || nativeErr);
+                Sentry.init(options);
+            }
+        } else {
+            Sentry.init(options);
+        }
 
         if (env === 'development') {
-            console.log(`[Sentry] ✅ Monitoring activé (env: ${env})`);
+            console.log(`[Sentry] ✅ Monitoring activé (env: ${env}, platform: ${platform})`);
         }
     } catch (err) {
         console.error('[Sentry] Erreur lors de l\'initialisation:', err);

@@ -51,6 +51,7 @@
     "@iconify-json/logos": "^1.2.11",
     "@iconify-json/solar": "^1.2.5",
     "@sentry/browser": "^10.49.0",
+    "@sentry/capacitor": "^4.6.0",
     "@sentry/node": "^10.49.0",
     "@supabase/supabase-js": "^2.107.0",
     "@vercel/analytics": "^2.0.1",

@@ -4,6 +4,7 @@
 // même lorsque l'iPhone est verrouillé et l'application NewKet complètement éteinte.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { captureEdgeError } from "../_shared/sentry.ts";
 
 // Clés et configuration Apple APNs (Secrets Supabase)
 const APNS_KEY_ID = Deno.env.get("APNS_KEY_ID") ?? "";
@@ -198,6 +199,7 @@ Deno.serve(async (req: Request) => {
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     console.error("[APNs] Erreur inattendue :", errorMsg);
+    await captureEdgeError(err, { functionName: "push-live-activity" });
     return new Response(JSON.stringify({ error: errorMsg }), { status: 500 });
   }
 });

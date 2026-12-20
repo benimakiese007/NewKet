@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { captureEdgeError } from "../_shared/sentry.ts";
 
 const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? "";
 const BREVO_SENDER_EMAIL = Deno.env.get("BREVO_SENDER_EMAIL") ?? "newketmarket@gmail.com";
@@ -46,6 +47,7 @@ Deno.serve(async (req: Request) => {
 
   if (fetchError) {
     console.error("[AbandonedCart] Fetch error:", fetchError.message);
+    await captureEdgeError(new Error(fetchError.message), { functionName: "send-abandoned-cart-email", extra: { stage: "fetch_carts" } });
     return new Response(JSON.stringify({ error: fetchError.message }), { status: 500 });
   }
 
@@ -228,6 +230,7 @@ Deno.serve(async (req: Request) => {
     } else {
       const errText = await brevoRes.text();
       console.error(`[AbandonedCart] Brevo error for ${user.email}:`, errText);
+      await captureEdgeError(new Error(`Brevo API error: ${brevoRes.status}`), { functionName: "send-abandoned-cart-email", extra: { status: brevoRes.status, body: errText.slice(0, 300) } });
       results.errors++;
     }
   }
