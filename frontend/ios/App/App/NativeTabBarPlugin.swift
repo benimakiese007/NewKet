@@ -258,6 +258,13 @@ public final class NativeTabCoordinator: ObservableObject {
             .components(separatedBy: "#")[0]
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
 
+        // Leave OAuth callbacks (e.g. newket://auth/callback) to Capacitor's
+        // appUrlOpen listener in JS so login.html can finish setSession /
+        // exchangeCodeForSession instead of redirecting to /index.html.
+        if route == "auth" || route.hasPrefix("auth/") {
+            return
+        }
+
         let urlComponents = URLComponents(url: url, resolvingAgainstBaseURL: false)
         let productId = urlComponents?.queryItems?.first(where: { $0.name.lowercased() == "id" })?.value
 

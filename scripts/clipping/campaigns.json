@@ -1,0 +1,36 @@
+{
+  "default": {
+    "mode": "blur",
+    "lang": "fr",
+    "min_sec": 25,
+    "max_sec": 55,
+    "clips": 3,
+    "logo": "scripts/clipping/assets/phx_logo.png",
+    "logo_pos": "top-right",
+    "logo_opacity": 0.85,
+    "hashtags": "#shorts #viral #clipping #phoenix",
+    "rules": "Hook choc dans les 3 premières secondes. Coupe la fin sur un suspense ou une phrase ouverte pour donner envie de s'abonner et voir la suite."
+  },
+  "whop_podcast_en": {
+    "mode": "blur",
+    "lang": "en",
+    "min_sec": 30,
+    "max_sec": 58,
+    "clips": 3,
+    "logo": "scripts/clipping/assets/phx_logo.png",
+    "logo_pos": "top-right",
+    "logo_opacity": 0.85,
+    "hashtags": "#podcast #clips #viral #motivation",
+    "rules": "English subtitles. Strong hook in first 3 seconds, end on an intriguing cliffhanger."
+  },
+  "dhan_aziz": {
+    "mode": "crop",
+    "lang": "en",
+    "min_sec": 15,
+    "max_sec": 45,
+    "clips": 3,
+    "logo": "none",
+    "hashtags": "@DHANAZIZ #music #dhanaziz #shorts #reels",
+    "rules": "Plateformes: Instagram et YouTube uniquement. Utiliser le contenu exact fourni dans le Dropbox sans dénaturer ni ajouter de watermark. Tag @DHANAZIZ obligatoire sur chaque post. Brouillon pré-approuvé avant publication."
+  }
+}
