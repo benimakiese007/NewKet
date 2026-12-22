@@ -246,7 +246,7 @@ function makeSlideRow(slide, index, total) {
                         <p data-role="image-upload-status" class="hidden text-[11px] font-bold text-slate-600"></p>
                     </div>
 
-                    <div class="p-3 rounded-2xl bg-gray-50/80 border border-gray-100 space-y-2">
+                    <div class="space-y-2 pt-2 border-t border-gray-100">
                         <div class="flex items-center justify-between gap-2">
                             <label class="text-[10px] font-black uppercase tracking-widest text-gray-500">Voile sombre (overlay)</label>
                             <span data-role="overlay-value" class="text-[11px] font-black text-slate-900">${escapeAttr(formatOverlayLabel(overlay))}</span>
@@ -260,10 +260,10 @@ function makeSlideRow(slide, index, total) {
 
                 <!-- Slide Link + Optional Content & Buttons -->
                 <div class="lg:col-span-7 space-y-3">
-                    <div class="p-3.5 rounded-2xl bg-gray-50/80 border border-gray-100 space-y-2">
+                    <div class="space-y-2 pt-2 border-t border-gray-100">
                         <label class="text-[10px] font-black uppercase tracking-widest text-gray-600">Lien au clic sur toute la slide (optionnel — pub / affiche payante)</label>
                         <input data-field="slideLink" type="text"
-                            class="w-full px-4 py-2.5 rounded-xl bg-white border border-gray-200 outline-none focus:ring-2 focus:ring-black transition-all font-mono text-xs"
+                            class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border-none outline-none focus:ring-2 focus:ring-black transition-all font-mono text-xs"
                             placeholder="/shop/nom-boutique, /catalog ou https://..."
                             value="${escapeAttr(slideLink)}">
                         <label class="inline-flex items-center gap-2 text-[11px] font-bold text-gray-500 cursor-pointer select-none">
