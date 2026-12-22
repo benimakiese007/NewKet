@@ -668,7 +668,7 @@ function initDebugOverlay() {
                     <h3 style="margin:0; font-size:13px; font-weight:800; color:#38bdf8; white-space:nowrap;">🛠️ Diag</h3>
                     <div style="display:flex; gap:4px; flex-wrap:nowrap; align-items:center;">
                         <button id="nk-dbg-check-apk" style="background:#10b981; color:#0f172a; border:none; border-radius:6px; padding:4px 7px; font-size:10px; font-weight:800; cursor:pointer; white-space:nowrap;">🚀 MàJ APK</button>
-                        <button id="nk-dbg-copy-all" style="background:#059669; color:#fff; border:none; border-radius:6px; padding:4px 7px; font-size:10px; font-weight:bold; cursor:pointer; white-space:nowrap;">📋 Copier</button>
+                        <button id="nk-dbg-copy-all" style="background:#059669; color:#fff; border:none; border-radius:6px; padding:4px 7px; font-size:10px; font-weight:bold; cursor:pointer; white-space:nowrap;" title="Copier tout (état, Liquid Glass, rapport visuel et logs)">📋 Tout</button>
                         <button id="nk-dbg-force-fetch" style="background:#2563eb; color:#fff; border:none; border-radius:6px; padding:4px 7px; font-size:10px; font-weight:bold; cursor:pointer; white-space:nowrap;">Forcer</button>
                         <button id="nk-dbg-ota-history" style="background:#7c3aed; color:#fff; border:none; border-radius:6px; padding:4px 6px; font-size:10px; font-weight:bold; cursor:pointer; white-space:nowrap;">📜 OTA</button>
                         <button id="nk-dbg-lock" style="background:rgba(255,255,255,0.08); color:#94a3b8; border:1px solid rgba(255,255,255,0.15); border-radius:8px; width:30px; height:28px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; flex-shrink:0; font-size:14px;" title="Épingler la hauteur">🔓</button>
@@ -759,14 +759,33 @@ function initDebugOverlay() {
         updatePanel();
     });
 
+    async function copyTextSafe(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return;
+            } catch (_) {}
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+    }
+
     panel.querySelector('#nk-dbg-copy-logs-only')?.addEventListener('click', async () => {
         const text = logs.slice().reverse().map(l => `[${l.time}] [${l.level.toUpperCase()}] ${l.text}`).join('\n');
         try {
-            await navigator.clipboard.writeText(text);
+            await copyTextSafe(text);
             const btn = panel.querySelector('#nk-dbg-copy-logs-only');
             if (btn) btn.textContent = '✅ Copié !';
             setTimeout(() => { if (btn) btn.textContent = '📋 Copier Logs'; }, 2000);
-        } catch (_) {}
+        } catch (err) {
+            alert('Erreur copie : ' + err.message);
+        }
     });
 
     // Click-outside removed: panel is now pointer-events:none (passthrough)
@@ -952,6 +971,14 @@ function initDebugOverlay() {
             }
         } catch (_) {}
 
+        let visualReportText = '';
+        try {
+            const before = visualBeforeDebug ? await visualBeforeDebug : null;
+            visualReportText = await getAllPagesVisualReport(before);
+        } catch (_) {
+            visualReportText = 'Diagnostic visuel / Liquid Glass indisponible.';
+        }
+
         const fullText = [
             `=== NewKet Diagnostic (OTA: ${formatOtaCode(s.ota.localVersion || s.pkgVer)}) ===`,
             `Date: ${new Date().toISOString()}`,
@@ -969,6 +996,9 @@ function initDebugOverlay() {
             `Produits: ${s.prodCount} total (${s.pubCount} publics)`,
             `Rôle Auth: ${s.authRole}`,
             ``,
+            `--- DIAGNOSTIC INTERFACE & LIQUID GLASS ---`,
+            visualReportText,
+            ``,
             `--- APPELS NATIFS (MOUCHARD ANDROID) ---`,
             nativeCallLogs ? nativeCallLogs.trim() : 'Aucun log natif enregistré ou non-disponible sur cette plateforme.',
             ``,
@@ -985,18 +1015,7 @@ function initDebugOverlay() {
         ].filter(l => l !== null).join('\n');
 
         try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                await navigator.clipboard.writeText(fullText);
-            } else {
-                const ta = document.createElement('textarea');
-                ta.value = fullText;
-                ta.style.position = 'fixed';
-                ta.style.left = '-9999px';
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
-            }
+            await copyTextSafe(fullText);
             const copyBtn = panel.querySelector('#nk-dbg-copy-all');
             const origText = copyBtn.textContent;
             copyBtn.textContent = '✅ Copié !';
