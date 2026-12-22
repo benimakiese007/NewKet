@@ -10,12 +10,80 @@ public class AdminNavbarPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "AdminNavbar"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "isNativeAvailable", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getVisualDiagnostics", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "show", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hide", returnType: CAPPluginReturnPromise)
     ]
 
     private var navbarView: UIView?
+
+    // MARK: - getVisualDiagnostics
+    @objc func getVisualDiagnostics(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let root = self.bridge?.viewController?.view, root.window != nil else {
+                call.resolve([
+                    "available": false,
+                    "visible": false,
+                    "iosVersion": UIDevice.current.systemVersion
+                ])
+                return
+            }
+            func isViewVisible(_ view: UIView) -> Bool {
+                guard !view.isHidden, view.alpha > 0.05 else { return false }
+                if let parent = view.superview { return isViewVisible(parent) }
+                return true
+            }
+            var glassViews = 0
+            var headerButtons = 0
+            func visit(_ view: UIView) {
+                guard isViewVisible(view) else { return }
+                if view is GlassCircleButton { headerButtons += 1 }
+                if #available(iOS 26.0, *), let effect = view as? UIVisualEffectView,
+                   effect.effect is UIGlassEffect { glassViews += 1 }
+                view.subviews.forEach(visit)
+            }
+            visit(root)
+
+            var liquidGlassAvailable = false
+            var topEdgeStyle = "unavailable"
+            var topEdgeHidden = true
+            var showShop = false
+            var titleText = ""
+            var subtitleText = ""
+            if #available(iOS 26.0, *) {
+                liquidGlassAvailable = true
+                if let scrollView = self.bridge?.webView?.scrollView {
+                    topEdgeHidden = scrollView.topEdgeEffect.isHidden
+                    switch scrollView.topEdgeEffect.style {
+                    case .soft: topEdgeStyle = "soft"
+                    case .hard: topEdgeStyle = "hard"
+                    default:    topEdgeStyle = "automatic"
+                    }
+                }
+                if let navbar = self.navbarView as? AdminNavbarLiquidGlassView {
+                    showShop = navbar.isShopVisible
+                    titleText = navbar.currentTitle ?? ""
+                    subtitleText = navbar.currentSubtitle ?? ""
+                }
+            }
+
+            let visible = self.navbarView.map { isViewVisible($0) } ?? false
+            call.resolve([
+                "available": true,
+                "liquidGlassAvailable": liquidGlassAvailable,
+                "iosVersion": UIDevice.current.systemVersion,
+                "visible": visible,
+                "glassViews": glassViews,
+                "headerButtons": headerButtons,
+                "showShop": showShop,
+                "topEdgeStyle": topEdgeStyle,
+                "topEdgeHidden": topEdgeHidden,
+                "titleText": titleText,
+                "subtitleText": subtitleText
+            ])
+        }
+    }
 
     // MARK: - isNativeAvailable
     /// Called from JS to know if iOS 26+ Liquid Glass is available on this device.

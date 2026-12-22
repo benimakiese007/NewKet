@@ -30,7 +30,13 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func getVisualDiagnostics(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             guard let root = self.bridge?.viewController?.view, root.window != nil else {
-                call.resolve(["available": false, "glassViews": 0, "headerButtons": 0])
+                call.resolve([
+                    "available": false,
+                    "glassViews": 0,
+                    "headerButtons": 0,
+                    "headerVisible": false,
+                    "iosVersion": UIDevice.current.systemVersion
+                ])
                 return
             }
             func visible(_ view: UIView) -> Bool {
@@ -48,7 +54,37 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                 view.subviews.forEach(visit)
             }
             visit(root)
-            call.resolve(["available": true, "glassViews": glassViews, "headerButtons": headerButtons])
+
+            var liquidGlassAvailable = false
+            var topEdgeStyle = "unavailable"
+            var topEdgeHidden = true
+            if #available(iOS 26.0, *) {
+                liquidGlassAvailable = true
+                if let scrollView = self.bridge?.webView?.scrollView {
+                    topEdgeHidden = scrollView.topEdgeEffect.isHidden
+                    switch scrollView.topEdgeEffect.style {
+                    case .soft: topEdgeStyle = "soft"
+                    case .hard: topEdgeStyle = "hard"
+                    default:    topEdgeStyle = "automatic"
+                    }
+                }
+            }
+
+            let overlayVisible = self.overlayView.map { visible($0) } ?? false
+            call.resolve([
+                "available": true,
+                "liquidGlassAvailable": liquidGlassAvailable,
+                "iosVersion": UIDevice.current.systemVersion,
+                "glassViews": glassViews,
+                "headerButtons": headerButtons,
+                "headerVisible": overlayVisible,
+                "topEdgeStyle": topEdgeStyle,
+                "topEdgeHidden": topEdgeHidden,
+                "titleText": self.currentConfig?.title ?? "",
+                "subtitleText": self.currentConfig?.subtitle ?? "",
+                "showLeft": self.currentConfig?.showLeft ?? false,
+                "showRight": self.currentConfig?.showRight ?? false
+            ])
         }
     }
 

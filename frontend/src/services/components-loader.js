@@ -1274,22 +1274,45 @@ const ComponentLoader = {
     },
 
     async initNativeHeaderButtons() {
+        const logGlass = (msg, level = 'log') => {
+            if (typeof window.nkLogGlassStep === 'function') {
+                window.nkLogGlassStep(msg, level);
+            } else if (level === 'warn') {
+                console.warn('[LiquidGlass] ' + msg);
+            } else {
+                console.log('[LiquidGlass] ' + msg);
+            }
+        };
+
         if (this._nativeHeaderButtonsInitialized) return;
         this._nativeHeaderButtonsInitialized = true;
 
         const plugin = window.Capacitor?.Plugins?.NativeHeaderButtons;
-        if (!plugin) return;
+        if (!plugin) {
+            logGlass('NativeHeaderButtons absent (mode Web/Android)');
+            return;
+        }
         const path = window.location.pathname;
         const isAdmin     = path.includes('/admin') || path.includes('/pages/admin');
         const isDashboard = path.includes('-dashboard') || path.includes('dashboard') || isAdmin;
         const isAchat     = path.includes('/achat');
         const isMinimal   = path.includes('/login') || path.includes('/choose-role') || path.includes('/payment-success') || path.includes('/payment-cancel');
 
+        logGlass(`Init sur ${path} (dashboard=${isDashboard}, admin=${isAdmin}, achat=${isAchat}, minimal=${isMinimal})`);
+
         let glassAvailable = false;
-        try { glassAvailable = (await plugin.isGlassAvailable?.())?.available === true; } catch (_) {}
+        try {
+            const res = await plugin.isGlassAvailable?.();
+            glassAvailable = res?.available === true;
+            logGlass(`isGlassAvailable → ${glassAvailable}`);
+        } catch (err) {
+            logGlass(`isGlassAvailable erreur : ${err?.message || err}`, 'warn');
+        }
         document.documentElement.classList.toggle('has-native-glass-header', glassAvailable);
+        logGlass(`Classe html.has-native-glass-header → ${glassAvailable ? 'activée' : 'désactivée'}`);
         if (isDashboard && !glassAvailable) {
             // Keep the dashboard's web header on older iPhones.
+            logGlass('Dashboard sur iOS < 26 : conservation du header HTML');
             plugin.hide().catch(() => {});
             plugin.hideClose?.().catch?.(() => {});
             return;
@@ -1326,10 +1349,15 @@ const ComponentLoader = {
             this._nativeBarsRevealed = true;
 
             const isOverlayOpen = isAnyWebOverlayOpen();
+            logGlass(`revealNativeBars (overlayOpen=${isOverlayOpen}, tabBarForbidden=${isTabBarForbidden})`);
             if (isAchat && !isOverlayOpen) {
-                plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward' }).catch(() => {});
+                plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward' })
+                    .then(r => logGlass(`Header achat show → ${JSON.stringify(r)}`))
+                    .catch(e => logGlass(`Header achat erreur : ${e?.message || e}`, 'warn'));
             } else if (!isMinimal && !isOverlayOpen) {
-                plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal', rightIcon }).catch(() => {});
+                plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal', rightIcon })
+                    .then(r => logGlass(`Header show(${rightIcon}) → ${JSON.stringify(r)}`))
+                    .catch(e => logGlass(`Header erreur : ${e?.message || e}`, 'warn'));
             }
             if (!isTabBarForbidden && !isOverlayOpen) {
                 window.Capacitor?.Plugins?.NativeTabBar?.show?.().catch(() => {});

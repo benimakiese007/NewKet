@@ -198,16 +198,39 @@ const AdminLayout = {
     },
 
     async _tryNativeLiquidGlass() {
-        if (!this._isCapacitorNative()) return false;
+        const logGlass = (msg, level = 'log') => {
+            const full = '[Admin] ' + msg;
+            if (typeof window.nkLogGlassStep === 'function') {
+                window.nkLogGlassStep(full, level);
+            } else if (level === 'warn') {
+                console.warn('[LiquidGlass] ' + full);
+            } else {
+                console.log('[LiquidGlass] ' + full);
+            }
+        };
+
+        if (!this._isCapacitorNative()) {
+            logGlass('Plateforme non-iOS Capacitor → header HTML');
+            return false;
+        }
 
         try {
             const plugin = window.Capacitor?.Plugins?.AdminNavbar;
-            if (!plugin) return false;
+            if (!plugin) {
+                logGlass('Plugin AdminNavbar absent → header HTML', 'warn');
+                return false;
+            }
 
             const { available } = await plugin.isNativeAvailable();
-            if (!available) return false;
+            logGlass(`isNativeAvailable → ${available}`);
+            if (!available) {
+                logGlass('iOS < 26 → fallback header HTML');
+                return false;
+            }
 
-            const { shown } = await plugin.show({ showShop: window.innerWidth >= 640 });
+            const showShop = window.innerWidth >= 640;
+            const { shown } = await plugin.show({ showShop });
+            logGlass(`AdminNavbar.show(showShop=${showShop}) → shown=${shown}`);
             if (!shown) return false;
 
             this._nativeNavbarActive = true;
@@ -215,14 +238,17 @@ const AdminLayout = {
 
             // Wire native button events → existing JS handlers
             await plugin.addListener('menuTap', () => {
+                logGlass('Bouton natif : menuTap');
                 window.SidebarManager?.toggle?.() || window.SidebarManager?.open?.();
             });
 
             await plugin.addListener('shopTap', () => {
+                logGlass('Bouton natif : shopTap');
                 window.location.href = '/';
             });
 
             await plugin.addListener('logoutTap', () => {
+                logGlass('Bouton natif : logoutTap');
                 // Delegate to the same logout handler used by the HTML navbar
                 window.AuthManager?.handleLogoutClick?.(null);
             });
@@ -242,10 +268,10 @@ const AdminLayout = {
                 try { plugin.hide(); } catch (_) {}
             }, { once: true });
 
-            console.info('[NewKet] AdminNavbar: Native Liquid Glass active (iOS 26+)');
+            logGlass('Liquid Glass natif actif (iOS 26+)');
             return true;
         } catch (err) {
-            console.warn('[NewKet] AdminNavbar: Native Liquid Glass unavailable, falling back to HTML.', err);
+            logGlass(`Indisponible, fallback HTML : ${err?.message || err}`, 'warn');
             return false;
         }
     },

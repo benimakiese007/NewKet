@@ -11,6 +11,18 @@ function record(message) {
     try { sessionStorage.setItem(KEY, JSON.stringify(events)); } catch (_) {}
 }
 
+if (typeof window !== 'undefined') {
+    window.nkLogGlassStep = (message, level = 'log') => {
+        const text = '[LiquidGlass] ' + message;
+        record(text);
+        try {
+            if (level === 'warn') console.warn(text);
+            else if (level === 'error') console.error(text);
+            else console.log(text);
+        } catch (_) {}
+    };
+}
+
 function pathOf(value) {
     try {
         const url = new URL(value, location.href);
@@ -106,14 +118,33 @@ export async function getVisualReport() {
         }
         native.NativeTabBar.addListener('tabChanged', data => record('Onglet natif : ' + data.tabId)).catch(() => {});
     }
-    const [header, tab] = await Promise.all([
+    const [header, tab, adminNav] = await Promise.all([
         native?.NativeHeaderButtons?.getVisualDiagnostics?.().catch(() => null) ?? null,
-        native?.NativeTabBar?.getVisualDiagnostics?.().catch(() => null) ?? null
+        native?.NativeTabBar?.getVisualDiagnostics?.().catch(() => null) ?? null,
+        native?.AdminNavbar?.getVisualDiagnostics?.().catch(() => null) ?? null
     ]);
+    const activeNav = adminNav?.visible ? adminNav : header;
+    const htmlClasses = document.documentElement.classList;
+    const webHeaderEl = document.querySelector('nav.bg-newket-header:not(#checkout-progress), .newket-dashboard-header, .dashboard-topbar');
+    const webHeaderBg = webHeaderEl ? getComputedStyle(webHeaderEl).backgroundColor : 'absent';
+    const edgeInfo = activeNav?.topEdgeStyle
+        ? `${activeNav.topEdgeStyle} (masqué=${activeNav.topEdgeHidden ? 'oui' : 'non'})`
+        : 'indisponible';
+    const titleInfo = activeNav && (activeNav.titleText || activeNav.subtitleText)
+        ? `"${activeNav.titleText || ''}" / "${activeNav.subtitleText || ''}"`
+        : 'aucun';
     const lines = [
         'Page : ' + page,
-        'Liquid Glass natif visible : ' + (header?.available ? header.glassViews : 'indisponible'),
-        'Boutons natifs du haut : ' + (header?.available ? header.headerButtons : 'indisponible'),
+        'iOS : ' + (activeNav?.iosVersion || 'non-iOS') + ' · Liquid Glass API : ' + (activeNav?.liquidGlassAvailable ? 'oui' : 'non'),
+        'Classes HTML : is-ios-capacitor=' + (htmlClasses.contains('is-ios-capacitor') ? 'oui' : 'non')
+            + ' · has-native-glass-header=' + (htmlClasses.contains('has-native-glass-header') ? 'oui' : 'non'),
+        'Fond header web : ' + webHeaderBg,
+        'Scroll Edge Effect (haut) : ' + edgeInfo,
+        'Liquid Glass natif visible : ' + (activeNav?.available ? activeNav.glassViews : 'indisponible'),
+        'Boutons natifs du haut : ' + (activeNav?.available ? activeNav.headerButtons : 'indisponible')
+            + (header?.available ? ' (headerVisible=' + (header.headerVisible ? 'oui' : 'non') + ')' : ''),
+        'AdminNavbar natif : ' + (adminNav?.available ? (adminNav.visible ? 'visible' : 'masqué') + ' · showShop=' + (adminNav.showShop ? 'oui' : 'non') : 'indisponible'),
+        'Titre inline natif : ' + titleInfo,
         'Barre native : ' + (tab?.available ? (tab.visible ? 'visible' : 'masquée') + ' · ' + tab.tabs + ' onglets' : 'indisponible'),
         ...(tab?.available ? ['Onglet sélectionné : ' + (tab.selected || 'indisponible')] : []),
         ...webLines,
