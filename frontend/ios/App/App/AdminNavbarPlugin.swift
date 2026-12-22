@@ -11,6 +11,7 @@ public class AdminNavbarPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "isNativeAvailable", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "show", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hide", returnType: CAPPluginReturnPromise)
     ]
 
@@ -27,13 +28,17 @@ public class AdminNavbarPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     // MARK: - show
-    /// Injects the native Liquid Glass navbar above the WebView (iOS 26+).
+    /// Injects floating native Liquid Glass buttons (no opaque bar, no logo) above the WebView (iOS 26+).
     /// On iOS < 26, immediately resolves with shown: false so JS falls back to HTML navbar.
     @objc func show(_ call: CAPPluginCall) {
         guard #available(iOS 26.0, *) else {
             call.resolve(["shown": false])
             return
         }
+
+        let title = call.getString("title")
+        let subtitle = call.getString("subtitle")
+        let showShop = call.getBool("showShop") ?? false
 
         DispatchQueue.main.async { [weak self] in
             guard let self,
@@ -43,11 +48,21 @@ public class AdminNavbarPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
 
-            // Remove any existing instance to avoid duplicates
+            if let webView = self.bridge?.webView {
+                webView.scrollView.topEdgeEffect.style = .soft
+                webView.scrollView.topEdgeEffect.isHidden = false
+            }
+
+            if let existing = self.navbarView as? AdminNavbarLiquidGlassView {
+                existing.update(title: title, subtitle: subtitle, showShop: showShop, animated: true)
+                call.resolve(["shown": true])
+                return
+            }
+
             self.navbarView?.removeFromSuperview()
             self.navbarView = nil
 
-            let navbar = AdminNavbarLiquidGlassView()
+            let navbar = AdminNavbarLiquidGlassView(title: title, subtitle: subtitle, showShop: showShop)
             navbar.translatesAutoresizingMaskIntoConstraints = false
 
             // Wire button actions → Capacitor events → JS listeners
@@ -69,54 +84,79 @@ public class AdminNavbarPlugin: CAPPlugin, CAPBridgedPlugin {
                 navbar.trailingAnchor.constraint(equalTo: rootView.trailingAnchor)
             ])
 
+            navbar.alpha = 0
+            navbar.transform = CGAffineTransform(scaleX: 0.96, y: 0.96)
+            UIView.animate(
+                withDuration: 0.24,
+                delay: 0.02,
+                usingSpringWithDamping: 0.78,
+                initialSpringVelocity: 0.5,
+                options: [.allowUserInteraction, .beginFromCurrentState]
+            ) {
+                navbar.alpha = 1.0
+                navbar.transform = .identity
+            }
+
             self.navbarView = navbar
-
-            // Adjust WebView scroll inset so page content isn't hidden under the native navbar
-            self.pushWebViewContentDown(rootView: rootView)
-
             call.resolve(["shown": true])
         }
     }
 
+    // MARK: - update
+    /// Updates optional inline title/subtitle or shop button visibility without recreating the overlay.
+    @objc func update(_ call: CAPPluginCall) {
+        guard #available(iOS 26.0, *) else {
+            call.resolve()
+            return
+        }
+
+        let opts: [AnyHashable: Any] = call.options ?? [:]
+        let hasTitle = opts["title"] != nil
+        let hasSubtitle = opts["subtitle"] != nil
+        let title = call.getString("title")
+        let subtitle = call.getString("subtitle")
+        let showShop = call.getBool("showShop")
+
+        DispatchQueue.main.async { [weak self] in
+            guard let navbar = self?.navbarView as? AdminNavbarLiquidGlassView else {
+                call.resolve()
+                return
+            }
+            navbar.update(
+                title: hasTitle ? title : navbar.currentTitle,
+                subtitle: hasSubtitle ? subtitle : navbar.currentSubtitle,
+                showShop: showShop ?? navbar.isShopVisible,
+                animated: true
+            )
+            call.resolve()
+        }
+    }
+
     // MARK: - hide
-    /// Removes the native navbar and restores the WebView scroll offset.
+    /// Removes the floating native admin controls.
     @objc func hide(_ call: CAPPluginCall) {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
 
-            self.navbarView?.removeFromSuperview()
-            self.navbarView = nil
-            self.resetWebViewContentInset()
+            if let navbar = self.navbarView {
+                self.navbarView = nil
+                UIView.animate(withDuration: 0.18, delay: 0, options: [.beginFromCurrentState]) {
+                    navbar.alpha = 0
+                } completion: { _ in
+                    navbar.removeFromSuperview()
+                }
+            }
 
             call.resolve(["hidden": true])
         }
-    }
-
-    // MARK: - Private helpers
-
-    private func pushWebViewContentDown(rootView: UIView) {
-        guard let webView = bridge?.webView else { return }
-        // Wait one layout pass so the navbar frame is resolved
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            guard let navbarView = self?.navbarView else { return }
-            let height = navbarView.frame.height
-            guard height > 0 else { return }
-            webView.scrollView.contentInset.top = height
-            webView.scrollView.verticalScrollIndicatorInsets.top = height
-        }
-    }
-
-    private func resetWebViewContentInset() {
-        guard let webView = bridge?.webView else { return }
-        webView.scrollView.contentInset.top = 0
-        webView.scrollView.verticalScrollIndicatorInsets.top = 0
     }
 }
 
 // MARK: - AdminNavbarLiquidGlassView (iOS 26+)
 
-/// A floating native navbar using Apple's UIGlassEffect (Liquid Glass).
-/// Available only on iOS 26+. Falls back to HTML navbar on older versions via plugin guard.
+/// Floating native admin navigation controls using Apple's Liquid Glass circular buttons
+/// (no full-width opaque glass bar, no logo, no bottom separator).
+/// Content scrolls cleanly beneath the buttons with UIScrollView.topEdgeEffect.style = .soft.
 @available(iOS 26.0, *)
 class AdminNavbarLiquidGlassView: UIView {
 
@@ -125,52 +165,50 @@ class AdminNavbarLiquidGlassView: UIView {
     var onLogoutTap: (() -> Void)?
     var onShopTap:   (() -> Void)?
 
+    private(set) var currentTitle: String?
+    private(set) var currentSubtitle: String?
+    private(set) var isShopVisible: Bool
+
     // Subviews
-    private let glassEffectView: UIVisualEffectView
-    private let menuButton:      UIButton
-    private let logoLabel:       UILabel
-    private let shopButton:      UIButton
-    private let logoutButton:    UIButton
-    private let contentStack:    UIStackView
+    private let menuCircle:    GlassCircleButton
+    private let shopCircle:    GlassCircleButton
+    private let logoutCircle:  GlassCircleButton
+    private let rightStack:    UIStackView
+    private let titleStack:    UIStackView
+    private let titleLabel:    UILabel
+    private let subtitleLabel: UILabel
 
     private var heightConstraint: NSLayoutConstraint?
 
     // MARK: Init
 
-    override init(frame: CGRect) {
-        // ── Liquid Glass background ──────────────────────────────────────────
-        let glass = UIGlassEffect()
-        glassEffectView = UIVisualEffectView(effect: glass)
-
-        // ── Hamburger menu ───────────────────────────────────────────────────
-        menuButton = UIButton(type: .system)
-
-        // ── Logo ─────────────────────────────────────────────────────────────
-        logoLabel = UILabel()
-
-        // ── Shop link ────────────────────────────────────────────────────────
-        shopButton = UIButton(type: .system)
-
-        // ── Logout ───────────────────────────────────────────────────────────
-        logoutButton = UIButton(type: .system)
-
-        // ── Horizontal stack for left / center / right groups ────────────────
-        contentStack = UIStackView()
-
-        super.init(frame: frame)
+    init(title: String? = nil, subtitle: String? = nil, showShop: Bool = false) {
+        self.currentTitle = title
+        self.currentSubtitle = subtitle
+        self.isShopVisible = showShop
+        self.menuCircle = GlassCircleButton(sfSymbol: "line.3.horizontal", size: 48)
+        self.shopCircle = GlassCircleButton(sfSymbol: "globe", size: 48)
+        self.logoutCircle = GlassCircleButton(sfSymbol: "rectangle.portrait.and.arrow.right", size: 48)
+        self.rightStack = UIStackView()
+        self.titleStack = UIStackView()
+        self.titleLabel = UILabel()
+        self.subtitleLabel = UILabel()
+        super.init(frame: .zero)
         setupUI()
     }
 
     required init?(coder: NSCoder) {
-        let glass = UIGlassEffect()
-        glassEffectView = UIVisualEffectView(effect: glass)
-        menuButton      = UIButton(type: .system)
-        logoLabel       = UILabel()
-        shopButton      = UIButton(type: .system)
-        logoutButton    = UIButton(type: .system)
-        contentStack    = UIStackView()
-        super.init(coder: coder)
-        setupUI()
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    // MARK: Passthrough Hit Testing
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hitView = super.hitTest(point, with: event)
+        if hitView === self || hitView === rightStack {
+            return nil
+        }
+        return hitView
     }
 
     // MARK: Layout
@@ -187,152 +225,142 @@ class AdminNavbarLiquidGlassView: UIView {
 
     private func updateHeightForSafeArea() {
         let safeTop = safeAreaInsets.top
-        let total   = safeTop + 56 // 56pt content area
-        heightConstraint?.constant = total
-        // Shift content stack below status bar
-        contentStack.layoutMargins = UIEdgeInsets(top: safeTop, left: 16, bottom: 0, right: 16)
+        heightConstraint?.constant = safeTop + 54
     }
 
     // MARK: Setup
 
     private func setupUI() {
-        // ── Self ─────────────────────────────────────────────────────────────
         backgroundColor = .clear
 
-        // ── Glass view fills self ────────────────────────────────────────────
-        glassEffectView.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(glassEffectView)
-        NSLayoutConstraint.activate([
-            glassEffectView.topAnchor.constraint(equalTo: topAnchor),
-            glassEffectView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            glassEffectView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            glassEffectView.bottomAnchor.constraint(equalTo: bottomAnchor)
-        ])
-
-        // ── Self height constraint (updated in layoutSubviews) ───────────────
-        let h = heightAnchor.constraint(equalToConstant: 56)
+        let h = heightAnchor.constraint(equalToConstant: 54)
         h.isActive = true
         heightConstraint = h
 
-        // ── Menu button (hamburger) ──────────────────────────────────────────
-        configureMenuButton()
+        // Left floating menu button
+        menuCircle.onTap = { [weak self] in
+            self?.onMenuTap?()
+        }
+        menuCircle.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(menuCircle)
 
-        // ── Logo ─────────────────────────────────────────────────────────────
-        configureLogoLabel()
+        // Right floating action button(s)
+        shopCircle.onTap = { [weak self] in
+            self?.onShopTap?()
+        }
+        shopCircle.isHidden = !isShopVisible
+        shopCircle.translatesAutoresizingMaskIntoConstraints = false
 
-        // ── Shop + Logout buttons ────────────────────────────────────────────
-        configureShopButton()
-        configureLogoutButton()
+        logoutCircle.onTap = { [weak self] in
+            self?.onLogoutTap?()
+        }
+        logoutCircle.translatesAutoresizingMaskIntoConstraints = false
 
-        // ── Layout: Left | Center | Right ────────────────────────────────────
-        let leftGroup  = makeGroup(views: [menuButton])
-        let centerGroup = logoLabel
-        let rightGroup = makeGroup(views: [shopButton, logoutButton])
+        rightStack.axis = .horizontal
+        rightStack.alignment = .center
+        rightStack.spacing = 10
+        rightStack.addArrangedSubview(shopCircle)
+        rightStack.addArrangedSubview(logoutCircle)
+        rightStack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(rightStack)
 
-        contentStack.axis         = .horizontal
-        contentStack.alignment    = .center
-        contentStack.distribution = .equalSpacing
-        contentStack.isLayoutMarginsRelativeArrangement = true
-        contentStack.layoutMargins = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
-        contentStack.translatesAutoresizingMaskIntoConstraints = false
+        // Optional centered inline title + subtitle (no logo, no background bar)
+        titleLabel.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
+        titleLabel.textColor = .label
+        titleLabel.textAlignment = .center
+        titleLabel.numberOfLines = 1
+        titleLabel.lineBreakMode = .byTruncatingTail
 
-        contentStack.addArrangedSubview(leftGroup)
-        contentStack.addArrangedSubview(centerGroup)
-        contentStack.addArrangedSubview(rightGroup)
+        subtitleLabel.font = UIFont.systemFont(ofSize: 12, weight: .regular)
+        subtitleLabel.textColor = .secondaryLabel
+        subtitleLabel.textAlignment = .center
+        subtitleLabel.numberOfLines = 1
+        subtitleLabel.lineBreakMode = .byTruncatingTail
 
-        glassEffectView.contentView.addSubview(contentStack)
+        titleStack.axis = .vertical
+        titleStack.alignment = .center
+        titleStack.spacing = 1
+        titleStack.isUserInteractionEnabled = false
+        titleStack.addArrangedSubview(titleLabel)
+        titleStack.addArrangedSubview(subtitleLabel)
+        titleStack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(titleStack)
+
         NSLayoutConstraint.activate([
-            contentStack.leadingAnchor.constraint(equalTo: glassEffectView.contentView.leadingAnchor),
-            contentStack.trailingAnchor.constraint(equalTo: glassEffectView.contentView.trailingAnchor),
-            contentStack.bottomAnchor.constraint(equalTo: glassEffectView.contentView.bottomAnchor),
-            contentStack.heightAnchor.constraint(equalToConstant: 56)
+            menuCircle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            menuCircle.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            menuCircle.widthAnchor.constraint(equalToConstant: 48),
+            menuCircle.heightAnchor.constraint(equalToConstant: 48),
+
+            shopCircle.widthAnchor.constraint(equalToConstant: 48),
+            shopCircle.heightAnchor.constraint(equalToConstant: 48),
+
+            logoutCircle.widthAnchor.constraint(equalToConstant: 48),
+            logoutCircle.heightAnchor.constraint(equalToConstant: 48),
+
+            rightStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            rightStack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+
+            titleStack.centerYAnchor.constraint(equalTo: menuCircle.centerYAnchor),
+            titleStack.leadingAnchor.constraint(greaterThanOrEqualTo: menuCircle.trailingAnchor, constant: 12),
+            titleStack.trailingAnchor.constraint(lessThanOrEqualTo: rightStack.leadingAnchor, constant: -12),
+            titleStack.centerXAnchor.constraint(equalTo: centerXAnchor)
         ])
 
-        // ── Bottom separator ──────────────────────────────────────────────────
-        let separator = UIView()
-        separator.backgroundColor = UIColor.separator.withAlphaComponent(0.2)
-        separator.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(separator)
-        NSLayoutConstraint.activate([
-            separator.heightAnchor.constraint(equalToConstant: 0.5),
-            separator.leadingAnchor.constraint(equalTo: leadingAnchor),
-            separator.trailingAnchor.constraint(equalTo: trailingAnchor),
-            separator.bottomAnchor.constraint(equalTo: bottomAnchor)
-        ])
+        applyTitles(title: currentTitle, subtitle: currentSubtitle, animated: false)
     }
 
-    // MARK: Button helpers
+    func update(title: String?, subtitle: String?, showShop: Bool, animated: Bool) {
+        currentTitle = title
+        currentSubtitle = subtitle
+        applyTitles(title: title, subtitle: subtitle, animated: animated)
 
-    private func configureMenuButton() {
-        let config = UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
-        let image  = UIImage(systemName: "line.3.horizontal", withConfiguration: config)
-        menuButton.setImage(image, for: .normal)
-        menuButton.tintColor       = .label
-        menuButton.frame.size      = CGSize(width: 44, height: 44)
-        menuButton.addTarget(self, action: #selector(handleMenuTap), for: .touchUpInside)
-
-        // Liquid Glass tint on the button itself (iOS 26+ button glass style)
-        var btnConfig = UIButton.Configuration.filled()
-        btnConfig.baseBackgroundColor = .clear
-        btnConfig.image = image
-        btnConfig.imagePadding = 0
-        menuButton.configuration = btnConfig
-        menuButton.tintColor = .label
-    }
-
-    private func configureLogoLabel() {
-        logoLabel.text          = "NewKet"
-        logoLabel.font          = UIFont.systemFont(ofSize: 17, weight: .black)
-        logoLabel.textColor     = .label
-        logoLabel.textAlignment = .center
-    }
-
-    private func configureShopButton() {
-        var config           = UIButton.Configuration.plain()
-        config.title         = "Boutique"
-        config.image         = UIImage(systemName: "globe",
-                                       withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
-        config.imagePadding  = 4
-        config.baseForegroundColor = .secondaryLabel
-        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attrs in
-            var a = attrs
-            a.font = UIFont.systemFont(ofSize: 11, weight: .black)
-            return a
+        if isShopVisible != showShop {
+            isShopVisible = showShop
+            if animated {
+                if showShop {
+                    shopCircle.alpha = 0
+                    shopCircle.isHidden = false
+                    UIView.animate(withDuration: 0.20, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+                        self.shopCircle.alpha = 1.0
+                    }
+                } else {
+                    UIView.animate(withDuration: 0.18, delay: 0, options: [.beginFromCurrentState]) {
+                        self.shopCircle.alpha = 0
+                    } completion: { _ in
+                        self.shopCircle.isHidden = true
+                        self.shopCircle.alpha = 1.0
+                    }
+                }
+            } else {
+                shopCircle.isHidden = !showShop
+                shopCircle.alpha = showShop ? 1.0 : 0.0
+            }
         }
-        shopButton.configuration = config
-        shopButton.addTarget(self, action: #selector(handleShopTap), for: .touchUpInside)
     }
 
-    private func configureLogoutButton() {
-        var config           = UIButton.Configuration.filled()
-        config.title         = "Quitter"
-        config.image         = UIImage(systemName: "rectangle.portrait.and.arrow.right",
-                                       withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
-        config.imagePadding  = 4
-        let trueRed          = UIColor(red: 255/255, green: 10/255, blue: 10/255, alpha: 1.0)
-        config.baseBackgroundColor = trueRed.withAlphaComponent(0.14)
-        config.baseForegroundColor = trueRed
-        config.cornerStyle   = .capsule
-        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attrs in
-            var a = attrs
-            a.font = UIFont.systemFont(ofSize: 11, weight: .black)
-            return a
+    private func applyTitles(title: String?, subtitle: String?, animated: Bool) {
+        let trimmedTitle = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmedSubtitle = subtitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let showTitle = !trimmedTitle.isEmpty
+        let showSubtitle = !trimmedSubtitle.isEmpty
+        let showStack = showTitle || showSubtitle
+
+        let changes = {
+            self.titleLabel.text = trimmedTitle
+            self.titleLabel.isHidden = !showTitle
+            self.subtitleLabel.text = trimmedSubtitle
+            self.subtitleLabel.isHidden = !showSubtitle
+            self.titleStack.isHidden = !showStack
+            self.titleStack.alpha = showStack ? 1.0 : 0.0
         }
-        logoutButton.configuration = config
-        logoutButton.addTarget(self, action: #selector(handleLogoutTap), for: .touchUpInside)
+
+        if animated {
+            UIView.animate(withDuration: 0.20, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+                changes()
+            }
+        } else {
+            changes()
+        }
     }
-
-    private func makeGroup(views: [UIView]) -> UIStackView {
-        let stack       = UIStackView(arrangedSubviews: views)
-        stack.axis      = .horizontal
-        stack.alignment = .center
-        stack.spacing   = 8
-        return stack
-    }
-
-    // MARK: Actions
-
-    @objc private func handleMenuTap()   { onMenuTap?()   }
-    @objc private func handleShopTap()   { onShopTap?()   }
-    @objc private func handleLogoutTap() { onLogoutTap?() }
 }

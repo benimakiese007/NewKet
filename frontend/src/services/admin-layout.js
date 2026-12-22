@@ -207,10 +207,11 @@ const AdminLayout = {
             const { available } = await plugin.isNativeAvailable();
             if (!available) return false;
 
-            const { shown } = await plugin.show();
+            const { shown } = await plugin.show({ showShop: window.innerWidth >= 640 });
             if (!shown) return false;
 
             this._nativeNavbarActive = true;
+            document.documentElement.classList.add('is-ios-capacitor', 'has-native-glass-header');
 
             // Wire native button events → existing JS handlers
             await plugin.addListener('menuTap', () => {

@@ -22,6 +22,10 @@ open class NewKetBridgeViewController: CAPBridgeViewController, WKNavigationDele
         // Le TabView SwiftUI natif s'occupe de l'inset du bas.
         if let webView = webView {
             webView.scrollView.contentInsetAdjustmentBehavior = .never
+            if #available(iOS 26.0, *) {
+                webView.scrollView.topEdgeEffect.style = .soft
+                webView.scrollView.topEdgeEffect.isHidden = false
+            }
             // Chain navigation delegate: save Capacitor's delegate, then take over
             self.capacitorNavigationDelegate = webView.navigationDelegate
             webView.navigationDelegate = self

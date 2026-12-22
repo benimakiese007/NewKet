@@ -65,12 +65,16 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         public let showRight: Bool
         public let leftIcon: String
         public let rightIcon: String
+        public let title: String?
+        public let subtitle: String?
 
         public static func == (lhs: HeaderButtonConfig, rhs: HeaderButtonConfig) -> Bool {
             return lhs.showLeft == rhs.showLeft &&
                    lhs.showRight == rhs.showRight &&
                    lhs.leftIcon == rhs.leftIcon &&
-                   lhs.rightIcon == rhs.rightIcon
+                   lhs.rightIcon == rhs.rightIcon &&
+                   lhs.title == rhs.title &&
+                   lhs.subtitle == rhs.subtitle
         }
     }
 
@@ -146,12 +150,27 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
         if let existing = self.overlayView as? NativeHeaderButtonsView {
             existing.alpha = 1.0
-            existing.update(showLeft: config.showLeft, showRight: config.showRight, leftIcon: config.leftIcon, rightIcon: config.rightIcon, animated: animated)
+            existing.update(
+                showLeft: config.showLeft,
+                showRight: config.showRight,
+                leftIcon: config.leftIcon,
+                rightIcon: config.rightIcon,
+                title: config.title,
+                subtitle: config.subtitle,
+                animated: animated
+            )
         } else {
             self.overlayView?.removeFromSuperview()
             self.overlayView = nil
 
-            let overlay = NativeHeaderButtonsView(showLeft: config.showLeft, showRight: config.showRight, leftIcon: config.leftIcon, rightIcon: config.rightIcon)
+            let overlay = NativeHeaderButtonsView(
+                showLeft: config.showLeft,
+                showRight: config.showRight,
+                leftIcon: config.leftIcon,
+                rightIcon: config.rightIcon,
+                title: config.title,
+                subtitle: config.subtitle
+            )
             overlay.translatesAutoresizingMaskIntoConstraints = false
 
             overlay.onLeftTap = { [weak self] in
@@ -201,7 +220,16 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         let showRight = call.getBool("showRight") ?? true
         let leftIcon  = call.getString("leftIcon")  ?? "line.3.horizontal"
         let rightIcon = call.getString("rightIcon") ?? "magnifyingglass"
-        let config = HeaderButtonConfig(showLeft: showLeft, showRight: showRight, leftIcon: leftIcon, rightIcon: rightIcon)
+        let title     = call.getString("title")
+        let subtitle  = call.getString("subtitle")
+        let config = HeaderButtonConfig(
+            showLeft: showLeft,
+            showRight: showRight,
+            leftIcon: leftIcon,
+            rightIcon: rightIcon,
+            title: title,
+            subtitle: subtitle
+        )
 
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
@@ -246,7 +274,14 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["hidden": true, "ignoredDuringSwipe": true])
                 return
             }
-            let config = HeaderButtonConfig(showLeft: false, showRight: false, leftIcon: "", rightIcon: "")
+            let config = HeaderButtonConfig(
+                showLeft: false,
+                showRight: false,
+                leftIcon: "",
+                rightIcon: "",
+                title: nil,
+                subtitle: nil
+            )
             self.applyConfig(config, animated: true)
             call.resolve(["hidden": true])
         }
@@ -263,15 +298,29 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         let showRight = call.getBool("showRight")
         let leftIcon  = call.getString("leftIcon")
         let rightIcon = call.getString("rightIcon")
+        let opts: [AnyHashable: Any] = call.options ?? [:]
+        let hasTitleKey = opts["title"] != nil
+        let hasSubtitleKey = opts["subtitle"] != nil
+        let titleArg = call.getString("title")
+        let subtitleArg = call.getString("subtitle")
 
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-            let base = self.pendingConfig ?? self.currentConfig ?? HeaderButtonConfig(showLeft: true, showRight: true, leftIcon: "line.3.horizontal", rightIcon: "magnifyingglass")
+            let base = self.pendingConfig ?? self.currentConfig ?? HeaderButtonConfig(
+                showLeft: true,
+                showRight: true,
+                leftIcon: "line.3.horizontal",
+                rightIcon: "magnifyingglass",
+                title: nil,
+                subtitle: nil
+            )
             let updated = HeaderButtonConfig(
                 showLeft: showLeft ?? base.showLeft,
                 showRight: showRight ?? base.showRight,
                 leftIcon: leftIcon ?? base.leftIcon,
-                rightIcon: rightIcon ?? base.rightIcon
+                rightIcon: rightIcon ?? base.rightIcon,
+                title: hasTitleKey ? titleArg : base.title,
+                subtitle: hasSubtitleKey ? subtitleArg : base.subtitle
             )
 
             if self.isSwipeInProgress {
@@ -502,18 +551,31 @@ class NativeHeaderButtonsView: UIView {
 
     private let leftCircle:  GlassCircleButton
     private let rightCircle: GlassCircleButton
+    private let titleStack:  UIStackView
+    private let titleLabel:  UILabel
+    private let subtitleLabel: UILabel
 
     var leftIconName:  String
     var rightIconName: String
     private var heightConstraint: NSLayoutConstraint?
 
-    init(showLeft: Bool, showRight: Bool, leftIcon: String = "line.3.horizontal", rightIcon: String = "magnifyingglass") {
+    init(
+        showLeft: Bool,
+        showRight: Bool,
+        leftIcon: String = "line.3.horizontal",
+        rightIcon: String = "magnifyingglass",
+        title: String? = nil,
+        subtitle: String? = nil
+    ) {
         self.leftIconName  = leftIcon
         self.rightIconName = rightIcon
         self.leftCircle    = GlassCircleButton(sfSymbol: leftIcon)
         self.rightCircle   = GlassCircleButton(sfSymbol: rightIcon)
+        self.titleStack    = UIStackView()
+        self.titleLabel    = UILabel()
+        self.subtitleLabel = UILabel()
         super.init(frame: .zero)
-        setupUI(showLeft: showLeft, showRight: showRight)
+        setupUI(showLeft: showLeft, showRight: showRight, title: title, subtitle: subtitle)
     }
 
     required init?(coder: NSCoder) {
@@ -543,7 +605,7 @@ class NativeHeaderButtonsView: UIView {
         heightConstraint?.constant = safeTop + 54
     }
 
-    private func setupUI(showLeft: Bool, showRight: Bool) {
+    private func setupUI(showLeft: Bool, showRight: Bool, title: String?, subtitle: String?) {
         backgroundColor = .clear
 
         let h = heightAnchor.constraint(equalToConstant: 54)
@@ -564,6 +626,28 @@ class NativeHeaderButtonsView: UIView {
         rightCircle.translatesAutoresizingMaskIntoConstraints = false
         addSubview(rightCircle)
 
+        // Centered inline title + subtitle (iOS 26 style, transparent passthrough)
+        titleLabel.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
+        titleLabel.textColor = .label
+        titleLabel.textAlignment = .center
+        titleLabel.numberOfLines = 1
+        titleLabel.lineBreakMode = .byTruncatingTail
+
+        subtitleLabel.font = UIFont.systemFont(ofSize: 12, weight: .regular)
+        subtitleLabel.textColor = .secondaryLabel
+        subtitleLabel.textAlignment = .center
+        subtitleLabel.numberOfLines = 1
+        subtitleLabel.lineBreakMode = .byTruncatingTail
+
+        titleStack.axis = .vertical
+        titleStack.alignment = .center
+        titleStack.spacing = 1
+        titleStack.isUserInteractionEnabled = false
+        titleStack.addArrangedSubview(titleLabel)
+        titleStack.addArrangedSubview(subtitleLabel)
+        titleStack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(titleStack)
+
         NSLayoutConstraint.activate([
             leftCircle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             leftCircle.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
@@ -574,10 +658,50 @@ class NativeHeaderButtonsView: UIView {
             rightCircle.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
             rightCircle.widthAnchor.constraint(equalToConstant: 48),
             rightCircle.heightAnchor.constraint(equalToConstant: 48),
+
+            titleStack.centerYAnchor.constraint(equalTo: leftCircle.centerYAnchor),
+            titleStack.leadingAnchor.constraint(greaterThanOrEqualTo: leftCircle.trailingAnchor, constant: 12),
+            titleStack.trailingAnchor.constraint(lessThanOrEqualTo: rightCircle.leadingAnchor, constant: -12),
+            titleStack.centerXAnchor.constraint(equalTo: centerXAnchor),
         ])
+
+        applyTitles(title: title, subtitle: subtitle, animated: false)
     }
 
-    func update(showLeft: Bool?, showRight: Bool?, leftIcon: String? = nil, rightIcon: String? = nil, animated: Bool = true) {
+    private func applyTitles(title: String?, subtitle: String?, animated: Bool) {
+        let trimmedTitle = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmedSubtitle = subtitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let showTitle = !trimmedTitle.isEmpty
+        let showSubtitle = !trimmedSubtitle.isEmpty
+        let showStack = showTitle || showSubtitle
+
+        let changes = {
+            self.titleLabel.text = trimmedTitle
+            self.titleLabel.isHidden = !showTitle
+            self.subtitleLabel.text = trimmedSubtitle
+            self.subtitleLabel.isHidden = !showSubtitle
+            self.titleStack.isHidden = !showStack
+            self.titleStack.alpha = showStack ? 1.0 : 0.0
+        }
+
+        if animated {
+            UIView.animate(withDuration: 0.20, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+                changes()
+            }
+        } else {
+            changes()
+        }
+    }
+
+    func update(
+        showLeft: Bool?,
+        showRight: Bool?,
+        leftIcon: String? = nil,
+        rightIcon: String? = nil,
+        title: String? = nil,
+        subtitle: String? = nil,
+        animated: Bool = true
+    ) {
         if let icon = leftIcon, icon != leftIconName {
             leftIconName = icon
             leftCircle.updateSymbol(icon, animated: animated)
@@ -586,6 +710,8 @@ class NativeHeaderButtonsView: UIView {
             rightIconName = icon
             rightCircle.updateSymbol(icon, animated: animated)
         }
+
+        applyTitles(title: title, subtitle: subtitle, animated: animated)
 
         if let showLeft {
             let shouldHide = !showLeft

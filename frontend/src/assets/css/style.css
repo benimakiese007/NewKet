@@ -3312,11 +3312,42 @@ html.is-ios-capacitor.has-native-glass-header #mobileMenuBtn,
 html.is-ios-capacitor.has-native-glass-header #mobileHeaderSearchBtn,
 html.is-ios-capacitor.has-native-glass-header #cartBtnTablet,
 html.is-ios-capacitor.has-native-glass-header #accountLinkTablet,
-html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn {
+html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn,
+html.is-ios-capacitor.has-native-glass-header nav.bg-newket-header:not(#checkout-progress) .header-logo-link,
+html.is-ios-capacitor.has-native-glass-header nav.bg-newket-header:not(#checkout-progress) .nk-header-logo-link,
+html.is-ios-capacitor.has-native-glass-header nav.bg-newket-header:not(#checkout-progress) .header-brand-image,
+html.is-ios-capacitor.has-native-glass-header nav.bg-newket-header:not(#checkout-progress) a[href="/"],
+html.is-ios-capacitor.has-native-glass-header .dashboard-topbar .nk-header-logo-link,
+html.is-ios-capacitor.has-native-glass-header .dashboard-topbar .header-brand-image,
+html.is-ios-capacitor.has-native-glass-header .newket-dashboard-header .nk-header-logo-link,
+html.is-ios-capacitor.has-native-glass-header .newket-dashboard-header .header-brand-image {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
+}
+
+/* iOS 26+ Liquid Glass : en-tête HTML sans fond opaque ni bordure — seuls les boutons natifs flottent au-dessus du contenu avec le scrollEdgeEffect (.soft).
+   Web, Android et iOS < 26 conservent le header HTML complet intact. */
+html.is-ios-capacitor.has-native-glass-header nav.bg-newket-header:not(#checkout-progress),
+html.is-ios-capacitor.has-native-glass-header .main-header,
+html.is-ios-capacitor.has-native-glass-header .newket-header-shell,
+html.is-ios-capacitor.has-native-glass-header .dashboard-topbar,
+html.is-ios-capacitor.has-native-glass-header .newket-dashboard-header {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  pointer-events: none !important;
+}
+
+html.is-ios-capacitor.has-native-glass-header #mobileSearchContainer:not(.user-hidden-on-mobile),
+html.is-ios-capacitor.has-native-glass-header #mobileSearchContainer:not(.user-hidden-on-mobile) * {
+  pointer-events: auto !important;
 }
 
 html.is-ios-capacitor .dashboard-topbar-inner {
