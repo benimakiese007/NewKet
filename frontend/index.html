@@ -303,39 +303,40 @@
     </section>
 
     <!-- ========== HERO SECTION ========== -->
-    <section id="heroSection" class="relative overflow-hidden mx-4 sm:mx-6 lg:mx-8 rounded-3xl shadow-2xl shadow-black/20">
-        <!-- Background Slider Container -->
-        <div id="heroSlider" class="absolute inset-0 z-0">
-            <div class="hero-slide active" style="background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('https://res.cloudinary.com/dzhnphyp3/image/upload/c_limit,w_1600,f_auto,q_auto/v1782572394/newket_assets/frontend/src/assets/Images/marketplace-hero.jpg');"></div>
-        </div>
-
-        <div class="absolute inset-0 bg-black/50 backdrop-blur-[4px] z-[1]"></div>
-        
-        <div class="relative w-full max-w-screen-2xl mx-auto px-6 sm:px-10 py-16 sm:py-24 lg:py-32 flex flex-col lg:flex-row items-center gap-12 z-10">
-            <div class="flex-1 text-center lg:text-left drop-shadow-xl">
-                <h1 class="text-4xl sm:text-5xl lg:text-7xl font-black text-white tracking-tighter leading-[0.9] mb-6 drop-shadow-2xl">
-                    <span id="heroTitleLine1">SUBTILE</span> <br><span id="heroTitleLine2" class="text-gray-300">ÉLÉGANCE.</span>
-                </h1>
-                <p id="heroDescription" class="text-white/90 text-base sm:text-xl mb-10 max-w-lg mx-auto lg:mx-0 font-medium leading-relaxed drop-shadow-md">
-                    L'excellence du luxe à portée de main. Découvrez une sélection curatée des plus belles pièces du moment.
-                </p>
-                <div class="flex flex-col gap-5 justify-center lg:justify-start items-center lg:items-start mt-4">
-                    <a id="heroPrimaryCta" href="/catalog"
-                        class="bg-white text-black px-12 py-5 rounded-2xl text-[15px] font-black hover:bg-gray-50 transition-all duration-500 hover:scale-[1.03] hover:shadow-[0_20px_50px_rgba(255,255,255,0.15)] shadow-2xl shadow-black/30 text-center uppercase tracking-[0.2em] w-full sm:w-auto">
-                        Découvrir la collection
-                    </a>
-                    <p class="text-white/70 text-sm font-medium mt-2 supplier-only">
-                        <span id="heroSecondaryCtaPrefix">Vous possédez une pièce rare ?</span>
-                        <a id="heroSecondaryCta" href="/publish"
-                            class="text-white hover:text-gray-300 underline decoration-white/40 underline-offset-4 transition-colors font-bold ml-1 publish-btn">
-                            Vendre sur NewKet
-                        </a>
-                    </p>
+    <div class="hero-carousel-wrapper px-4 sm:px-6 lg:px-8">
+        <section id="heroSection" class="hero-carousel relative overflow-hidden rounded-2xl sm:rounded-3xl shadow-xl shadow-black/15" aria-roledescription="carousel" aria-label="Offres et nouveautés NewKet" tabindex="0">
+            <div id="heroSlider" class="hero-slider-viewport">
+                <div id="heroSliderTrack" class="hero-slider-track">
+                    <article class="hero-slide active" data-slide-idx="0" aria-hidden="false">
+                        <div class="hero-slide-bg" style="background-image: url('https://res.cloudinary.com/dzhnphyp3/image/upload/c_limit,w_1600,f_auto,q_auto/v1782572394/newket_assets/frontend/src/assets/Images/marketplace-hero.jpg');"></div>
+                        <div class="hero-slide-overlay" style="background: linear-gradient(95deg, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.35) 58%, rgba(0, 0, 0, 0.28) 100%);"></div>
+                        <div class="hero-slide-content">
+                            <div class="hero-slide-copy" id="heroPrimaryTitle">
+                                <h1 class="hero-slide-title">SUBTILE ÉLÉGANCE.</h1>
+                                <p class="hero-slide-subtitle">L'excellence du luxe à portée de main. Découvrez une sélection curatée des plus belles pièces du moment.</p>
+                                <p class="hero-slide-secondary supplier-only">
+                                    <span>Vous possédez une pièce rare ?</span>
+                                    <a href="/publish" class="hero-slide-secondary-link publish-btn">Vendre sur NewKet</a>
+                                </p>
+                            </div>
+                            <div class="hero-slide-actions">
+                                <a href="/catalog" class="hero-slide-cta">Découvrir</a>
+                            </div>
+                        </div>
+                    </article>
                 </div>
             </div>
 
-        </div>
-    </section>
+            <button id="heroPrevBtn" type="button" class="hero-nav-btn hero-nav-btn--prev hidden" aria-label="Slide précédente">
+                <iconify-icon icon="solar:alt-arrow-left-linear" width="20"></iconify-icon>
+            </button>
+            <button id="heroNextBtn" type="button" class="hero-nav-btn hero-nav-btn--next hidden" aria-label="Slide suivante">
+                <iconify-icon icon="solar:alt-arrow-right-linear" width="20"></iconify-icon>
+            </button>
+        </section>
+
+        <div id="heroPagination" class="hero-pagination hidden" role="tablist" aria-label="Pagination du carrousel"></div>
+    </div>
 
 
     <!-- ========== FEATURES SECTION — Infinite Marquee ========== -->

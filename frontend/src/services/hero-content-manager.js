@@ -6,7 +6,7 @@
 const HERO_ROW_ID = 'homepage-hero';
 const HERO_LOCAL_KEY = 'newket_homepage_hero_content_v1';
 const HERO_LOCAL_TIME_KEY = 'newket_homepage_hero_content_time_v1';
-const HERO_DEFAULT_SWITCH_INTERVAL_SECONDS = 5;
+const HERO_DEFAULT_SWITCH_INTERVAL_SECONDS = 3;
 const HERO_PUBLIC_IMAGE_MAP = {
     'https://res.cloudinary.com/dzhnphyp3/image/upload/f_auto,q_auto/v1782572394/newket_assets/frontend/src/assets/Images/marketplace-hero.jpg': 'https://res.cloudinary.com/dzhnphyp3/image/upload/f_auto,q_auto/v1782572394/newket_assets/frontend/src/assets/Images/marketplace-hero.jpg',
     'https://res.cloudinary.com/dzhnphyp3/image/upload/f_auto,q_auto/v1782572388/newket_assets/frontend/src/assets/Images/hero-black-friday.png': 'https://res.cloudinary.com/dzhnphyp3/image/upload/f_auto,q_auto/v1782572388/newket_assets/frontend/src/assets/Images/hero-black-friday.png',
@@ -27,6 +27,32 @@ function clampNumber(v, min, max, fallback) {
     return Math.min(max, Math.max(min, n));
 }
 
+function clampOptionalDuration(v) {
+    if (v === '' || v == null) return null;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    return Math.min(31536000, Math.max(2, n));
+}
+
+function inferMediaType(url, explicitType) {
+    const normalizedType = safeString(explicitType).trim().toLowerCase();
+    if (normalizedType === 'video' || normalizedType === 'image') {
+        return normalizedType;
+    }
+    const cleanUrl = safeString(url).split(/[?#]/)[0].toLowerCase();
+    if (/\.(mp4|webm|mov|m4v|ogg)$/.test(cleanUrl)) {
+        return 'video';
+    }
+    return 'image';
+}
+
+function sanitizeHref(value) {
+    const raw = safeString(value).trim();
+    if (!raw) return '';
+    if (/^(javascript|data|vbscript):/i.test(raw)) return '';
+    return raw;
+}
+
 function normalizeHeroImageUrl(value) {
     const raw = safeString(value).trim();
     if (!raw) return '';
@@ -40,6 +66,75 @@ function normalizeHeroImageUrl(value) {
     return raw;
 }
 
+function buildLegacyTitle(content, baseContent) {
+    const line1 = safeString(content?.titleLine1 ?? baseContent.titleLine1).trim();
+    const line2 = safeString(content?.titleLine2 ?? baseContent.titleLine2).trim();
+    return [line1, line2].filter(Boolean).join(' ');
+}
+
+function normalizeSlide(rawSlide, fallbackContent, baseContent) {
+    const s = rawSlide && typeof rawSlide === 'object' ? rawSlide : {};
+    const rawMediaUrl = s.mediaUrl || s.imageUrl || s.url || '';
+    const mediaUrl = normalizeHeroImageUrl(rawMediaUrl);
+    const mediaType = inferMediaType(mediaUrl, s.mediaType);
+    const posterUrl = normalizeHeroImageUrl(s.posterUrl || s.poster || (mediaType === 'image' ? mediaUrl : ''));
+
+    // Detect whether this slide was saved with the legacy image-only format
+    const hasCustomCopy =
+        Object.prototype.hasOwnProperty.call(s, 'title') ||
+        Object.prototype.hasOwnProperty.call(s, 'subtitle') ||
+        Object.prototype.hasOwnProperty.call(s, 'badge') ||
+        Object.prototype.hasOwnProperty.call(s, 'primaryCta') ||
+        Object.prototype.hasOwnProperty.call(s, 'secondaryCta');
+
+    const fallbackTitle = buildLegacyTitle(fallbackContent, baseContent);
+    const rawPrimary = s.primaryCta && typeof s.primaryCta === 'object' ? s.primaryCta : null;
+    const rawSecondary = s.secondaryCta && typeof s.secondaryCta === 'object' ? s.secondaryCta : null;
+
+    const primaryCta = hasCustomCopy
+        ? {
+            label: safeString(rawPrimary?.label).trim(),
+            href: sanitizeHref(rawPrimary?.href)
+        }
+        : {
+            label: safeString(fallbackContent?.primaryCta?.label || baseContent.primaryCta.label).trim(),
+            href: sanitizeHref(fallbackContent?.primaryCta?.href || baseContent.primaryCta.href)
+        };
+
+    const secondaryCta = hasCustomCopy
+        ? {
+            prefix: safeString(rawSecondary?.prefix).trim(),
+            label: safeString(rawSecondary?.label).trim(),
+            href: sanitizeHref(rawSecondary?.href),
+            supplierOnly: Boolean(rawSecondary?.supplierOnly)
+        }
+        : {
+            prefix: safeString(fallbackContent?.secondaryCta?.prefix || baseContent.secondaryCta.prefix).trim(),
+            label: safeString(fallbackContent?.secondaryCta?.label || baseContent.secondaryCta.label).trim(),
+            href: sanitizeHref(fallbackContent?.secondaryCta?.href || baseContent.secondaryCta.href),
+            supplierOnly: true
+        };
+
+    return {
+        id: safeString(s.id).trim() || '',
+        active: s.active !== false,
+        mediaType,
+        mediaUrl,
+        // Keep imageUrl populated for backward compatibility with older consumers
+        imageUrl: mediaType === 'image' ? mediaUrl : (posterUrl || ''),
+        posterUrl,
+        overlay: clampNumber(s.overlay, 0, 0.85, 0.45),
+        badge: hasCustomCopy ? safeString(s.badge).trim() : '',
+        title: hasCustomCopy ? safeString(s.title).trim() : fallbackTitle,
+        subtitle: hasCustomCopy
+            ? safeString(s.subtitle).trim()
+            : safeString(fallbackContent?.description || baseContent.description).trim(),
+        primaryCta,
+        secondaryCta,
+        durationSeconds: clampOptionalDuration(s.durationSeconds)
+    };
+}
+
 const HeroContentManager = {
     defaults: {
         id: HERO_ROW_ID,
@@ -49,7 +144,7 @@ const HeroContentManager = {
             titleLine2: 'ÉLÉGANCE.',
             description: "L'excellence du luxe à portée de main. Découvrez une sélection curatée des plus belles pièces du moment.",
             primaryCta: { label: 'Découvrir', href: '/catalog' },
-            secondaryCta: { label: 'Vendre', href: '/publish' },
+            secondaryCta: { prefix: 'Vous possédez une pièce rare ?', label: 'Vendre sur NewKet', href: '/publish' },
             slideIntervalSeconds: HERO_DEFAULT_SWITCH_INTERVAL_SECONDS,
             promo: { headline: '-50%', caption: 'Sélection Premium', code: 'NEWKET50' }
         }
@@ -63,14 +158,6 @@ const HeroContentManager = {
         const slides = Array.isArray(raw?.slides) ? raw.slides : [];
         const content = raw?.content && typeof raw.content === 'object' ? raw.content : {};
 
-        const normalizedSlides = slides
-            .filter(s => s && typeof s === 'object')
-            .map(s => ({
-                imageUrl: normalizeHeroImageUrl(s.imageUrl || s.url || ''),
-                overlay: clampNumber(s.overlay, 0, 0.85, 0.4)
-            }))
-            .filter(s => !!s.imageUrl);
-
         const primaryCta = content.primaryCta && typeof content.primaryCta === 'object' ? content.primaryCta : {};
         const secondaryCta = content.secondaryCta && typeof content.secondaryCta === 'object' ? content.secondaryCta : {};
         const promo = content.promo && typeof content.promo === 'object' ? content.promo : {};
@@ -79,29 +166,36 @@ const HeroContentManager = {
             2, 31536000, HERO_DEFAULT_SWITCH_INTERVAL_SECONDS
         );
 
+        const normalizedContent = {
+            titleLine1: safeString(content.titleLine1 || base.content.titleLine1),
+            titleLine2: safeString(content.titleLine2 || base.content.titleLine2),
+            description: safeString(content.description || base.content.description),
+            primaryCta: {
+                label: safeString(primaryCta.label || base.content.primaryCta.label),
+                href: sanitizeHref(primaryCta.href || base.content.primaryCta.href)
+            },
+            secondaryCta: {
+                prefix: safeString(secondaryCta.prefix || base.content.secondaryCta.prefix || 'Vous possédez une pièce rare ?'),
+                label: safeString(secondaryCta.label || base.content.secondaryCta.label),
+                href: sanitizeHref(secondaryCta.href || base.content.secondaryCta.href)
+            },
+            promo: {
+                headline: safeString(promo.headline || base.content.promo.headline),
+                caption: safeString(promo.caption || base.content.promo.caption),
+                code: safeString(promo.code || base.content.promo.code)
+            },
+            slideIntervalSeconds
+        };
+
+        const normalizedSlides = slides
+            .filter(s => s && typeof s === 'object')
+            .map(s => normalizeSlide(s, normalizedContent, base.content))
+            .filter(s => !!(s.mediaUrl || s.posterUrl));
+
         return {
             id: safeString(raw?.id || HERO_ROW_ID) || HERO_ROW_ID,
             slides: normalizedSlides,
-            content: {
-                titleLine1: safeString(content.titleLine1 || base.content.titleLine1),
-                titleLine2: safeString(content.titleLine2 || base.content.titleLine2),
-                description: safeString(content.description || base.content.description),
-                primaryCta: {
-                    label: safeString(primaryCta.label || base.content.primaryCta.label),
-                    href: safeString(primaryCta.href || base.content.primaryCta.href)
-                },
-                secondaryCta: {
-                    prefix: safeString(secondaryCta.prefix || base.content.secondaryCta.prefix || 'Vous possédez une pièce rare ?'),
-                    label: safeString(secondaryCta.label || base.content.secondaryCta.label),
-                    href: safeString(secondaryCta.href || base.content.secondaryCta.href)
-                },
-                promo: {
-                    headline: safeString(promo.headline || base.content.promo.headline),
-                    caption: safeString(promo.caption || base.content.promo.caption),
-                    code: safeString(promo.code || base.content.promo.code)
-                },
-                slideIntervalSeconds
-            }
+            content: normalizedContent
         };
     },
 

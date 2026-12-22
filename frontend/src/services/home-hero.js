@@ -1,14 +1,18 @@
 import HeroContentManager from './hero-content-manager.js';
 
-function setText(el, text) {
-    if (!el) return;
-    el.textContent = text || '';
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
-function setLink(el, label, href) {
-    if (!el) return;
-    if (label != null) el.textContent = label || '';
-    if (href != null) el.setAttribute('href', href || '#');
+function escapeAttrUrl(value) {
+    const raw = String(value ?? '').trim();
+    if (!raw || /^(javascript|data|vbscript):/i.test(raw)) return '';
+    return escapeHtml(raw);
 }
 
 function sameHeroConfig(a, b) {
@@ -19,41 +23,133 @@ function sameHeroConfig(a, b) {
     }
 }
 
+function buildFallbackSlide(config) {
+    const c = config?.content || {};
+    const title = [c.titleLine1, c.titleLine2].filter(Boolean).join(' ').trim() || 'SUBTILE ÉLÉGANCE.';
+    return {
+        active: true,
+        mediaType: 'image',
+        mediaUrl: 'https://res.cloudinary.com/dzhnphyp3/image/upload/c_limit,w_1600,f_auto,q_auto/v1782572394/newket_assets/frontend/src/assets/Images/marketplace-hero.jpg',
+        posterUrl: '',
+        overlay: 0.45,
+        badge: '',
+        title,
+        subtitle: c.description || '',
+        primaryCta: c.primaryCta || { label: 'Découvrir', href: '/catalog' },
+        secondaryCta: {
+            prefix: c.secondaryCta?.prefix || '',
+            label: c.secondaryCta?.label || '',
+            href: c.secondaryCta?.href || '',
+            supplierOnly: true
+        },
+        durationSeconds: null
+    };
+}
+
+function renderSlideHtml(slide, index, defaultDurationSeconds) {
+    const isActive = index === 0;
+    const overlay = typeof slide.overlay === 'number'
+        ? Math.min(0.85, Math.max(0, slide.overlay))
+        : 0.45;
+    const edgeOverlay = Math.min(0.92, overlay + 0.35);
+    const midOverlay = Math.max(0.18, overlay * 0.7);
+    const durationAttr = slide.durationSeconds ? ` data-duration-seconds="${escapeHtml(slide.durationSeconds)}"` : '';
+    const mediaUrl = escapeAttrUrl(slide.mediaUrl || slide.imageUrl || '');
+    const posterUrl = escapeAttrUrl(slide.posterUrl || (slide.mediaType === 'image' ? slide.mediaUrl : ''));
+    const fallbackBgUrl = slide.mediaType === 'video' ? (posterUrl || '') : mediaUrl;
+
+    const mediaLayer = slide.mediaType === 'video' && mediaUrl
+        ? `
+            ${posterUrl ? `<div class="hero-slide-bg" style="background-image: url('${posterUrl}');"></div>` : ''}
+            <video
+                class="hero-slide-video"
+                data-hero-video
+                data-src="${mediaUrl}"
+                ${posterUrl ? `poster="${posterUrl}"` : ''}
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-hidden="true"
+                onerror="this.classList.add('hidden')"
+            ></video>
+        `
+        : `<div class="hero-slide-bg" style="${fallbackBgUrl ? `background-image: url('${fallbackBgUrl}');` : ''}"></div>`;
+
+    const badgeHtml = slide.badge
+        ? `<span class="hero-slide-badge">${escapeHtml(slide.badge)}</span>`
+        : '';
+
+    const headingTag = index === 0 ? 'h1' : 'h2';
+    const titleHtml = slide.title
+        ? `<${headingTag} class="hero-slide-title">${escapeHtml(slide.title)}</${headingTag}>`
+        : '';
+
+    const subtitleHtml = slide.subtitle
+        ? `<p class="hero-slide-subtitle">${escapeHtml(slide.subtitle)}</p>`
+        : '';
+
+    const primaryLabel = slide.primaryCta?.label || '';
+    const primaryHref = escapeAttrUrl(slide.primaryCta?.href || '');
+    const primaryCtaHtml = primaryLabel && primaryHref
+        ? `<a href="${primaryHref}" class="hero-slide-cta">${escapeHtml(primaryLabel)}</a>`
+        : '';
+
+    const secondaryLabel = slide.secondaryCta?.label || '';
+    const secondaryHref = escapeAttrUrl(slide.secondaryCta?.href || '');
+    const secondaryPrefix = slide.secondaryCta?.prefix || '';
+    const secondaryClasses = slide.secondaryCta?.supplierOnly ? 'hero-slide-secondary supplier-only' : 'hero-slide-secondary';
+    const secondaryCtaHtml = secondaryLabel && secondaryHref
+        ? `<p class="${secondaryClasses}">
+                ${secondaryPrefix ? `<span>${escapeHtml(secondaryPrefix)}</span> ` : ''}
+                <a href="${secondaryHref}" class="hero-slide-secondary-link${slide.secondaryCta?.supplierOnly ? ' publish-btn' : ''}">${escapeHtml(secondaryLabel)}</a>
+           </p>`
+        : '';
+
+    const headingId = index === 0 ? ' id="heroPrimaryTitle"' : '';
+
+    return `
+        <article class="hero-slide${isActive ? ' active' : ''}" data-slide-idx="${index}"${durationAttr} aria-hidden="${isActive ? 'false' : 'true'}" data-default-duration="${escapeHtml(defaultDurationSeconds)}">
+            ${mediaLayer}
+            <div class="hero-slide-overlay" style="background: linear-gradient(95deg, rgba(0, 0, 0, ${edgeOverlay}) 0%, rgba(0, 0, 0, ${midOverlay}) 58%, rgba(0, 0, 0, ${Math.min(0.65, overlay * 0.65)}) 100%);"></div>
+            <div class="hero-slide-content">
+                <div class="hero-slide-copy"${headingId}>
+                    ${badgeHtml}
+                    ${titleHtml}
+                    ${subtitleHtml}
+                    ${secondaryCtaHtml}
+                </div>
+                ${primaryCtaHtml ? `<div class="hero-slide-actions">${primaryCtaHtml}</div>` : ''}
+            </div>
+        </article>
+    `;
+}
+
 function renderHero(config) {
     const heroSection = document.getElementById('heroSection');
     if (!heroSection) return;
 
-    const slider = document.getElementById('heroSlider');
-    const slides = Array.isArray(config?.slides) ? config.slides : [];
-    if (slider && slides.length > 0) {
-        slider.innerHTML = slides.map((s, idx) => {
-            const overlay = typeof s.overlay === 'number' ? s.overlay : 0.4;
-            const imageUrl = s.imageUrl || '';
-            const active = idx === 0 ? ' active' : '';
-            const bg = `linear-gradient(rgba(0, 0, 0, ${overlay}), rgba(0, 0, 0, ${overlay})), url('${imageUrl.replace(/'/g, '\\\'')}')`;
-            return `<div class="hero-slide${active}" style="background-image: ${bg};"></div>`;
-        }).join('');
+    const track = document.getElementById('heroSliderTrack');
+    const c = config?.content || {};
+    const defaultDurationSeconds = Number.isFinite(Number(c?.slideIntervalSeconds))
+        ? Math.max(2, Number(c.slideIntervalSeconds))
+        : 3;
+
+    const rawSlides = Array.isArray(config?.slides) ? config.slides : [];
+    const activeSlides = rawSlides.filter(s => s && s.active !== false && (s.mediaUrl || s.imageUrl || s.posterUrl));
+    const slidesToRender = activeSlides.length > 0 ? activeSlides : [buildFallbackSlide(config)];
+
+    if (track) {
+        track.innerHTML = slidesToRender
+            .map((slide, idx) => renderSlideHtml(slide, idx, defaultDurationSeconds))
+            .join('');
     }
 
-    const c = config?.content || {};
-    setText(document.getElementById('heroTitleLine1'), c.titleLine1);
-    setText(document.getElementById('heroTitleLine2'), c.titleLine2);
-    setText(document.getElementById('heroDescription'), c.description);
-    setLink(document.getElementById('heroPrimaryCta'), c?.primaryCta?.label, c?.primaryCta?.href);
-    setText(document.getElementById('heroSecondaryCtaPrefix'), c?.secondaryCta?.prefix);
-    setLink(document.getElementById('heroSecondaryCta'), c?.secondaryCta?.label, c?.secondaryCta?.href);
-
-    setText(document.getElementById('heroPromoHeadline'), c?.promo?.headline);
-    setText(document.getElementById('heroPromoCaption'), c?.promo?.caption);
-    const promoCodeEl = document.getElementById('heroPromoCode');
-    if (promoCodeEl) promoCodeEl.textContent = c?.promo?.code ? `Code: ${c.promo.code}` : '';
-
     if (window.HeroSlider && typeof window.HeroSlider.setIntervalSeconds === 'function') {
-        window.HeroSlider.setIntervalSeconds(c?.slideIntervalSeconds);
+        window.HeroSlider.setIntervalSeconds(defaultDurationSeconds);
     }
 
     if (window.HeroSlider && typeof window.HeroSlider.init === 'function') {
-        // Re-init after we injected slides
         window.HeroSlider.init();
     }
 }
@@ -62,9 +158,9 @@ async function boot() {
     if (!document.getElementById('heroSection')) return;
     // Render immediately from defaults/local cache so the hero is visible
     // without waiting for the remote fetch path.
-    renderHero(HeroContentManager.getConfig());
-
     const current = HeroContentManager.getConfig();
+    renderHero(current);
+
     HeroContentManager.init()
         .then((config) => {
             if (!sameHeroConfig(current, config)) {
@@ -76,7 +172,7 @@ async function boot() {
         });
 
     window.addEventListener('heroContentUpdated', (e) => {
-        if (e?.detail && !sameHeroConfig(HeroContentManager.getConfig(), e.detail)) {
+        if (e?.detail) {
             renderHero(e.detail);
         }
     });
