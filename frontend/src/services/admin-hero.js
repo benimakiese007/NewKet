@@ -11,15 +11,6 @@ function showSaved() {
     window.__heroSaveStatusTimer = setTimeout(() => el.classList.add('hidden'), 3000);
 }
 
-function sanitizePathSegment(name) {
-    return String(name || '')
-        .trim()
-        .replace(/[^\w.-]+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-|-$/g, '')
-        .slice(0, 80) || 'image';
-}
-
 function escapeAttr(value) {
     return String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -42,7 +33,108 @@ function makePreviewOverlayStyle(val) {
     return `background: linear-gradient(95deg, rgba(0,0,0,${edgeOverlay.toFixed(3)}) 0%, rgba(0,0,0,${midOverlay.toFixed(3)}) 58%, rgba(0,0,0,${tailOverlay.toFixed(3)}) 100%);`;
 }
 
-const MAX_HERO_VIDEO_BYTES = 25 * 1024 * 1024; // 25 MB safety cap
+const MAX_HERO_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB max (direct Cloudinary upload)
+const MAX_HERO_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB max (direct Cloudinary upload)
+const CLOUDINARY_VIDEO_TRANSFORM = 'q_auto:good,w_1280,c_limit';
+const CLOUDINARY_IMAGE_TRANSFORM = 'f_auto,q_auto,c_limit,w_1600';
+
+function optimizeCloudinaryHeroUrl(url, resourceType) {
+    const raw = String(url || '').trim();
+    if (!raw || !raw.includes('res.cloudinary.com/')) return raw;
+    const marker = resourceType === 'video' ? '/video/upload/' : '/image/upload/';
+    const transform = resourceType === 'video' ? CLOUDINARY_VIDEO_TRANSFORM : CLOUDINARY_IMAGE_TRANSFORM;
+    const idx = raw.indexOf(marker);
+    if (idx === -1) return raw;
+    const afterUpload = raw.slice(idx + marker.length);
+    if (afterUpload.startsWith(`${transform}/`)) return raw;
+    return `${raw.slice(0, idx + marker.length)}${transform}/${afterUpload}`;
+}
+
+async function getAdminAuthToken() {
+    let token = window.getStoredSupabaseSession?.()?.access_token || null;
+    if (!token && window.supabaseClient?.auth?.getSession) {
+        const { data } = await window.supabaseClient.auth.getSession();
+        token = data?.session?.access_token || null;
+    }
+    if (!token && window.SupabaseAdapter?.supabase?.auth?.getSession) {
+        const { data } = await window.SupabaseAdapter.supabase.auth.getSession();
+        token = data?.session?.access_token || null;
+    }
+    return token;
+}
+
+async function requestHeroCloudinarySignature(resourceType) {
+    const apiBase = typeof window.getApiBaseUrl === 'function' ? window.getApiBaseUrl() : '/api';
+    const endpoint = `${apiBase.replace(/\/$/, '')}/admin/hero/cloudinary-signature`;
+    const token = await getAdminAuthToken();
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    const res = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({ resourceType }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data?.error || `Erreur signature Cloudinary (HTTP ${res.status}).`);
+    }
+    if (!data?.cloudName || !data?.apiKey || !data?.signature || !data?.timestamp) {
+        throw new Error('Réponse de signature Cloudinary incomplète.');
+    }
+    return data;
+}
+
+async function uploadHeroMediaToCloudinary(file, { resourceType = 'image', onProgress } = {}) {
+    const type = resourceType === 'video' ? 'video' : 'image';
+    const sig = await requestHeroCloudinarySignature(type);
+    const uploadUrl = sig.uploadUrl || `https://api.cloudinary.com/v1_1/${encodeURIComponent(sig.cloudName)}/${type}/upload`;
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('api_key', sig.apiKey);
+    formData.append('timestamp', String(sig.timestamp));
+    formData.append('signature', sig.signature);
+    if (sig.folder) formData.append('folder', sig.folder);
+
+    const payload = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', uploadUrl, true);
+        xhr.upload.addEventListener('progress', (event) => {
+            if (!event.lengthComputable || typeof onProgress !== 'function') return;
+            const pct = Math.min(100, Math.max(0, Math.round((event.loaded / event.total) * 100)));
+            onProgress(pct);
+        });
+        xhr.addEventListener('load', () => {
+            let parsed = {};
+            try {
+                parsed = JSON.parse(xhr.responseText || '{}');
+            } catch (_) {
+                parsed = {};
+            }
+            if (xhr.status >= 200 && xhr.status < 300) {
+                resolve(parsed);
+            } else {
+                reject(new Error(parsed?.error?.message || `Échec upload Cloudinary (HTTP ${xhr.status}).`));
+            }
+        });
+        xhr.addEventListener('error', () => {
+            reject(new Error("Erreur réseau lors de l'upload vers Cloudinary."));
+        });
+        xhr.addEventListener('abort', () => {
+            reject(new Error('Upload Cloudinary annulé.'));
+        });
+        xhr.send(formData);
+    });
+
+    const rawUrl = payload?.secure_url || payload?.url || '';
+    if (!rawUrl) {
+        throw new Error('Cloudinary n’a retourné aucune URL.');
+    }
+    return optimizeCloudinaryHeroUrl(rawUrl, type);
+}
 
 function makeSlideRow(slide, index, total) {
     const mediaType = slide.mediaType === 'video' ? 'video' : 'image';
@@ -122,7 +214,7 @@ function makeSlideRow(slide, index, total) {
 
                     <div class="space-y-1">
                         <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                            ${mediaType === 'video' ? 'URL Vidéo (MP4 / WebM)' : 'URL Image ou chemin Supabase'}
+                            ${mediaType === 'video' ? 'URL Vidéo (MP4 / WebM)' : 'URL Image (Cloudinary ou URL directe)'}
                         </label>
                         <input data-field="mediaUrl" type="text"
                             class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border-none outline-none focus:ring-2 focus:ring-black transition-all font-mono text-xs"
@@ -131,7 +223,7 @@ function makeSlideRow(slide, index, total) {
                     </div>
 
                     <div data-role="video-upload-group" class="space-y-1${mediaType === 'video' ? '' : ' hidden'}">
-                        <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Uploader Vidéo (MP4 / WebM, max 25 Mo)</label>
+                        <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Uploader Vidéo vers Cloudinary (MP4 / WebM, max 50 Mo)</label>
                         <input data-field="uploadVideo" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v,.ogg"
                             class="w-full px-3 py-2 rounded-xl bg-gray-50 border-none outline-none font-bold text-[11px]">
                         <p data-role="video-upload-status" class="hidden text-[11px] font-bold text-slate-600"></p>
@@ -147,10 +239,11 @@ function makeSlideRow(slide, index, total) {
 
                     <div class="space-y-1">
                         <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                            ${mediaType === 'video' ? 'Uploader Poster (image)' : 'Uploader Image'}
+                            ${mediaType === 'video' ? 'Uploader Poster vers Cloudinary (image, max 10 Mo)' : 'Uploader Image vers Cloudinary (max 10 Mo)'}
                         </label>
                         <input data-field="upload" type="file" accept="image/png,image/jpeg,image/webp"
                             class="w-full px-3 py-2 rounded-xl bg-gray-50 border-none outline-none font-bold text-[11px]">
+                        <p data-role="image-upload-status" class="hidden text-[11px] font-bold text-slate-600"></p>
                     </div>
 
                     <div class="p-3 rounded-2xl bg-gray-50/80 border border-gray-100 space-y-2">
@@ -445,52 +538,47 @@ function bindSlideEvents() {
             };
 
             if (file.size > MAX_HERO_VIDEO_BYTES) {
-                setStatus('Vidéo trop lourde (max 25 Mo). Compresse-la en MP4 (720p) pour mobile.', 'text-rose-600');
+                setStatus('Vidéo trop lourde (max 50 Mo). Compresse-la en MP4 (720p) pour mobile.', 'text-rose-600');
                 target.value = '';
                 return;
             }
 
-            if (!window.SupabaseAdapter) {
-                alert("SupabaseAdapter indisponible. Impossible d'uploader.");
-                target.value = '';
-                return;
-            }
+            setStatus('Upload Cloudinary : 0%...', 'text-slate-600');
+            target.disabled = true;
+            try {
+                const publicUrl = await uploadHeroMediaToCloudinary(file, {
+                    resourceType: 'video',
+                    onProgress: (pct) => setStatus(`Upload Cloudinary : ${pct}%...`, 'text-slate-600'),
+                });
 
-            setStatus('Upload vidéo en cours...', 'text-slate-600');
-            const base = sanitizePathSegment(file.name);
-            const path = `hero/${Date.now()}-${base}`;
-            const publicUrl = await window.SupabaseAdapter.uploadFile('site-assets', path, file);
-
-            if (!publicUrl) {
-                const err = window.SupabaseAdapter.getLastUploadError?.() || null;
-                const msg = window.SupabaseAdapter.getReadableUploadError ? window.SupabaseAdapter.getReadableUploadError(err) : "Erreur lors de l'upload vidéo.";
-                setStatus(msg, 'text-rose-600');
-                target.value = '';
-                return;
-            }
-
-            const urlInput = row.querySelector('[data-field="mediaUrl"]');
-            if (urlInput) urlInput.value = publicUrl;
-            setStatus('Vidéo importée ! Pense à cliquer sur « Enregistrer ».', 'text-emerald-600');
-            if (!row.querySelector('[data-field="posterUrl"]')?.value?.trim()) {
-                const thumbBox = row.querySelector('[data-role="preview-overlay"]')?.parentElement;
-                if (thumbBox) {
-                    const existingImg = thumbBox.querySelector('[data-role="preview-img"]');
-                    const placeholder = thumbBox.querySelector('[data-role="preview-placeholder"]');
-                    let videoEl = thumbBox.querySelector('[data-role="preview-video"]');
-                    if (existingImg) existingImg.classList.add('hidden');
-                    if (placeholder) placeholder.classList.add('hidden');
-                    if (!videoEl) {
-                        videoEl = document.createElement('video');
-                        videoEl.setAttribute('data-role', 'preview-video');
-                        videoEl.muted = true;
-                        videoEl.playsInline = true;
-                        videoEl.preload = 'metadata';
-                        videoEl.className = 'w-full h-full object-cover';
-                        thumbBox.insertBefore(videoEl, thumbBox.firstChild);
+                const urlInput = row.querySelector('[data-field="mediaUrl"]');
+                if (urlInput) urlInput.value = publicUrl;
+                setStatus('Vidéo importée sur Cloudinary ! Pense à cliquer sur « Enregistrer ».', 'text-emerald-600');
+                if (!row.querySelector('[data-field="posterUrl"]')?.value?.trim()) {
+                    const thumbBox = row.querySelector('[data-role="preview-overlay"]')?.parentElement;
+                    if (thumbBox) {
+                        const existingImg = thumbBox.querySelector('[data-role="preview-img"]');
+                        const placeholder = thumbBox.querySelector('[data-role="preview-placeholder"]');
+                        let videoEl = thumbBox.querySelector('[data-role="preview-video"]');
+                        if (existingImg) existingImg.classList.add('hidden');
+                        if (placeholder) placeholder.classList.add('hidden');
+                        if (!videoEl) {
+                            videoEl = document.createElement('video');
+                            videoEl.setAttribute('data-role', 'preview-video');
+                            videoEl.muted = true;
+                            videoEl.playsInline = true;
+                            videoEl.preload = 'metadata';
+                            videoEl.className = 'w-full h-full object-cover';
+                            thumbBox.insertBefore(videoEl, thumbBox.firstChild);
+                        }
+                        videoEl.src = publicUrl;
                     }
-                    videoEl.src = publicUrl;
                 }
+            } catch (err) {
+                setStatus(err?.message || "Erreur lors de l'upload vidéo vers Cloudinary.", 'text-rose-600');
+                target.value = '';
+            } finally {
+                target.disabled = false;
             }
             return;
         }
@@ -500,26 +588,43 @@ function bindSlideEvents() {
         const file = target.files && target.files[0];
         if (!file) return;
 
-        if (!window.SupabaseAdapter) {
-            alert("SupabaseAdapter indisponible. Impossible d'uploader.");
-            return;
-        }
+        const imgStatusEl = row.querySelector('[data-role="image-upload-status"]');
+        const setImgStatus = (text, toneClass) => {
+            if (!imgStatusEl) return;
+            imgStatusEl.textContent = text;
+            imgStatusEl.className = `text-[11px] font-bold ${toneClass}`;
+        };
 
-        const base = sanitizePathSegment(file.name);
-        const path = `hero/${Date.now()}-${base}`;
-        const publicUrl = await window.SupabaseAdapter.uploadFile('site-assets', path, file);
-
-        if (!publicUrl) {
-            const err = window.SupabaseAdapter.getLastUploadError?.() || null;
-            const msg = window.SupabaseAdapter.getReadableUploadError ? window.SupabaseAdapter.getReadableUploadError(err) : "Erreur lors de l'upload.";
-            alert(msg);
+        if (file.size > MAX_HERO_IMAGE_BYTES) {
+            setImgStatus('Image trop lourde (max 10 Mo).', 'text-rose-600');
+            target.value = '';
             return;
         }
 
         const mediaType = row.querySelector('[data-field="mediaType"]')?.value || 'image';
-        const urlInput = row.querySelector(mediaType === 'video' ? '[data-field="posterUrl"]' : '[data-field="mediaUrl"]');
-        if (urlInput) urlInput.value = publicUrl;
-        updateRowPreview(row, publicUrl);
+        setImgStatus('Upload Cloudinary : 0%...', 'text-slate-600');
+        target.disabled = true;
+        try {
+            const publicUrl = await uploadHeroMediaToCloudinary(file, {
+                resourceType: 'image',
+                onProgress: (pct) => setImgStatus(`Upload Cloudinary : ${pct}%...`, 'text-slate-600'),
+            });
+
+            const urlInput = row.querySelector(mediaType === 'video' ? '[data-field="posterUrl"]' : '[data-field="mediaUrl"]');
+            if (urlInput) urlInput.value = publicUrl;
+            updateRowPreview(row, publicUrl);
+            setImgStatus(
+                mediaType === 'video'
+                    ? 'Poster importé sur Cloudinary ! Pense à cliquer sur « Enregistrer ».'
+                    : 'Image importée sur Cloudinary ! Pense à cliquer sur « Enregistrer ».',
+                'text-emerald-600'
+            );
+        } catch (err) {
+            setImgStatus(err?.message || "Erreur lors de l'upload vers Cloudinary.", 'text-rose-600');
+            target.value = '';
+        } finally {
+            target.disabled = false;
+        }
     });
 }
 
