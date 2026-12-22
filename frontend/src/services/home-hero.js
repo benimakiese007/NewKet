@@ -48,11 +48,18 @@ function buildFallbackSlide(config) {
 
 function renderSlideHtml(slide, index, defaultDurationSeconds) {
     const isActive = index === 0;
-    const overlay = typeof slide.overlay === 'number'
+    const overlay = typeof slide.overlay === 'number' && Number.isFinite(slide.overlay)
         ? Math.min(0.85, Math.max(0, slide.overlay))
         : 0.45;
-    const edgeOverlay = Math.min(0.92, overlay + 0.35);
-    const midOverlay = Math.max(0.18, overlay * 0.7);
+    const overlayHtml = overlay > 0
+        ? (() => {
+            const edgeOverlay = Math.min(0.92, overlay + 0.35 * Math.min(1, overlay / 0.3));
+            const midOverlay = overlay * 0.7;
+            const tailOverlay = Math.min(0.65, overlay * 0.65);
+            return `<div class="hero-slide-overlay" style="background: linear-gradient(95deg, rgba(0, 0, 0, ${edgeOverlay.toFixed(3)}) 0%, rgba(0, 0, 0, ${midOverlay.toFixed(3)}) 58%, rgba(0, 0, 0, ${tailOverlay.toFixed(3)}) 100%);"></div>`;
+        })()
+        : '';
+
     const durationAttr = slide.durationSeconds ? ` data-duration-seconds="${escapeHtml(slide.durationSeconds)}"` : '';
     const mediaUrl = escapeAttrUrl(slide.mediaUrl || slide.imageUrl || '');
     const posterUrl = escapeAttrUrl(slide.posterUrl || (slide.mediaType === 'image' ? slide.mediaUrl : ''));
@@ -69,6 +76,7 @@ function renderSlideHtml(slide, index, defaultDurationSeconds) {
                 muted
                 loop
                 playsinline
+                webkit-playsinline
                 preload="none"
                 aria-hidden="true"
                 onerror="this.classList.add('hidden')"
@@ -106,21 +114,47 @@ function renderSlideHtml(slide, index, defaultDurationSeconds) {
            </p>`
         : '';
 
-    const headingId = index === 0 ? ' id="heroPrimaryTitle"' : '';
+    const slideLink = escapeAttrUrl(slide.slideLink || '');
+    const slideLinkTarget = slide.slideLinkNewTab ? ' target="_blank" rel="noopener noreferrer"' : '';
+    const slideLinkLabel = escapeHtml(slide.title || slide.badge || primaryLabel || "Ouvrir l'affiche");
+    const slideLinkHtml = slideLink
+        ? `<a href="${slideLink}" class="hero-slide-link-cover" aria-label="${slideLinkLabel}"${slideLinkTarget}></a>`
+        : '';
 
-    return `
-        <article class="hero-slide${isActive ? ' active' : ''}" data-slide-idx="${index}"${durationAttr} aria-hidden="${isActive ? 'false' : 'true'}" data-default-duration="${escapeHtml(defaultDurationSeconds)}">
-            ${mediaLayer}
-            <div class="hero-slide-overlay" style="background: linear-gradient(95deg, rgba(0, 0, 0, ${edgeOverlay}) 0%, rgba(0, 0, 0, ${midOverlay}) 58%, rgba(0, 0, 0, ${Math.min(0.65, overlay * 0.65)}) 100%);"></div>
+    const hasCopy = Boolean(badgeHtml || titleHtml || subtitleHtml || secondaryCtaHtml);
+    const hasPrimaryCta = Boolean(primaryCtaHtml);
+    const isMediaOnly = !hasCopy && !hasPrimaryCta;
+    const isCtaOnly = !hasCopy && hasPrimaryCta;
+
+    const headingId = index === 0 ? ' id="heroPrimaryTitle"' : '';
+    const slideClasses = [
+        'hero-slide',
+        isActive ? 'active' : '',
+        isMediaOnly ? 'hero-slide--media-only' : '',
+        isCtaOnly ? 'hero-slide--cta-only' : '',
+        slideLink ? 'hero-slide--clickable' : ''
+    ].filter(Boolean).join(' ');
+
+    const contentHtml = isMediaOnly
+        ? ''
+        : `
             <div class="hero-slide-content">
-                <div class="hero-slide-copy"${headingId}>
+                ${hasCopy ? `<div class="hero-slide-copy"${headingId}>
                     ${badgeHtml}
                     ${titleHtml}
                     ${subtitleHtml}
                     ${secondaryCtaHtml}
-                </div>
-                ${primaryCtaHtml ? `<div class="hero-slide-actions">${primaryCtaHtml}</div>` : ''}
+                </div>` : ''}
+                ${hasPrimaryCta ? `<div class="hero-slide-actions">${primaryCtaHtml}</div>` : ''}
             </div>
+        `;
+
+    return `
+        <article class="${slideClasses}" data-slide-idx="${index}"${durationAttr} aria-hidden="${isActive ? 'false' : 'true'}" data-default-duration="${escapeHtml(defaultDurationSeconds)}">
+            ${mediaLayer}
+            ${overlayHtml}
+            ${slideLinkHtml}
+            ${contentHtml}
         </article>
     `;
 }

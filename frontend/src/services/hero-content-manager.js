@@ -85,7 +85,8 @@ function normalizeSlide(rawSlide, fallbackContent, baseContent) {
         Object.prototype.hasOwnProperty.call(s, 'subtitle') ||
         Object.prototype.hasOwnProperty.call(s, 'badge') ||
         Object.prototype.hasOwnProperty.call(s, 'primaryCta') ||
-        Object.prototype.hasOwnProperty.call(s, 'secondaryCta');
+        Object.prototype.hasOwnProperty.call(s, 'secondaryCta') ||
+        Object.prototype.hasOwnProperty.call(s, 'slideLink');
 
     const fallbackTitle = buildLegacyTitle(fallbackContent, baseContent);
     const rawPrimary = s.primaryCta && typeof s.primaryCta === 'object' ? s.primaryCta : null;
@@ -115,6 +116,9 @@ function normalizeSlide(rawSlide, fallbackContent, baseContent) {
             supplierOnly: true
         };
 
+    const hasExplicitOverlay = s.overlay !== '' && s.overlay != null;
+    const overlay = hasExplicitOverlay ? clampNumber(s.overlay, 0, 0.85, 0) : 0.45;
+
     return {
         id: safeString(s.id).trim() || '',
         active: s.active !== false,
@@ -123,7 +127,9 @@ function normalizeSlide(rawSlide, fallbackContent, baseContent) {
         // Keep imageUrl populated for backward compatibility with older consumers
         imageUrl: mediaType === 'image' ? mediaUrl : (posterUrl || ''),
         posterUrl,
-        overlay: clampNumber(s.overlay, 0, 0.85, 0.45),
+        overlay,
+        slideLink: sanitizeHref(s.slideLink || s.linkUrl || ''),
+        slideLinkNewTab: Boolean(s.slideLinkNewTab),
         badge: hasCustomCopy ? safeString(s.badge).trim() : '',
         title: hasCustomCopy ? safeString(s.title).trim() : fallbackTitle,
         subtitle: hasCustomCopy

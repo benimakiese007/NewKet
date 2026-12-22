@@ -104,7 +104,7 @@ const HeroSlider = {
         this.pagination.classList.remove('hidden');
         this.pagination.innerHTML = this.slides.map((_, idx) => {
             const isActive = idx === this.currentIndex;
-            return `<button type="button" class="hero-dot${isActive ? ' active' : ''}" data-hero-dot="${idx}" aria-label="Slide ${idx + 1}" aria-current="${isActive ? 'true' : 'false'}"><span class="hero-dot-progress"></span></button>`;
+            return `<button type="button" class="hero-dot${isActive ? ' active' : ''}" data-hero-dot="${idx}" aria-label="Slide ${idx + 1}" aria-current="${isActive ? 'true' : 'false'}"><span class="hero-dot-track"><span class="hero-dot-progress"></span></span></button>`;
         }).join('');
     },
 

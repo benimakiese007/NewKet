@@ -28,6 +28,22 @@ function escapeAttr(value) {
         .replace(/>/g, '&gt;');
 }
 
+function formatOverlayLabel(val) {
+    const pct = Math.round(Math.min(0.85, Math.max(0, Number(val) || 0)) * 100);
+    return pct === 0 ? '0% (sans voile)' : `${pct}%`;
+}
+
+function makePreviewOverlayStyle(val) {
+    const overlay = Math.min(0.85, Math.max(0, Number(val) || 0));
+    if (overlay <= 0) return 'display:none;';
+    const edgeOverlay = Math.min(0.92, overlay + 0.35 * Math.min(1, overlay / 0.3));
+    const midOverlay = overlay * 0.7;
+    const tailOverlay = Math.min(0.65, overlay * 0.65);
+    return `background: linear-gradient(95deg, rgba(0,0,0,${edgeOverlay.toFixed(3)}) 0%, rgba(0,0,0,${midOverlay.toFixed(3)}) 58%, rgba(0,0,0,${tailOverlay.toFixed(3)}) 100%);`;
+}
+
+const MAX_HERO_VIDEO_BYTES = 25 * 1024 * 1024; // 25 MB safety cap
+
 function makeSlideRow(slide, index, total) {
     const mediaType = slide.mediaType === 'video' ? 'video' : 'image';
     const mediaUrl = slide.mediaUrl || slide.imageUrl || '';
@@ -35,9 +51,12 @@ function makeSlideRow(slide, index, total) {
     const previewSource = mediaType === 'video' ? posterUrl : mediaUrl;
     const img = previewSource ? getOptimizedImageUrl(previewSource) : '';
     const imgSrcSet = previewSource ? buildResponsiveImageSrcSet(previewSource, [120, 180, 240], { quality: 75 }) : '';
-    const overlay = typeof slide.overlay === 'number' ? slide.overlay : 0.45;
+    const hasExplicitOverlay = slide.overlay !== '' && slide.overlay != null && Number.isFinite(Number(slide.overlay));
+    const overlay = hasExplicitOverlay ? Math.min(0.85, Math.max(0, Number(slide.overlay))) : 0.45;
     const active = slide.active !== false;
     const durationVal = slide.durationSeconds != null && slide.durationSeconds !== '' ? slide.durationSeconds : '';
+    const slideLink = slide.slideLink || '';
+    const slideLinkNewTab = Boolean(slide.slideLinkNewTab);
     const primary = slide.primaryCta || {};
     const secondary = slide.secondaryCta || {};
 
@@ -71,22 +90,25 @@ function makeSlideRow(slide, index, total) {
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <!-- Media preview + type/url/poster -->
+                <!-- Media preview + type/url/poster/overlay -->
                 <div class="lg:col-span-5 space-y-3">
                     <div class="flex items-start gap-3">
                         <div class="w-24 h-16 rounded-2xl overflow-hidden bg-slate-900 border border-gray-200 flex-shrink-0 flex items-center justify-center relative">
                             ${img
                                 ? `<img data-role="preview-img" src="${escapeAttr(img)}"${imgSrcSet ? ` srcset="${escapeAttr(imgSrcSet)}" sizes="96px"` : ''} alt="" class="w-full h-full object-cover" referrerpolicy="no-referrer" crossorigin="anonymous">`
-                                : `<img data-role="preview-img" src="" alt="" class="hidden w-full h-full object-cover" referrerpolicy="no-referrer" crossorigin="anonymous">
-                                   <span data-role="preview-placeholder" class="text-[10px] font-bold text-gray-400 uppercase">${mediaType === 'video' ? 'Vidéo' : 'Image'}</span>`
+                                : (mediaType === 'video' && mediaUrl
+                                    ? `<video data-role="preview-video" src="${escapeAttr(mediaUrl)}" muted playsinline preload="metadata" class="w-full h-full object-cover"></video>`
+                                    : `<img data-role="preview-img" src="" alt="" class="hidden w-full h-full object-cover" referrerpolicy="no-referrer" crossorigin="anonymous">
+                                       <span data-role="preview-placeholder" class="text-[10px] font-bold text-gray-400 uppercase">${mediaType === 'video' ? 'Vidéo' : 'Image'}</span>`)
                             }
+                            <div data-role="preview-overlay" class="absolute inset-0 pointer-events-none" style="${escapeAttr(makePreviewOverlayStyle(overlay))}"></div>
                         </div>
                         <div class="flex-1 grid grid-cols-2 gap-2">
                             <div class="space-y-1">
                                 <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Média</label>
                                 <select data-field="mediaType" class="w-full px-3 py-2.5 rounded-xl bg-gray-50 border-none outline-none focus:ring-2 focus:ring-black font-bold text-xs">
                                     <option value="image"${mediaType === 'image' ? ' selected' : ''}>Image</option>
-                                    <option value="video"${mediaType === 'video' ? ' selected' : ''}>Vidéo (URL)</option>
+                                    <option value="video"${mediaType === 'video' ? ' selected' : ''}>Vidéo (URL / Upload)</option>
                                 </select>
                             </div>
                             <div class="space-y-1">
@@ -104,8 +126,15 @@ function makeSlideRow(slide, index, total) {
                         </label>
                         <input data-field="mediaUrl" type="text"
                             class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border-none outline-none focus:ring-2 focus:ring-black transition-all font-mono text-xs"
-                            placeholder="${mediaType === 'video' ? 'https://res.cloudinary.com/.../clip.mp4' : 'https://... ou upload ci-dessous'}"
+                            placeholder="${mediaType === 'video' ? 'https://.../clip.mp4 ou upload ci-dessous' : 'https://... ou upload ci-dessous'}"
                             value="${escapeAttr(mediaUrl)}">
+                    </div>
+
+                    <div data-role="video-upload-group" class="space-y-1${mediaType === 'video' ? '' : ' hidden'}">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Uploader Vidéo (MP4 / WebM, max 25 Mo)</label>
+                        <input data-field="uploadVideo" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v,.ogg"
+                            class="w-full px-3 py-2 rounded-xl bg-gray-50 border-none outline-none font-bold text-[11px]">
+                        <p data-role="video-upload-status" class="hidden text-[11px] font-bold text-slate-600"></p>
                     </div>
 
                     <div data-role="poster-group" class="space-y-1${mediaType === 'video' ? '' : ' hidden'}">
@@ -116,37 +145,54 @@ function makeSlideRow(slide, index, total) {
                             value="${escapeAttr(posterUrl)}">
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="space-y-1">
-                            <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                                ${mediaType === 'video' ? 'Uploader Poster' : 'Uploader Image'}
-                            </label>
-                            <input data-field="upload" type="file" accept="image/png,image/jpeg,image/webp"
-                                class="w-full px-3 py-2 rounded-xl bg-gray-50 border-none outline-none font-bold text-[11px]">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                            ${mediaType === 'video' ? 'Uploader Poster (image)' : 'Uploader Image'}
+                        </label>
+                        <input data-field="upload" type="file" accept="image/png,image/jpeg,image/webp"
+                            class="w-full px-3 py-2 rounded-xl bg-gray-50 border-none outline-none font-bold text-[11px]">
+                    </div>
+
+                    <div class="p-3 rounded-2xl bg-gray-50/80 border border-gray-100 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="text-[10px] font-black uppercase tracking-widest text-gray-500">Voile sombre (overlay)</label>
+                            <span data-role="overlay-value" class="text-[11px] font-black text-slate-900">${escapeAttr(formatOverlayLabel(overlay))}</span>
                         </div>
-                        <div class="space-y-1">
-                            <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Overlay sombre (0 – 0.85)</label>
-                            <input data-field="overlay" type="number" step="0.05" min="0" max="0.85"
-                                class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border-none outline-none focus:ring-2 focus:ring-black transition-all font-bold text-xs"
-                                value="${escapeAttr(overlay)}">
-                        </div>
+                        <input data-field="overlay" type="range" step="0.05" min="0" max="0.85"
+                            class="w-full accent-slate-900 cursor-pointer"
+                            value="${escapeAttr(overlay)}">
+                        <p class="text-[10px] text-gray-400 font-medium">Mets à <strong>0%</strong> pour afficher l'affiche ou la vidéo sans aucun assombrissement.</p>
                     </div>
                 </div>
 
-                <!-- Content + Buttons -->
+                <!-- Slide Link + Optional Content & Buttons -->
                 <div class="lg:col-span-7 space-y-3">
+                    <div class="p-3.5 rounded-2xl bg-gray-50/80 border border-gray-100 space-y-2">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-gray-600">Lien au clic sur toute la slide (optionnel — pub / affiche payante)</label>
+                        <input data-field="slideLink" type="text"
+                            class="w-full px-4 py-2.5 rounded-xl bg-white border border-gray-200 outline-none focus:ring-2 focus:ring-black transition-all font-mono text-xs"
+                            placeholder="/shop/nom-boutique, /catalog ou https://..."
+                            value="${escapeAttr(slideLink)}">
+                        <label class="inline-flex items-center gap-2 text-[11px] font-bold text-gray-500 cursor-pointer select-none">
+                            <input data-field="slideLinkNewTab" type="checkbox" ${slideLinkNewTab ? 'checked' : ''} class="w-3.5 h-3.5 accent-slate-900 rounded">
+                            Ouvrir dans un nouvel onglet (utile pour un lien externe)
+                        </label>
+                    </div>
+
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest pt-1">Textes et boutons (tous optionnels — laisse vide pour afficher uniquement le média)</p>
+
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="space-y-1">
                             <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Badge</label>
                             <input data-field="badge" type="text"
                                 class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border-none outline-none focus:ring-2 focus:ring-black font-bold text-xs"
-                                placeholder="Promo / Nouveau" value="${escapeAttr(slide.badge || '')}">
+                                placeholder="Optionnel" value="${escapeAttr(slide.badge || '')}">
                         </div>
                         <div class="sm:col-span-2 space-y-1">
                             <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Titre de la slide</label>
                             <input data-field="title" type="text"
                                 class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border-none outline-none focus:ring-2 focus:ring-black font-bold text-xs"
-                                placeholder="Ex: Ventes Flash -40%" value="${escapeAttr(slide.title || '')}">
+                                placeholder="Optionnel" value="${escapeAttr(slide.title || '')}">
                         </div>
                     </div>
 
@@ -154,7 +200,7 @@ function makeSlideRow(slide, index, total) {
                         <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Sous-titre / accroche courte</label>
                         <input data-field="subtitle" type="text"
                             class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border-none outline-none focus:ring-2 focus:ring-black font-medium text-xs"
-                            placeholder="1 à 2 lignes courtes, lisibles sur mobile" value="${escapeAttr(slide.subtitle || '')}">
+                            placeholder="Optionnel (1 à 2 lignes courtes)" value="${escapeAttr(slide.subtitle || '')}">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -162,7 +208,7 @@ function makeSlideRow(slide, index, total) {
                             <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Bouton principal (Label)</label>
                             <input data-field="primaryCtaLabel" type="text"
                                 class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border-none outline-none focus:ring-2 focus:ring-black font-bold text-xs"
-                                placeholder="Voir" value="${escapeAttr(primary.label || '')}">
+                                placeholder="Optionnel (ex: Voir)" value="${escapeAttr(primary.label || '')}">
                         </div>
                         <div class="space-y-1">
                             <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Bouton principal (Lien)</label>
@@ -183,7 +229,7 @@ function makeSlideRow(slide, index, total) {
                             <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Lien 2 (Label)</label>
                             <input data-field="secondaryCtaLabel" type="text"
                                 class="w-full px-4 py-2.5 rounded-xl bg-gray-50 border-none outline-none focus:ring-2 focus:ring-black font-bold text-xs"
-                                placeholder="Vendre sur NewKet" value="${escapeAttr(secondary.label || '')}">
+                                placeholder="Optionnel" value="${escapeAttr(secondary.label || '')}">
                         </div>
                         <div class="space-y-1">
                             <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Lien 2 (URL)</label>
@@ -245,7 +291,8 @@ function getSlidesFromDom() {
         const mediaType = row.querySelector('[data-field="mediaType"]')?.value === 'video' ? 'video' : 'image';
         const mediaUrl = row.querySelector('[data-field="mediaUrl"]')?.value?.trim() || '';
         const posterUrl = row.querySelector('[data-field="posterUrl"]')?.value?.trim() || '';
-        const overlayRaw = Number(row.querySelector('[data-field="overlay"]')?.value);
+        const overlayInput = row.querySelector('[data-field="overlay"]');
+        const overlayRaw = overlayInput && overlayInput.value !== '' ? Number(overlayInput.value) : 0;
         const durationRaw = row.querySelector('[data-field="durationSeconds"]')?.value?.trim() || '';
         const durationNum = durationRaw === '' ? null : Number(durationRaw);
         const durationSeconds = durationNum != null && Number.isFinite(durationNum) && durationNum >= 2
@@ -258,7 +305,9 @@ function getSlidesFromDom() {
             mediaUrl,
             imageUrl: mediaType === 'image' ? mediaUrl : posterUrl,
             posterUrl: mediaType === 'video' ? posterUrl : mediaUrl,
-            overlay: Number.isFinite(overlayRaw) ? Math.min(0.85, Math.max(0, overlayRaw)) : 0.45,
+            overlay: Number.isFinite(overlayRaw) ? Math.min(0.85, Math.max(0, overlayRaw)) : 0,
+            slideLink: row.querySelector('[data-field="slideLink"]')?.value?.trim() || '',
+            slideLinkNewTab: Boolean(row.querySelector('[data-field="slideLinkNewTab"]')?.checked),
             badge: row.querySelector('[data-field="badge"]')?.value?.trim() || '',
             title: row.querySelector('[data-field="title"]')?.value?.trim() || '',
             subtitle: row.querySelector('[data-field="subtitle"]')?.value?.trim() || '',
@@ -349,6 +398,18 @@ function bindSlideEvents() {
         render(readFormIntoConfig(HeroContentManager.getConfig(), slides));
     });
 
+    list.addEventListener('input', (e) => {
+        const target = e.target;
+        if (target?.getAttribute?.('data-field') !== 'overlay') return;
+        const row = target.closest('[data-slide-index]');
+        if (!row) return;
+        const val = Math.min(0.85, Math.max(0, Number(target.value) || 0));
+        const label = row.querySelector('[data-role="overlay-value"]');
+        if (label) label.textContent = formatOverlayLabel(val);
+        const previewOverlay = row.querySelector('[data-role="preview-overlay"]');
+        if (previewOverlay) previewOverlay.setAttribute('style', makePreviewOverlayStyle(val));
+    });
+
     list.addEventListener('change', async (e) => {
         const target = e.target;
         const row = target?.closest?.('[data-slide-index]');
@@ -365,6 +426,71 @@ function bindSlideEvents() {
             const mediaType = row.querySelector('[data-field="mediaType"]')?.value || 'image';
             if ((mediaType === 'image' && field === 'mediaUrl') || (mediaType === 'video' && field === 'posterUrl')) {
                 updateRowPreview(row, target.value.trim());
+            } else if (mediaType === 'video' && field === 'mediaUrl' && !row.querySelector('[data-field="posterUrl"]')?.value?.trim()) {
+                const slides = getSlidesFromDom();
+                render(readFormIntoConfig(HeroContentManager.getConfig(), slides));
+            }
+            return;
+        }
+
+        if (field === 'uploadVideo') {
+            const file = target.files && target.files[0];
+            if (!file) return;
+
+            const statusEl = row.querySelector('[data-role="video-upload-status"]');
+            const setStatus = (text, toneClass) => {
+                if (!statusEl) return;
+                statusEl.textContent = text;
+                statusEl.className = `text-[11px] font-bold ${toneClass}`;
+            };
+
+            if (file.size > MAX_HERO_VIDEO_BYTES) {
+                setStatus('Vidéo trop lourde (max 25 Mo). Compresse-la en MP4 (720p) pour mobile.', 'text-rose-600');
+                target.value = '';
+                return;
+            }
+
+            if (!window.SupabaseAdapter) {
+                alert("SupabaseAdapter indisponible. Impossible d'uploader.");
+                target.value = '';
+                return;
+            }
+
+            setStatus('Upload vidéo en cours...', 'text-slate-600');
+            const base = sanitizePathSegment(file.name);
+            const path = `hero/${Date.now()}-${base}`;
+            const publicUrl = await window.SupabaseAdapter.uploadFile('site-assets', path, file);
+
+            if (!publicUrl) {
+                const err = window.SupabaseAdapter.getLastUploadError?.() || null;
+                const msg = window.SupabaseAdapter.getReadableUploadError ? window.SupabaseAdapter.getReadableUploadError(err) : "Erreur lors de l'upload vidéo.";
+                setStatus(msg, 'text-rose-600');
+                target.value = '';
+                return;
+            }
+
+            const urlInput = row.querySelector('[data-field="mediaUrl"]');
+            if (urlInput) urlInput.value = publicUrl;
+            setStatus('Vidéo importée ! Pense à cliquer sur « Enregistrer ».', 'text-emerald-600');
+            if (!row.querySelector('[data-field="posterUrl"]')?.value?.trim()) {
+                const thumbBox = row.querySelector('[data-role="preview-overlay"]')?.parentElement;
+                if (thumbBox) {
+                    const existingImg = thumbBox.querySelector('[data-role="preview-img"]');
+                    const placeholder = thumbBox.querySelector('[data-role="preview-placeholder"]');
+                    let videoEl = thumbBox.querySelector('[data-role="preview-video"]');
+                    if (existingImg) existingImg.classList.add('hidden');
+                    if (placeholder) placeholder.classList.add('hidden');
+                    if (!videoEl) {
+                        videoEl = document.createElement('video');
+                        videoEl.setAttribute('data-role', 'preview-video');
+                        videoEl.muted = true;
+                        videoEl.playsInline = true;
+                        videoEl.preload = 'metadata';
+                        videoEl.className = 'w-full h-full object-cover';
+                        thumbBox.insertBefore(videoEl, thumbBox.firstChild);
+                    }
+                    videoEl.src = publicUrl;
+                }
             }
             return;
         }
@@ -411,11 +537,13 @@ async function boot() {
             mediaUrl: '',
             imageUrl: '',
             posterUrl: '',
-            overlay: 0.45,
+            overlay: 0,
+            slideLink: '',
+            slideLinkNewTab: false,
             badge: '',
             title: '',
             subtitle: '',
-            primaryCta: { label: 'Voir', href: '/catalog' },
+            primaryCta: { label: '', href: '' },
             secondaryCta: { prefix: '', label: '', href: '', supplierOnly: false },
             durationSeconds: null
         });

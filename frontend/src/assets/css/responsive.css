@@ -40,7 +40,7 @@ canvas {
 /* Touch targets minimaux — accessibilité mobile */
 @media (max-width: 768px) {
 
-    button,
+    button:not(.hero-dot),
     a,
     input[type="submit"],
     input[type="button"],
