@@ -1186,6 +1186,32 @@ const ComponentLoader = {
      * (iOS swipe-back). Does NOT re-bind any listeners — only updates visibility.
      * Safe to call multiple times.
      */
+    getNativeHeaderTitle(path = window.location.pathname) {
+        const p = String(path || '/').toLowerCase().replace(/\/+$/, '') || '/';
+        if (p === '/' || p === '/index' || p === '/index.html') return 'Accueil';
+        if (p.includes('/catalog')) return 'Catalogue';
+        if (p.includes('/shops')) return 'Boutiques';
+        if (p.includes('/shop')) return 'Boutique';
+        if (p.includes('/product')) return 'Article';
+        if (p.includes('/publish')) return 'Publier';
+        if (p.includes('/favorites')) return 'Favoris';
+        if (p.includes('/notifications')) return 'Notifications';
+        if (p.includes('/settings')) return 'Paramètres';
+        if (p.includes('/support')) return 'Support';
+        if (p.includes('/faq')) return 'FAQ';
+        if (p.includes('/about')) return 'À propos';
+        if (p.includes('/seller-onboarding')) return 'Inscription vendeur';
+        if (p.includes('/seller')) return 'Devenir vendeur';
+        if (p.includes('/achat')) return 'Commande';
+        if (p.includes('/customer-dashboard')) return 'Mon compte';
+        if (p.includes('/vendor-dashboard')) return 'Espace vendeur';
+        if (p.includes('/promo')) return 'Promotions';
+        if (p.includes('/privacy')) return 'Confidentialité';
+        if (p.includes('/terms')) return 'CGV';
+        if (p.includes('/mentions-legales')) return 'Mentions légales';
+        return '';
+    },
+
     syncNativeHeaderButtonsVisibility() {
         if (!isLiquidGlassIOS()) return;
         const plugin = window.Capacitor?.Plugins?.NativeHeaderButtons;
@@ -1196,26 +1222,38 @@ const ComponentLoader = {
         // Admin pages are managed exclusively by AdminNavbar (avoid double native overlays).
         if (isAdmin) {
             plugin.hide().catch(() => {});
+            plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
             return;
         }
         const isDashboard = path.includes('-dashboard') || path.includes('dashboard');
         const isAchat     = path.includes('/achat');
-        const isMinimal   = path.includes('/login') || path.includes('/choose-role') || path.includes('/payment-success') || path.includes('/payment-cancel');
+        const isLogin     = path.includes('/login');
+        const isMinimal   = path.includes('/choose-role') || path.includes('/payment-success') || path.includes('/payment-cancel');
 
         if (isDashboard && !document.documentElement.classList.contains('has-native-glass-header')) {
             plugin.hide().catch(() => {});
             return;
         }
 
+        if (isLogin) {
+            plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
+            plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: '' }).catch(() => {});
+            return;
+        }
+
         if (isMinimal) {
-            // Minimal pages (login, etc.) don't have header buttons
+            // Minimal pages (choose-role, payment-success/cancel) don't have header buttons
+            plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
             plugin.hide().catch(() => {});
             return;
         }
 
+        const title = this.getNativeHeaderTitle(path);
+
         if (isAchat) {
             // Page achat: vrai Liquid Glass natif iOS bouton retour (chevron.backward) uniquement
-            plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward' }).catch(() => {});
+            plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
+            plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title }).catch(() => {});
             return;
         }
 
@@ -1224,7 +1262,8 @@ const ComponentLoader = {
             : 'magnifyingglass';
 
         // Re-show buttons — pagehide/beforeunload had hidden them
-        plugin.show({ showLeft: true, showRight: true, rightIcon }).catch(() => {});
+        plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
+        plugin.show({ showLeft: true, showRight: true, rightIcon, title }).catch(() => {});
     },
 
     /**
@@ -1345,7 +1384,9 @@ const ComponentLoader = {
         }
         const isDashboard = path.includes('-dashboard') || path.includes('dashboard');
         const isAchat     = path.includes('/achat');
-        const isMinimal   = path.includes('/login') || path.includes('/choose-role') || path.includes('/payment-success') || path.includes('/payment-cancel');
+        const isLogin     = path.includes('/login');
+        const isMinimal   = path.includes('/choose-role') || path.includes('/payment-success') || path.includes('/payment-cancel');
+        const pageTitle   = this.getNativeHeaderTitle(path);
 
         logGlass(`Init sur ${path} (dashboard=${isDashboard}, admin=${isAdmin}, achat=${isAchat}, minimal=${isMinimal})`);
 
@@ -1378,8 +1419,8 @@ const ComponentLoader = {
             }
         } catch (_) {}
 
-        // TabBar interdite sur les dashboards, l'admin et les pages minimales (exactement comme tous les autres supports)
-        const isTabBarForbidden = isMinimal || isDashboard || isAchat || isPublishPath(path);
+        // TabBar interdite sur les dashboards, l'admin, login et les pages minimales
+        const isTabBarForbidden = isMinimal || isLogin || isDashboard || isAchat || isPublishPath(path);
         const rightIcon = isDashboard
             ? 'rectangle.portrait.and.arrow.right'
             : 'magnifyingglass';
@@ -1401,12 +1442,20 @@ const ComponentLoader = {
             if (isOverlayOpen) {
                 // Important : marquer l'overlay actif pour que _showButtons() réaffiche les boutons dès sa fermeture.
                 _isOverlayActive = true;
+                plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
+            } else if (isLogin) {
+                plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
+                plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: '' })
+                    .then(r => logGlass(`Header login show → ${JSON.stringify(r)}`))
+                    .catch(e => logGlass(`Header login erreur : ${e?.message || e}`, 'warn'));
             } else if (isAchat) {
-                plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward' })
+                plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
+                plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: pageTitle })
                     .then(r => logGlass(`Header achat show → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header achat erreur : ${e?.message || e}`, 'warn'));
             } else if (!isMinimal) {
-                plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal', rightIcon })
+                plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
+                plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal', rightIcon, title: pageTitle })
                     .then(r => logGlass(`Header show(${rightIcon}) → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header erreur : ${e?.message || e}`, 'warn'));
             }
@@ -1543,13 +1592,15 @@ const ComponentLoader = {
             const isToast = !!document.getElementById('dt-chat-toast-pill');
             const isDebugPanel = (document.getElementById('nk-debug-panel') && document.getElementById('nk-debug-panel').style.display !== 'none');
             const mainMenuOpen = isMainMobileMenuOpen();
+            // Désactiver le flou topEdgeEffect dès qu'un menu latéral, tiroir ou modale est ouvert
+            plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
             if (isDashboard && window.SidebarManager?.state?.isDrawerOpen
                 && !isModal && !isSuccessOverlay && !isCallOverlay && !isToast && !isDebugPanel) {
                 _isOverlayActive = true;
                 _lastCloseConfigKey = 'dashboard_sidebar';
                 _hideCloseButton();
                 plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal',
-                    rightIcon: 'rectangle.portrait.and.arrow.right' }).catch(() => {});
+                    rightIcon: 'rectangle.portrait.and.arrow.right', title: pageTitle }).catch(() => {});
                 return;
             }
             // 🍏 Menu principal ouvert (iOS 26+) : afficher le vrai xmark Liquid Glass natif
@@ -1602,10 +1653,17 @@ const ComponentLoader = {
             _lastCloseConfigKey = '';
             _hideCloseButton();
             const currentIsAchat = window.location.pathname.includes('/achat');
-            if (currentIsAchat) {
-                plugin.update({ showLeft: true, showRight: false, leftIcon: 'chevron.backward' }).catch(() => {});
+            const currentIsLogin = window.location.pathname.includes('/login');
+            const currentTitle = this.getNativeHeaderTitle(window.location.pathname);
+            if (currentIsLogin) {
+                plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
+                plugin.update({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: '' }).catch(() => {});
+            } else if (currentIsAchat) {
+                plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
+                plugin.update({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: currentTitle }).catch(() => {});
             } else if (!isMinimal) {
-                plugin.update({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal', rightIcon }).catch(() => {});
+                plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
+                plugin.update({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal', rightIcon, title: currentTitle }).catch(() => {});
             }
             if (!isTabBarForbidden) {
                 window.Capacitor?.Plugins?.NativeTabBar?.show?.().catch(() => {});
@@ -1674,6 +1732,11 @@ const ComponentLoader = {
         // -- Wire burger tap --> open mobile menu -------------------------
         const handleBackAction = () => {
             const currentPath = window.location.pathname;
+            if (currentPath.includes('/login')) {
+                const home = (typeof window.resolvePath === 'function') ? window.resolvePath('') : '/';
+                window.location.href = home || '/';
+                return;
+            }
             const isAchat = currentPath.includes('/achat');
             if (isAchat) {
                 let orderId = '';

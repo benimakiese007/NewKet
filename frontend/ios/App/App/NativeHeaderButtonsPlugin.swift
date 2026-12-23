@@ -25,6 +25,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "update",    returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "showClose", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hideClose", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setTopEdgeEffect", returnType: CAPPluginReturnPromise),
     ]
 
     @objc func getVisualDiagnostics(_ call: CAPPluginCall) {
@@ -369,6 +370,22 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
             self.applyConfig(updated, animated: true)
             call.resolve()
+        }
+    }
+
+    @objc func setTopEdgeEffect(_ call: CAPPluginCall) {
+        guard #available(iOS 26.0, *) else {
+            call.resolve(["applied": false])
+            return
+        }
+        let hidden = call.getBool("hidden") ?? false
+        DispatchQueue.main.async { [weak self] in
+            guard let scrollView = self?.bridge?.webView?.scrollView else {
+                call.resolve(["applied": false])
+                return
+            }
+            scrollView.topEdgeEffect.isHidden = hidden
+            call.resolve(["applied": true, "hidden": hidden])
         }
     }
 
