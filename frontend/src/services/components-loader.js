@@ -1592,6 +1592,7 @@ const ComponentLoader = {
             const panel = info?.panel || document.getElementById('mobileMenu');
             const btn = info?.closeBtn || document.getElementById('closeMobileMenu');
             const payload = { position: 'top-right', icon: 'xmark', size: 42 };
+            logGlass(`showClose drawer=${info?.type || 'none'} hasBtn=${!!btn} id=${btn?.id || ''}`);
             if (panel && btn) {
                 try {
                     const panelRect = panel.getBoundingClientRect();

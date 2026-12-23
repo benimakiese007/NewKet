@@ -3434,6 +3434,21 @@ html.is-liquid-glass .mobile-menu-header a[aria-label*="accueil" i]::after {
   letter-spacing: -0.01em;
 }
 
+/* iOS 26+ Liquid Glass : en-têtes Favoris / Notifications / Panier en blanc pur avec texte noir (Équipe 1 uniquement) */
+html.is-liquid-glass #favoritesSlideOver > div:first-child,
+html.is-liquid-glass #notificationsSlideOver > div:first-child,
+html.is-liquid-glass #cartSlideOver > div:first-child {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+html.is-liquid-glass #favoritesSlideOver > div:first-child *,
+html.is-liquid-glass #notificationsSlideOver > div:first-child *,
+html.is-liquid-glass #cartSlideOver > div:first-child * {
+  color: #111827 !important;
+}
+
 /* iOS 26+ Liquid Glass : boutons d'action Favoris (corbeille) et Notifications (tout cocher) en sphère verre dépoli */
 html.is-liquid-glass #favoritesSlideOver button[onclick*="clearAll" i],
 html.is-liquid-glass #favoritesSlideOver button[title*="Vider" i],
@@ -3450,12 +3465,12 @@ html.is-liquid-glass #notificationsSlideOver button[aria-label*="lu" i] {
   min-height: 38px !important;
   border-radius: 9999px !important;
   padding: 0 !important;
-  background: rgba(255, 255, 255, 0.22) !important;
+  background: rgba(15, 23, 42, 0.08) !important;
   -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
   backdrop-filter: blur(22px) saturate(180%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.36) !important;
-  box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.55), 0 4px 12px rgba(0, 0, 0, 0.22) !important;
-  color: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.7), 0 4px 12px rgba(0, 0, 0, 0.10) !important;
+  color: #111827 !important;
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
