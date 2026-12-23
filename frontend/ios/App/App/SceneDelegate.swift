@@ -63,7 +63,7 @@ open class NewKetBridgeViewController: CAPBridgeViewController, WKNavigationDele
             webView.scrollView.contentInsetAdjustmentBehavior = .never
             if #available(iOS 26.0, *) {
                 webView.scrollView.topEdgeEffect.style = .soft
-                webView.scrollView.topEdgeEffect.isHidden = false
+                webView.scrollView.topEdgeEffect.isHidden = true
             }
             // Chain navigation delegate: save Capacitor's delegate, then take over
             self.capacitorNavigationDelegate = webView.navigationDelegate

@@ -3303,6 +3303,10 @@ html.is-liquid-glass #header-placeholder {
   min-height: calc(env(safe-area-inset-top, 0px) + 64px) !important;
 }
 
+html.is-liquid-glass #header-fallback {
+  display: none !important;
+}
+
 /* iOS 26+ Liquid Glass : en-tête HTML sans fond opaque ni bordure — seuls les boutons natifs flottent au-dessus du contenu avec le scrollEdgeEffect (.soft).
    Web, Android et iOS < 26 conservent le header HTML complet intact. */
 html.is-liquid-glass nav.bg-newket-header:not(#checkout-progress),

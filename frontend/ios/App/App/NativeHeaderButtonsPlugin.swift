@@ -263,14 +263,8 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     private func updateScrollBackdropAlpha() {
         guard #available(iOS 16.0, *),
               let headerView = self.overlayView as? NativeHeaderButtonsView else { return }
-        if topEdgeEffectHidden {
-            headerView.setScrollBlurAlpha(0)
-            return
-        }
-        let offsetY = self.bridge?.webView?.scrollView.contentOffset.y ?? 0
-        // Scroll 0 -> 0 (aucun flou), scroll 24pt+ -> 1 (flou doux progressif)
-        let progress = max(0, min(1, offsetY / 24.0))
-        headerView.setScrollBlurAlpha(progress)
+        // Désactivé : le flou blanc dégradé CSS (#nk-ios26-scroll-blur) est l'unique calque sur Équipe 1.
+        headerView.setScrollBlurAlpha(0)
     }
 
     // MARK: - show
