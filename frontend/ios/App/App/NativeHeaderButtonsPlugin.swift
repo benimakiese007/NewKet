@@ -255,7 +255,9 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                     return
                 }
                 let icon = overlay.leftIconName
-                if icon.contains("chevron") || icon.contains("arrow") {
+                if icon == "house" {
+                    self?.notifyListeners("homeTap", data: [:])
+                } else if icon.contains("chevron") || icon.contains("arrow") {
                     self?.notifyListeners("backTap", data: ["icon": icon])
                 } else {
                     self?.notifyListeners("burgerTap", data: ["icon": icon])

@@ -1217,8 +1217,8 @@ const ComponentLoader = {
         if (p.includes('/seller-onboarding')) return 'Inscription vendeur';
         if (p.includes('/seller')) return 'Devenir vendeur';
         if (p.includes('/achat')) return 'Commande';
-        if (p.includes('/customer-dashboard')) return 'Mon compte';
-        if (p.includes('/vendor-dashboard')) return 'Espace vendeur';
+        if (p.includes('/customer-dashboard')) return 'Customer';
+        if (p.includes('/vendor-dashboard')) return 'Vendeur';
         if (p.includes('/promo')) return 'Promotions';
         if (p.includes('/privacy')) return 'Confidentialité';
         if (p.includes('/terms')) return 'CGV';
@@ -1251,7 +1251,7 @@ const ComponentLoader = {
 
         if (isLogin) {
             plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-            plugin.show({ showLeft: true, showRight: false, showHome: false, leftText: 'Accueil', title: 'Connexion' }).catch(() => {});
+            plugin.show({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'house', title: 'Connexion' }).catch(() => {});
             return;
         }
 
@@ -1459,7 +1459,7 @@ const ComponentLoader = {
                 plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
             } else if (isLogin) {
                 plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-                plugin.show({ showLeft: true, showRight: false, showHome: false, leftText: 'Accueil', title: 'Connexion' })
+                plugin.show({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'house', title: 'Connexion' })
                     .then(r => logGlass(`Header login show → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header login erreur : ${e?.message || e}`, 'warn'));
             } else if (isAchat || isPublishPath(path)) {
@@ -1690,7 +1690,7 @@ const ComponentLoader = {
             const currentTitle = this.getNativeHeaderTitle(window.location.pathname);
             if (currentIsLogin) {
                 plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-                plugin.update({ showLeft: true, showRight: false, showHome: false, leftText: 'Accueil', title: 'Connexion' }).catch(() => {});
+                plugin.update({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'house', title: 'Connexion' }).catch(() => {});
             } else if (currentIsAchat || currentIsPublish) {
                 plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
                 plugin.update({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'chevron.backward', title: currentTitle }).catch(() => {});
