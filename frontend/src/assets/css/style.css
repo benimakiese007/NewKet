@@ -2673,7 +2673,7 @@ body.mobile-menu-open {
 /* ==========================================================================
    Apple Liquid Glass Currency Toggle (Exclusivement sur iOS Capacitor)
    ========================================================================== */
-html.is-ios-capacitor .currency-switch-segmented {
+html.is-liquid-glass .currency-switch-segmented {
   background: transparent !important;
   cursor: pointer !important;
   touch-action: manipulation !important;
@@ -2682,7 +2682,7 @@ html.is-ios-capacitor .currency-switch-segmented {
   -webkit-user-select: none !important;
 }
 
-html.is-ios-capacitor .segmented-track {
+html.is-liquid-glass .segmented-track {
   width: 90px !important;
   height: 32px !important;
   padding: 2.5px !important;
@@ -2696,7 +2696,7 @@ html.is-ios-capacitor .segmented-track {
   touch-action: manipulation !important;
 }
 
-html.is-ios-capacitor .segmented-handle {
+html.is-liquid-glass .segmented-handle {
   width: 42px !important;
   height: 25px !important;
   top: 2.5px !important;
@@ -2710,17 +2710,17 @@ html.is-ios-capacitor .segmented-handle {
 }
 
 /* État 1 : USD (actif à gauche) */
-html.is-ios-capacitor .currency-switch-segmented[data-active="USD"] .segmented-handle {
+html.is-liquid-glass .currency-switch-segmented[data-active="USD"] .segmented-handle {
   transform: translateX(0) !important;
 }
 
 /* État 2 : CDF (actif à droite) */
-html.is-ios-capacitor .currency-switch-segmented[data-active="CDF"] .segmented-handle {
+html.is-liquid-glass .currency-switch-segmented[data-active="CDF"] .segmented-handle {
   transform: translateX(43px) !important;
 }
 
 /* Labels typographie Apple */
-html.is-ios-capacitor .segmented-label {
+html.is-liquid-glass .segmented-label {
   font-size: 11px !important;
   font-weight: 700 !important;
   letter-spacing: 0.04em !important;
@@ -2729,45 +2729,45 @@ html.is-ios-capacitor .segmented-label {
 }
 
 /* Label actif au-dessus de la pastille blanche de verre */
-html.is-ios-capacitor .currency-switch-segmented[data-active="USD"] .segmented-label[data-currency="USD"],
-html.is-ios-capacitor .currency-switch-segmented[data-active="CDF"] .segmented-label[data-currency="CDF"] {
+html.is-liquid-glass .currency-switch-segmented[data-active="USD"] .segmented-label[data-currency="USD"],
+html.is-liquid-glass .currency-switch-segmented[data-active="CDF"] .segmented-label[data-currency="CDF"] {
   color: #0f172a !important;
   font-weight: 800 !important;
 }
 
 /* Légère compression élastique au toucher */
-html.is-ios-capacitor .currency-switch-segmented:active .segmented-handle {
+html.is-liquid-glass .currency-switch-segmented:active .segmented-handle {
   transform: scale(0.95) !important;
 }
-html.is-ios-capacitor .currency-switch-segmented[data-active="CDF"]:active .segmented-handle {
+html.is-liquid-glass .currency-switch-segmented[data-active="CDF"]:active .segmented-handle {
   transform: translateX(43px) scale(0.95) !important;
 }
 
 /* Version tiroir mobile & menus internes dashboard (fond clair) */
-html.is-ios-capacitor #mobileCurrencyToggle .segmented-track,
-html.is-ios-capacitor #vendorCurrencyToggle .segmented-track,
-html.is-ios-capacitor #customerCurrencyToggle .segmented-track,
-html.is-ios-capacitor #currencyToggle .segmented-track,
-html.is-ios-capacitor .sidebar-currency-box .segmented-track {
+html.is-liquid-glass #mobileCurrencyToggle .segmented-track,
+html.is-liquid-glass #vendorCurrencyToggle .segmented-track,
+html.is-liquid-glass #customerCurrencyToggle .segmented-track,
+html.is-liquid-glass #currencyToggle .segmented-track,
+html.is-liquid-glass .sidebar-currency-box .segmented-track {
   background: rgba(0, 0, 0, 0.06) !important;
   border-color: rgba(0, 0, 0, 0.08) !important;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06) !important;
 }
 
 /* Texte USD et CDF TOUJOURS NOIR peu importe l'indicateur actif */
-html.is-ios-capacitor #mobileCurrencyToggle .segmented-label,
-html.is-ios-capacitor #vendorCurrencyToggle .segmented-label,
-html.is-ios-capacitor #customerCurrencyToggle .segmented-label,
-html.is-ios-capacitor #currencyToggle .segmented-label,
-html.is-ios-capacitor .sidebar-currency-box .segmented-label,
-html.is-ios-capacitor .sidebar-currency-box .segmented-label[data-currency="USD"],
-html.is-ios-capacitor .sidebar-currency-box .segmented-label[data-currency="CDF"],
-html.is-ios-capacitor #vendorCurrencyToggle .segmented-label[data-currency="USD"],
-html.is-ios-capacitor #vendorCurrencyToggle .segmented-label[data-currency="CDF"],
-html.is-ios-capacitor #customerCurrencyToggle .segmented-label[data-currency="USD"],
-html.is-ios-capacitor #customerCurrencyToggle .segmented-label[data-currency="CDF"],
-html.is-ios-capacitor #currencyToggle .segmented-label[data-currency="USD"],
-html.is-ios-capacitor #currencyToggle .segmented-label[data-currency="CDF"] {
+html.is-liquid-glass #mobileCurrencyToggle .segmented-label,
+html.is-liquid-glass #vendorCurrencyToggle .segmented-label,
+html.is-liquid-glass #customerCurrencyToggle .segmented-label,
+html.is-liquid-glass #currencyToggle .segmented-label,
+html.is-liquid-glass .sidebar-currency-box .segmented-label,
+html.is-liquid-glass .sidebar-currency-box .segmented-label[data-currency="USD"],
+html.is-liquid-glass .sidebar-currency-box .segmented-label[data-currency="CDF"],
+html.is-liquid-glass #vendorCurrencyToggle .segmented-label[data-currency="USD"],
+html.is-liquid-glass #vendorCurrencyToggle .segmented-label[data-currency="CDF"],
+html.is-liquid-glass #customerCurrencyToggle .segmented-label[data-currency="USD"],
+html.is-liquid-glass #customerCurrencyToggle .segmented-label[data-currency="CDF"],
+html.is-liquid-glass #currencyToggle .segmented-label[data-currency="USD"],
+html.is-liquid-glass #currencyToggle .segmented-label[data-currency="CDF"] {
   color: #0f172a !important;
   font-weight: 800 !important;
 }
@@ -2808,43 +2808,43 @@ button.rounded-full[onclick*="closeOrderModal"],
 button.rounded-full[onclick*="closeDisputeModal"],
 button.rounded-full[onclick*="closeInvoiceModal"],
 button.rounded-full[onclick*="closeModal"],
-html.is-ios-capacitor button[onclick*="SidebarManager.close"],
-html.is-ios-capacitor [data-close-sidebar],
-html.is-ios-capacitor #closeMobileMenu,
-html.is-ios-capacitor #closeLiveChatBtn,
-html.is-ios-capacitor #zoomModal button[onclick*="closeZoom"],
-html.is-ios-capacitor #imageZoomModal button[onclick*="closeImageZoom"],
-html.is-ios-capacitor button[onclick*="window.closeZoom"],
-html.is-ios-capacitor .modal-close-btn,
-html.is-ios-capacitor .nk-modal-close,
-html.is-ios-capacitor [data-modal-close],
-html.is-ios-capacitor [data-close-modal],
-html.is-ios-capacitor [data-close-dialog],
-html.is-ios-capacitor button[onclick*="closeModal"],
-html.is-ios-capacitor button[onclick*="closeConfirmModal"],
-html.is-ios-capacitor button[onclick*="closeDisputeModal"],
-html.is-ios-capacitor button[onclick*="closeAdminDisputeModal"],
-html.is-ios-capacitor button[onclick*="closeUserDetailsModal"],
-html.is-ios-capacitor button[onclick*="closeOrderDetailModal"],
-html.is-ios-capacitor button.rounded-full[onclick*="closeOrderModal"],
-html.is-ios-capacitor button[onclick*="closeLightbox"],
-html.is-ios-capacitor button[onclick*="closeAdminShellLightbox"],
-html.is-ios-capacitor #drilldownCloseBtn,
-html.is-ios-capacitor button.rounded-full[data-action="close-order-modal"],
-html.is-ios-capacitor button.rounded-full[data-action="close-dispute-modal"],
-html.is-ios-capacitor [data-quote-close],
-html.is-ios-capacitor button[aria-label*="Fermer" i],
-html.is-ios-capacitor button[aria-label*="close" i],
-html.is-ios-capacitor button[title*="Fermer" i],
-html.is-ios-capacitor button[title*="close" i],
-html.is-ios-capacitor #cartCloseBtn,
-html.is-ios-capacitor #favoritesCloseBtn,
-html.is-ios-capacitor #notificationsCloseBtn,
-html.is-ios-capacitor #closeCartBtn,
-html.is-ios-capacitor .cart-close-btn,
-html.is-ios-capacitor .drawer-close-btn,
-html.is-ios-capacitor .slide-over-close,
-html.is-ios-capacitor #cartSlideOver button[onclick*="_hideSlideOver"] {
+html.is-liquid-glass button[onclick*="SidebarManager.close"],
+html.is-liquid-glass [data-close-sidebar],
+html.is-liquid-glass #closeMobileMenu,
+html.is-liquid-glass #closeLiveChatBtn,
+html.is-liquid-glass #zoomModal button[onclick*="closeZoom"],
+html.is-liquid-glass #imageZoomModal button[onclick*="closeImageZoom"],
+html.is-liquid-glass button[onclick*="window.closeZoom"],
+html.is-liquid-glass .modal-close-btn,
+html.is-liquid-glass .nk-modal-close,
+html.is-liquid-glass [data-modal-close],
+html.is-liquid-glass [data-close-modal],
+html.is-liquid-glass [data-close-dialog],
+html.is-liquid-glass button[onclick*="closeModal"],
+html.is-liquid-glass button[onclick*="closeConfirmModal"],
+html.is-liquid-glass button[onclick*="closeDisputeModal"],
+html.is-liquid-glass button[onclick*="closeAdminDisputeModal"],
+html.is-liquid-glass button[onclick*="closeUserDetailsModal"],
+html.is-liquid-glass button[onclick*="closeOrderDetailModal"],
+html.is-liquid-glass button.rounded-full[onclick*="closeOrderModal"],
+html.is-liquid-glass button[onclick*="closeLightbox"],
+html.is-liquid-glass button[onclick*="closeAdminShellLightbox"],
+html.is-liquid-glass #drilldownCloseBtn,
+html.is-liquid-glass button.rounded-full[data-action="close-order-modal"],
+html.is-liquid-glass button.rounded-full[data-action="close-dispute-modal"],
+html.is-liquid-glass [data-quote-close],
+html.is-liquid-glass button[aria-label*="Fermer" i],
+html.is-liquid-glass button[aria-label*="close" i],
+html.is-liquid-glass button[title*="Fermer" i],
+html.is-liquid-glass button[title*="close" i],
+html.is-liquid-glass #cartCloseBtn,
+html.is-liquid-glass #favoritesCloseBtn,
+html.is-liquid-glass #notificationsCloseBtn,
+html.is-liquid-glass #closeCartBtn,
+html.is-liquid-glass .cart-close-btn,
+html.is-liquid-glass .drawer-close-btn,
+html.is-liquid-glass .slide-over-close,
+html.is-liquid-glass #cartSlideOver button[onclick*="_hideSlideOver"] {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -2942,8 +2942,9 @@ html.is-ios-capacitor #cartSlideOver button[onclick*="_hideSlideOver"] {
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)) !important;
 }
 
-html.is-ios-capacitor #achatWebBackBtn,
-.is-ios-capacitor #achatWebBackBtn {
+html.is-liquid-glass #achatWebBackBtn,
+html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn,
+html.is-liquid-glass.has-native-menu-close #closeMobileMenu {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
@@ -2961,40 +2962,40 @@ button.rounded-full[onclick*="closeOrderModal"]::before,
 button.rounded-full[onclick*="closeDisputeModal"]::before,
 button.rounded-full[onclick*="closeInvoiceModal"]::before,
 button.rounded-full[onclick*="closeModal"]::before,
-html.is-ios-capacitor button[onclick*="SidebarManager.close"]::before,
-html.is-ios-capacitor [data-close-sidebar]::before,
-html.is-ios-capacitor #closeMobileMenu::before,
-html.is-ios-capacitor #closeLiveChatBtn::before,
-html.is-ios-capacitor #zoomModal button[onclick*="closeZoom"]::before,
-html.is-ios-capacitor #imageZoomModal button[onclick*="closeImageZoom"]::before,
-html.is-ios-capacitor button[onclick*="window.closeZoom"]::before,
-html.is-ios-capacitor .modal-close-btn::before,
-html.is-ios-capacitor .nk-modal-close::before,
-html.is-ios-capacitor [data-modal-close]::before,
-html.is-ios-capacitor [data-close-modal]::before,
-html.is-ios-capacitor [data-close-dialog]::before,
-html.is-ios-capacitor button[onclick*="closeModal"]::before,
-html.is-ios-capacitor button[onclick*="closeConfirmModal"]::before,
-html.is-ios-capacitor button[onclick*="closeDisputeModal"]::before,
-html.is-ios-capacitor button[onclick*="closeAdminDisputeModal"]::before,
-html.is-ios-capacitor button[onclick*="closeUserDetailsModal"]::before,
-html.is-ios-capacitor button[onclick*="closeLightbox"]::before,
-html.is-ios-capacitor button[onclick*="closeAdminShellLightbox"]::before,
-html.is-ios-capacitor #drilldownCloseBtn::before,
-html.is-ios-capacitor button.rounded-full[data-action="close-order-modal"]::before,
-html.is-ios-capacitor button.rounded-full[data-action="close-dispute-modal"]::before,
-html.is-ios-capacitor button[aria-label*="Fermer" i]::before,
-html.is-ios-capacitor button[aria-label*="close" i]::before,
-html.is-ios-capacitor button[title*="Fermer" i]::before,
-html.is-ios-capacitor button[title*="close" i]::before,
-html.is-ios-capacitor #cartCloseBtn::before,
-html.is-ios-capacitor #favoritesCloseBtn::before,
-html.is-ios-capacitor #notificationsCloseBtn::before,
-html.is-ios-capacitor #closeCartBtn::before,
-html.is-ios-capacitor .cart-close-btn::before,
-html.is-ios-capacitor .drawer-close-btn::before,
-html.is-ios-capacitor .slide-over-close::before,
-html.is-ios-capacitor #cartSlideOver button[onclick*="_hideSlideOver"]::before {
+html.is-liquid-glass button[onclick*="SidebarManager.close"]::before,
+html.is-liquid-glass [data-close-sidebar]::before,
+html.is-liquid-glass #closeMobileMenu::before,
+html.is-liquid-glass #closeLiveChatBtn::before,
+html.is-liquid-glass #zoomModal button[onclick*="closeZoom"]::before,
+html.is-liquid-glass #imageZoomModal button[onclick*="closeImageZoom"]::before,
+html.is-liquid-glass button[onclick*="window.closeZoom"]::before,
+html.is-liquid-glass .modal-close-btn::before,
+html.is-liquid-glass .nk-modal-close::before,
+html.is-liquid-glass [data-modal-close]::before,
+html.is-liquid-glass [data-close-modal]::before,
+html.is-liquid-glass [data-close-dialog]::before,
+html.is-liquid-glass button[onclick*="closeModal"]::before,
+html.is-liquid-glass button[onclick*="closeConfirmModal"]::before,
+html.is-liquid-glass button[onclick*="closeDisputeModal"]::before,
+html.is-liquid-glass button[onclick*="closeAdminDisputeModal"]::before,
+html.is-liquid-glass button[onclick*="closeUserDetailsModal"]::before,
+html.is-liquid-glass button[onclick*="closeLightbox"]::before,
+html.is-liquid-glass button[onclick*="closeAdminShellLightbox"]::before,
+html.is-liquid-glass #drilldownCloseBtn::before,
+html.is-liquid-glass button.rounded-full[data-action="close-order-modal"]::before,
+html.is-liquid-glass button.rounded-full[data-action="close-dispute-modal"]::before,
+html.is-liquid-glass button[aria-label*="Fermer" i]::before,
+html.is-liquid-glass button[aria-label*="close" i]::before,
+html.is-liquid-glass button[title*="Fermer" i]::before,
+html.is-liquid-glass button[title*="close" i]::before,
+html.is-liquid-glass #cartCloseBtn::before,
+html.is-liquid-glass #favoritesCloseBtn::before,
+html.is-liquid-glass #notificationsCloseBtn::before,
+html.is-liquid-glass #closeCartBtn::before,
+html.is-liquid-glass .cart-close-btn::before,
+html.is-liquid-glass .drawer-close-btn::before,
+html.is-liquid-glass .slide-over-close::before,
+html.is-liquid-glass #cartSlideOver button[onclick*="_hideSlideOver"]::before {
   content: "" !important;
   position: absolute !important;
   top: -5px !important;
@@ -3016,40 +3017,40 @@ button.rounded-full[onclick*="closeOrderModal"] > :is(iconify-icon, svg),
 button.rounded-full[onclick*="closeDisputeModal"] > :is(iconify-icon, svg),
 button.rounded-full[onclick*="closeInvoiceModal"] > :is(iconify-icon, svg),
 button.rounded-full[onclick*="closeModal"] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[onclick*="SidebarManager.close"] > :is(iconify-icon, svg),
-html.is-ios-capacitor [data-close-sidebar] > :is(iconify-icon, svg),
-html.is-ios-capacitor #closeMobileMenu > :is(iconify-icon, svg),
-html.is-ios-capacitor #closeLiveChatBtn > :is(iconify-icon, svg),
-html.is-ios-capacitor #zoomModal button[onclick*="closeZoom"] > :is(iconify-icon, svg),
-html.is-ios-capacitor #imageZoomModal button[onclick*="closeImageZoom"] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[onclick*="window.closeZoom"] > :is(iconify-icon, svg),
-html.is-ios-capacitor .modal-close-btn > :is(iconify-icon, svg),
-html.is-ios-capacitor .nk-modal-close > :is(iconify-icon, svg),
-html.is-ios-capacitor [data-modal-close] > :is(iconify-icon, svg),
-html.is-ios-capacitor [data-close-modal] > :is(iconify-icon, svg),
-html.is-ios-capacitor [data-close-dialog] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[onclick*="closeModal"] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[onclick*="closeConfirmModal"] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[onclick*="closeDisputeModal"] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[onclick*="closeAdminDisputeModal"] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[onclick*="closeUserDetailsModal"] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[onclick*="closeLightbox"] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[onclick*="closeAdminShellLightbox"] > :is(iconify-icon, svg),
-html.is-ios-capacitor #drilldownCloseBtn > :is(iconify-icon, svg),
-html.is-ios-capacitor button.rounded-full[data-action="close-order-modal"] > :is(iconify-icon, svg),
-html.is-ios-capacitor button.rounded-full[data-action="close-dispute-modal"] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[aria-label*="Fermer" i] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[aria-label*="close" i] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[title*="Fermer" i] > :is(iconify-icon, svg),
-html.is-ios-capacitor button[title*="close" i] > :is(iconify-icon, svg),
-html.is-ios-capacitor #cartCloseBtn > :is(iconify-icon, svg),
-html.is-ios-capacitor #favoritesCloseBtn > :is(iconify-icon, svg),
-html.is-ios-capacitor #notificationsCloseBtn > :is(iconify-icon, svg),
-html.is-ios-capacitor #closeCartBtn > :is(iconify-icon, svg),
-html.is-ios-capacitor .cart-close-btn > :is(iconify-icon, svg),
-html.is-ios-capacitor .drawer-close-btn > :is(iconify-icon, svg),
-html.is-ios-capacitor .slide-over-close > :is(iconify-icon, svg),
-html.is-ios-capacitor #cartSlideOver button[onclick*="_hideSlideOver"] > :is(iconify-icon, svg) {
+html.is-liquid-glass button[onclick*="SidebarManager.close"] > :is(iconify-icon, svg),
+html.is-liquid-glass [data-close-sidebar] > :is(iconify-icon, svg),
+html.is-liquid-glass #closeMobileMenu > :is(iconify-icon, svg),
+html.is-liquid-glass #closeLiveChatBtn > :is(iconify-icon, svg),
+html.is-liquid-glass #zoomModal button[onclick*="closeZoom"] > :is(iconify-icon, svg),
+html.is-liquid-glass #imageZoomModal button[onclick*="closeImageZoom"] > :is(iconify-icon, svg),
+html.is-liquid-glass button[onclick*="window.closeZoom"] > :is(iconify-icon, svg),
+html.is-liquid-glass .modal-close-btn > :is(iconify-icon, svg),
+html.is-liquid-glass .nk-modal-close > :is(iconify-icon, svg),
+html.is-liquid-glass [data-modal-close] > :is(iconify-icon, svg),
+html.is-liquid-glass [data-close-modal] > :is(iconify-icon, svg),
+html.is-liquid-glass [data-close-dialog] > :is(iconify-icon, svg),
+html.is-liquid-glass button[onclick*="closeModal"] > :is(iconify-icon, svg),
+html.is-liquid-glass button[onclick*="closeConfirmModal"] > :is(iconify-icon, svg),
+html.is-liquid-glass button[onclick*="closeDisputeModal"] > :is(iconify-icon, svg),
+html.is-liquid-glass button[onclick*="closeAdminDisputeModal"] > :is(iconify-icon, svg),
+html.is-liquid-glass button[onclick*="closeUserDetailsModal"] > :is(iconify-icon, svg),
+html.is-liquid-glass button[onclick*="closeLightbox"] > :is(iconify-icon, svg),
+html.is-liquid-glass button[onclick*="closeAdminShellLightbox"] > :is(iconify-icon, svg),
+html.is-liquid-glass #drilldownCloseBtn > :is(iconify-icon, svg),
+html.is-liquid-glass button.rounded-full[data-action="close-order-modal"] > :is(iconify-icon, svg),
+html.is-liquid-glass button.rounded-full[data-action="close-dispute-modal"] > :is(iconify-icon, svg),
+html.is-liquid-glass button[aria-label*="Fermer" i] > :is(iconify-icon, svg),
+html.is-liquid-glass button[aria-label*="close" i] > :is(iconify-icon, svg),
+html.is-liquid-glass button[title*="Fermer" i] > :is(iconify-icon, svg),
+html.is-liquid-glass button[title*="close" i] > :is(iconify-icon, svg),
+html.is-liquid-glass #cartCloseBtn > :is(iconify-icon, svg),
+html.is-liquid-glass #favoritesCloseBtn > :is(iconify-icon, svg),
+html.is-liquid-glass #notificationsCloseBtn > :is(iconify-icon, svg),
+html.is-liquid-glass #closeCartBtn > :is(iconify-icon, svg),
+html.is-liquid-glass .cart-close-btn > :is(iconify-icon, svg),
+html.is-liquid-glass .drawer-close-btn > :is(iconify-icon, svg),
+html.is-liquid-glass .slide-over-close > :is(iconify-icon, svg),
+html.is-liquid-glass #cartSlideOver button[onclick*="_hideSlideOver"] > :is(iconify-icon, svg) {
   display: none !important;
 }
 
@@ -3065,40 +3066,40 @@ button.rounded-full[onclick*="closeOrderModal"]::after,
 button.rounded-full[onclick*="closeDisputeModal"]::after,
 button.rounded-full[onclick*="closeInvoiceModal"]::after,
 button.rounded-full[onclick*="closeModal"]::after,
-html.is-ios-capacitor button[onclick*="SidebarManager.close"]::after,
-html.is-ios-capacitor [data-close-sidebar]::after,
-html.is-ios-capacitor #closeMobileMenu::after,
-html.is-ios-capacitor #closeLiveChatBtn::after,
-html.is-ios-capacitor #zoomModal button[onclick*="closeZoom"]::after,
-html.is-ios-capacitor #imageZoomModal button[onclick*="closeImageZoom"]::after,
-html.is-ios-capacitor button[onclick*="window.closeZoom"]::after,
-html.is-ios-capacitor .modal-close-btn::after,
-html.is-ios-capacitor .nk-modal-close::after,
-html.is-ios-capacitor [data-modal-close]::after,
-html.is-ios-capacitor [data-close-modal]::after,
-html.is-ios-capacitor [data-close-dialog]::after,
-html.is-ios-capacitor button[onclick*="closeModal"]::after,
-html.is-ios-capacitor button[onclick*="closeConfirmModal"]::after,
-html.is-ios-capacitor button[onclick*="closeDisputeModal"]::after,
-html.is-ios-capacitor button[onclick*="closeAdminDisputeModal"]::after,
-html.is-ios-capacitor button[onclick*="closeUserDetailsModal"]::after,
-html.is-ios-capacitor button[onclick*="closeLightbox"]::after,
-html.is-ios-capacitor button[onclick*="closeAdminShellLightbox"]::after,
-html.is-ios-capacitor #drilldownCloseBtn::after,
-html.is-ios-capacitor button.rounded-full[data-action="close-order-modal"]::after,
-html.is-ios-capacitor button.rounded-full[data-action="close-dispute-modal"]::after,
-html.is-ios-capacitor button[aria-label*="Fermer" i]:not(.nk-toast-close)::after,
-html.is-ios-capacitor button[aria-label*="close" i]:not(.nk-toast-close)::after,
-html.is-ios-capacitor button[title*="Fermer" i]:not(.nk-toast-close)::after,
-html.is-ios-capacitor button[title*="close" i]:not(.nk-toast-close)::after,
-html.is-ios-capacitor #cartCloseBtn::after,
-html.is-ios-capacitor #favoritesCloseBtn::after,
-html.is-ios-capacitor #notificationsCloseBtn::after,
-html.is-ios-capacitor #closeCartBtn::after,
-html.is-ios-capacitor .cart-close-btn::after,
-html.is-ios-capacitor .drawer-close-btn::after,
-html.is-ios-capacitor .slide-over-close::after,
-html.is-ios-capacitor #cartSlideOver button[onclick*="_hideSlideOver"]::after {
+html.is-liquid-glass button[onclick*="SidebarManager.close"]::after,
+html.is-liquid-glass [data-close-sidebar]::after,
+html.is-liquid-glass #closeMobileMenu::after,
+html.is-liquid-glass #closeLiveChatBtn::after,
+html.is-liquid-glass #zoomModal button[onclick*="closeZoom"]::after,
+html.is-liquid-glass #imageZoomModal button[onclick*="closeImageZoom"]::after,
+html.is-liquid-glass button[onclick*="window.closeZoom"]::after,
+html.is-liquid-glass .modal-close-btn::after,
+html.is-liquid-glass .nk-modal-close::after,
+html.is-liquid-glass [data-modal-close]::after,
+html.is-liquid-glass [data-close-modal]::after,
+html.is-liquid-glass [data-close-dialog]::after,
+html.is-liquid-glass button[onclick*="closeModal"]::after,
+html.is-liquid-glass button[onclick*="closeConfirmModal"]::after,
+html.is-liquid-glass button[onclick*="closeDisputeModal"]::after,
+html.is-liquid-glass button[onclick*="closeAdminDisputeModal"]::after,
+html.is-liquid-glass button[onclick*="closeUserDetailsModal"]::after,
+html.is-liquid-glass button[onclick*="closeLightbox"]::after,
+html.is-liquid-glass button[onclick*="closeAdminShellLightbox"]::after,
+html.is-liquid-glass #drilldownCloseBtn::after,
+html.is-liquid-glass button.rounded-full[data-action="close-order-modal"]::after,
+html.is-liquid-glass button.rounded-full[data-action="close-dispute-modal"]::after,
+html.is-liquid-glass button[aria-label*="Fermer" i]:not(.nk-toast-close)::after,
+html.is-liquid-glass button[aria-label*="close" i]:not(.nk-toast-close)::after,
+html.is-liquid-glass button[title*="Fermer" i]:not(.nk-toast-close)::after,
+html.is-liquid-glass button[title*="close" i]:not(.nk-toast-close)::after,
+html.is-liquid-glass #cartCloseBtn::after,
+html.is-liquid-glass #favoritesCloseBtn::after,
+html.is-liquid-glass #notificationsCloseBtn::after,
+html.is-liquid-glass #closeCartBtn::after,
+html.is-liquid-glass .cart-close-btn::after,
+html.is-liquid-glass .drawer-close-btn::after,
+html.is-liquid-glass .slide-over-close::after,
+html.is-liquid-glass #cartSlideOver button[onclick*="_hideSlideOver"]::after {
   content: "" !important;
   display: block !important;
   width: 14px !important;
@@ -3120,48 +3121,48 @@ button.rounded-full[onclick*="closeOrderModal"]:active,
 button.rounded-full[onclick*="closeDisputeModal"]:active,
 button.rounded-full[onclick*="closeInvoiceModal"]:active,
 button.rounded-full[onclick*="closeModal"]:active,
-html.is-ios-capacitor button[onclick*="SidebarManager.close"]:active,
-html.is-ios-capacitor [data-close-sidebar]:active,
-html.is-ios-capacitor #closeMobileMenu:active,
-html.is-ios-capacitor #closeLiveChatBtn:active,
-html.is-ios-capacitor #zoomModal button[onclick*="closeZoom"]:active,
-html.is-ios-capacitor #imageZoomModal button[onclick*="closeImageZoom"]:active,
-html.is-ios-capacitor button[onclick*="window.closeZoom"]:active,
-html.is-ios-capacitor .modal-close-btn:active,
-html.is-ios-capacitor .nk-modal-close:active,
-html.is-ios-capacitor [data-modal-close]:active,
-html.is-ios-capacitor [data-close-modal]:active,
-html.is-ios-capacitor [data-close-dialog]:active,
-html.is-ios-capacitor button[onclick*="closeModal"]:active,
-html.is-ios-capacitor button[onclick*="closeConfirmModal"]:active,
-html.is-ios-capacitor button[onclick*="closeDisputeModal"]:active,
-html.is-ios-capacitor button[onclick*="closeAdminDisputeModal"]:active,
-html.is-ios-capacitor button[onclick*="closeUserDetailsModal"]:active,
-html.is-ios-capacitor button[onclick*="closeLightbox"]:active,
-html.is-ios-capacitor button[onclick*="closeAdminShellLightbox"]:active,
-html.is-ios-capacitor #drilldownCloseBtn:active,
-html.is-ios-capacitor button.rounded-full[data-action="close-order-modal"]:active,
-html.is-ios-capacitor button.rounded-full[data-action="close-dispute-modal"]:active,
-html.is-ios-capacitor button[aria-label*="Fermer" i]:active,
-html.is-ios-capacitor button[aria-label*="close" i]:active,
-html.is-ios-capacitor button[title*="Fermer" i]:active,
-html.is-ios-capacitor button[title*="close" i]:active,
-html.is-ios-capacitor #cartCloseBtn:active,
-html.is-ios-capacitor #favoritesCloseBtn:active,
-html.is-ios-capacitor #notificationsCloseBtn:active,
-html.is-ios-capacitor #closeCartBtn:active,
-html.is-ios-capacitor .cart-close-btn:active,
-html.is-ios-capacitor .drawer-close-btn:active,
-html.is-ios-capacitor .slide-over-close:active,
-html.is-ios-capacitor #cartSlideOver button[onclick*="_hideSlideOver"]:active {
+html.is-liquid-glass button[onclick*="SidebarManager.close"]:active,
+html.is-liquid-glass [data-close-sidebar]:active,
+html.is-liquid-glass #closeMobileMenu:active,
+html.is-liquid-glass #closeLiveChatBtn:active,
+html.is-liquid-glass #zoomModal button[onclick*="closeZoom"]:active,
+html.is-liquid-glass #imageZoomModal button[onclick*="closeImageZoom"]:active,
+html.is-liquid-glass button[onclick*="window.closeZoom"]:active,
+html.is-liquid-glass .modal-close-btn:active,
+html.is-liquid-glass .nk-modal-close:active,
+html.is-liquid-glass [data-modal-close]:active,
+html.is-liquid-glass [data-close-modal]:active,
+html.is-liquid-glass [data-close-dialog]:active,
+html.is-liquid-glass button[onclick*="closeModal"]:active,
+html.is-liquid-glass button[onclick*="closeConfirmModal"]:active,
+html.is-liquid-glass button[onclick*="closeDisputeModal"]:active,
+html.is-liquid-glass button[onclick*="closeAdminDisputeModal"]:active,
+html.is-liquid-glass button[onclick*="closeUserDetailsModal"]:active,
+html.is-liquid-glass button[onclick*="closeLightbox"]:active,
+html.is-liquid-glass button[onclick*="closeAdminShellLightbox"]:active,
+html.is-liquid-glass #drilldownCloseBtn:active,
+html.is-liquid-glass button.rounded-full[data-action="close-order-modal"]:active,
+html.is-liquid-glass button.rounded-full[data-action="close-dispute-modal"]:active,
+html.is-liquid-glass button[aria-label*="Fermer" i]:active,
+html.is-liquid-glass button[aria-label*="close" i]:active,
+html.is-liquid-glass button[title*="Fermer" i]:active,
+html.is-liquid-glass button[title*="close" i]:active,
+html.is-liquid-glass #cartCloseBtn:active,
+html.is-liquid-glass #favoritesCloseBtn:active,
+html.is-liquid-glass #notificationsCloseBtn:active,
+html.is-liquid-glass #closeCartBtn:active,
+html.is-liquid-glass .cart-close-btn:active,
+html.is-liquid-glass .drawer-close-btn:active,
+html.is-liquid-glass .slide-over-close:active,
+html.is-liquid-glass #cartSlideOver button[onclick*="_hideSlideOver"]:active {
   transform: scale(0.94) !important;
   background: rgba(15, 23, 42, 0.65) !important;
 }
 
 /* 6. Variante Lightbox fond sombre */
-html.is-ios-capacitor #zoomModal button[onclick*="closeZoom"],
-html.is-ios-capacitor #imageZoomModal button[onclick*="closeImageZoom"],
-html.is-ios-capacitor button[onclick*="window.closeZoom"] {
+html.is-liquid-glass #zoomModal button[onclick*="closeZoom"],
+html.is-liquid-glass #imageZoomModal button[onclick*="closeImageZoom"],
+html.is-liquid-glass button[onclick*="window.closeZoom"] {
   background: rgba(255, 255, 255, 0.20) !important;
   border: 1px solid rgba(255, 255, 255, 0.40) !important;
   box-shadow:
@@ -3169,17 +3170,17 @@ html.is-ios-capacitor button[onclick*="window.closeZoom"] {
     0 4px 14px rgba(0, 0, 0, 0.35) !important;
 }
 
-html.is-ios-capacitor #zoomModal button[onclick*="closeZoom"]:active,
-html.is-ios-capacitor #imageZoomModal button[onclick*="closeImageZoom"]:active,
-html.is-ios-capacitor button[onclick*="window.closeZoom"]:active {
+html.is-liquid-glass #zoomModal button[onclick*="closeZoom"]:active,
+html.is-liquid-glass #imageZoomModal button[onclick*="closeImageZoom"]:active,
+html.is-liquid-glass button[onclick*="window.closeZoom"]:active {
   background: rgba(255, 255, 255, 0.35) !important;
 }
 
 /* 7. Bouton Déconnexion Dashboard en Rouge Apple Liquid Glass (Tiroir / Menu interne uniquement) */
-html.is-ios-capacitor #mobileMenu button[data-logout-safe],
-html.is-ios-capacitor #mobileMenu button[data-action="logout"],
-html.is-ios-capacitor #mobileMenu [data-action="logout"],
-html.is-ios-capacitor .sidebar-link[data-logout-safe] {
+html.is-liquid-glass #mobileMenu button[data-logout-safe],
+html.is-liquid-glass #mobileMenu button[data-action="logout"],
+html.is-liquid-glass #mobileMenu [data-action="logout"],
+html.is-liquid-glass .sidebar-link[data-logout-safe] {
   background: rgba(255, 10, 10, 0.22) !important;
   -webkit-backdrop-filter: blur(25px) saturate(180%) !important;
   backdrop-filter: blur(25px) saturate(180%) !important;
@@ -3191,26 +3192,26 @@ html.is-ios-capacitor .sidebar-link[data-logout-safe] {
   transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, color 0.2s ease !important;
 }
 
-html.is-ios-capacitor #mobileMenu button[data-logout-safe] iconify-icon,
-html.is-ios-capacitor #mobileMenu button[data-action="logout"] iconify-icon,
-html.is-ios-capacitor #mobileMenu [data-action="logout"] iconify-icon,
-html.is-ios-capacitor .sidebar-link[data-logout-safe] iconify-icon {
+html.is-liquid-glass #mobileMenu button[data-logout-safe] iconify-icon,
+html.is-liquid-glass #mobileMenu button[data-action="logout"] iconify-icon,
+html.is-liquid-glass #mobileMenu [data-action="logout"] iconify-icon,
+html.is-liquid-glass .sidebar-link[data-logout-safe] iconify-icon {
   color: #ff0a0a !important;
 }
 
-html.is-ios-capacitor #mobileMenu button[data-logout-safe]:active,
-html.is-ios-capacitor #mobileMenu button[data-action="logout"]:active,
-html.is-ios-capacitor #mobileMenu [data-action="logout"]:active,
-html.is-ios-capacitor .sidebar-link[data-logout-safe]:active {
+html.is-liquid-glass #mobileMenu button[data-logout-safe]:active,
+html.is-liquid-glass #mobileMenu button[data-action="logout"]:active,
+html.is-liquid-glass #mobileMenu [data-action="logout"]:active,
+html.is-liquid-glass .sidebar-link[data-logout-safe]:active {
   transform: scale(0.94) !important;
   background: rgba(255, 10, 10, 0.45) !important;
   color: #ffffff !important;
 }
 
-html.is-ios-capacitor #mobileMenu button[data-logout-safe]:active iconify-icon,
-html.is-ios-capacitor #mobileMenu button[data-action="logout"]:active iconify-icon,
-html.is-ios-capacitor #mobileMenu [data-action="logout"]:active iconify-icon,
-html.is-ios-capacitor .sidebar-link[data-logout-safe]:active iconify-icon {
+html.is-liquid-glass #mobileMenu button[data-logout-safe]:active iconify-icon,
+html.is-liquid-glass #mobileMenu button[data-action="logout"]:active iconify-icon,
+html.is-liquid-glass #mobileMenu [data-action="logout"]:active iconify-icon,
+html.is-liquid-glass .sidebar-link[data-logout-safe]:active iconify-icon {
   color: #ffffff !important;
 }
 
@@ -3273,7 +3274,8 @@ html.is-ios-capacitor.has-native-glass-header #mobileSearchContainer:not(.user-h
   pointer-events: auto !important;
 }
 
-html.is-ios-capacitor .dashboard-topbar-inner {
+html.is-liquid-glass .dashboard-topbar-inner,
+html.is-ios-capacitor.has-native-glass-header .dashboard-topbar-inner {
   display: flex !important;
   justify-content: center !important;
   align-items: center !important;
@@ -11328,10 +11330,7 @@ script, style, template, head, link, meta {
   }
 
   /* Masquer complètement l'ancienne navbar HTML quand l'application native iOS Capacitor est active */
-  html.plt-ios #mobileBottomNav,
-  html.capacitor-ios #mobileBottomNav,
-  body.is-ios-capacitor #mobileBottomNav,
-  html.is-ios-capacitor #mobileBottomNav,
+  html.is-liquid-glass #mobileBottomNav,
   html.is-dashboard #mobileBottomNav,
   body.is-dashboard #mobileBottomNav,
   .customer-dashboard-main ~ #mobileBottomNav,
@@ -11339,7 +11338,7 @@ script, style, template, head, link, meta {
     display: none !important;
   }
 
-  /* Sur iOS Capacitor, les boutons headers et fermetures de tiroirs sont 100% natifs UIKit Liquid Glass */
+  /* Sur iOS 26+ Capacitor, les boutons headers et fermetures de tiroirs sont 100% natifs UIKit Liquid Glass */
   html.is-ios-capacitor.has-native-glass-header #mobileMenuBtn,
   html.is-ios-capacitor.has-native-glass-header #mobileHeaderSearchBtn,
   html.is-ios-capacitor.has-native-glass-header #customerMobileBtn,
@@ -11361,8 +11360,10 @@ script, style, template, head, link, meta {
     display: none !important;
   }
 
-  html.is-ios-capacitor .header-brand-row,
-  html.is-ios-capacitor .dashboard-topbar-inner {
+  html.is-liquid-glass .header-brand-row,
+  html.is-liquid-glass .dashboard-topbar-inner,
+  html.is-ios-capacitor.has-native-glass-header .header-brand-row,
+  html.is-ios-capacitor.has-native-glass-header .dashboard-topbar-inner {
     display: flex !important;
     justify-content: center !important;
   }
@@ -11377,28 +11378,28 @@ script, style, template, head, link, meta {
     pointer-events: none !important;
   }
 
-  html.is-ios-capacitor #toast-container,
-  html.is-ios-capacitor .toast-container,
-  html.is-ios-capacitor .notifications-toast-wrap,
-  html.is-ios-capacitor #newket-toast-container {
+  html.is-liquid-glass #toast-container,
+  html.is-liquid-glass .toast-container,
+  html.is-liquid-glass .notifications-toast-wrap,
+  html.is-liquid-glass #newket-toast-container {
     top: calc(env(safe-area-inset-top, 0px) + 60px) !important;
     z-index: 999999 !important;
   }
 
   /* -- iOS Capacitor : Dégagement Safe Area pour la TabBar native SwiftUI Liquid Glass -- */
   /* Apple HIG : le scroll passe derrière la barre, mais le dernier élément s'arrête au-dessus */
-  html.is-ios-capacitor main,
-  html.is-ios-capacitor #main-content,
-  html.is-ios-capacitor .main-content,
-  html.is-ios-capacitor .page-content,
-  html.is-ios-capacitor #page-content,
-  html.is-ios-capacitor #app-body,
-  html.is-ios-capacitor #collection {
+  html.is-liquid-glass main,
+  html.is-liquid-glass #main-content,
+  html.is-liquid-glass .main-content,
+  html.is-liquid-glass .page-content,
+  html.is-liquid-glass #page-content,
+  html.is-liquid-glass #app-body,
+  html.is-liquid-glass #collection {
     padding-bottom: calc(32px + env(safe-area-inset-bottom, 20px)) !important;
   }
 
-  html.is-ios-capacitor .newket-footer-shell,
-  html.is-ios-capacitor #footer-placeholder {
+  html.is-liquid-glass .newket-footer-shell,
+  html.is-liquid-glass #footer-placeholder {
     padding-bottom: calc(32px + env(safe-area-inset-bottom, 20px)) !important;
   }
 
@@ -11411,7 +11412,7 @@ script, style, template, head, link, meta {
   }
 
   /* Toasts NewKet : s'affichent toujours au-dessus de la TabBar native Liquid Glass */
-  html.is-ios-capacitor #toast-container {
+  html.is-liquid-glass #toast-container {
     bottom: calc(32px + env(safe-area-inset-bottom, 20px)) !important;
   }
 }

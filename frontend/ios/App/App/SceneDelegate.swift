@@ -13,13 +13,52 @@ open class NewKetBridgeViewController: CAPBridgeViewController, WKNavigationDele
     // Whether we intercepted a back-forward navigation (swipe-back)
     private var swipeNavigationInProgress: Bool = false
 
+    /// Single source of truth for Team 1 (Capacitor iOS 26+ Liquid Glass) vs Team 2 (iOS < 26 fallback).
+    public static var isLiquidGlassSupported: Bool {
+        if #available(iOS 26.0, *) { return true }
+        return false
+    }
+
+    /// Install our document-start flag BEFORE the WKWebView is created and BEFORE Capacitor loads index.html.
+    /// Note: Capacitor 8 replaces `userContentController` after `webViewConfiguration(for:)`, so this hook is required.
+    override open func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
+        let supported = Self.isLiquidGlassSupported
+        let scriptSource = """
+        (function() {
+            var lg = \(supported ? "true" : "false");
+            window.__NEWKET_LIQUID_GLASS__ = lg;
+            function apply() {
+                var root = document.documentElement;
+                if (!root) return false;
+                if (lg) {
+                    root.classList.add('is-liquid-glass', 'has-native-glass-header');
+                } else {
+                    root.classList.remove('is-liquid-glass', 'has-native-glass-header');
+                }
+                return true;
+            }
+            if (!apply()) {
+                try {
+                    var obs = new MutationObserver(function() {
+                        if (apply()) obs.disconnect();
+                    });
+                    obs.observe(document, { childList: true });
+                } catch (_) {}
+            }
+        })();
+        """
+        let userScript = WKUserScript(source: scriptSource, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        configuration.userContentController.addUserScript(userScript)
+        return super.webView(with: frame, configuration: configuration)
+    }
+
     override open func viewDidLoad() {
         super.viewDidLoad()
         // Swipe-to-back gesture natif iOS
         webView?.allowsBackForwardNavigationGestures = true
 
         // Edge-to-edge : la WebView s'etend full-screen, safe-area geree en CSS.
-        // Le TabView SwiftUI natif s'occupe de l'inset du bas.
+        // Sur iOS 26+, le TabView SwiftUI natif s'occupe de l'inset du bas.
         if let webView = webView {
             webView.scrollView.contentInsetAdjustmentBehavior = .never
             if #available(iOS 26.0, *) {
@@ -131,12 +170,18 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let coordinator = NativeTabCoordinator(bridgeVC: bridgeVC)
         bridgeVC.nativeTabCoordinator = coordinator
 
-        let rootView = NativeTabRootView(bridgeVC: bridgeVC, coordinator: coordinator)
-        let hostingVC = UIHostingController(rootView: rootView)
-        hostingVC.view.backgroundColor = .systemBackground
-
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = hostingVC
+        if #available(iOS 26.0, *) {
+            // Équipe 1 (iOS 26+) : TabView SwiftUI natif Liquid Glass
+            let rootView = NativeTabRootView(bridgeVC: bridgeVC, coordinator: coordinator)
+            let hostingVC = UIHostingController(rootView: rootView)
+            hostingVC.view.backgroundColor = .systemBackground
+            window?.rootViewController = hostingVC
+        } else {
+            // Équipe 2 (iOS < 26) : WebView pure, identique au Web et Android
+            bridgeVC.view.backgroundColor = .systemBackground
+            window?.rootViewController = bridgeVC
+        }
         window?.makeKeyAndVisible()
 
         // Store coordinator reference for deep link forwarding

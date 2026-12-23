@@ -115,6 +115,8 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private var overlayView: UIView?
+    private var closeOverlayView: PassthroughOverlayView?
+    private var closeButton: GlassCircleButton?
     private var currentConfig: HeaderButtonConfig?
     private var pendingConfig: HeaderButtonConfig?
     private var isSwipeInProgress: Bool = false
@@ -370,13 +372,113 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    // Keep these calls compatible with older web bundles. Close buttons belong to the web UI.
+    // MARK: - Native Liquid Glass Close Button (iOS 26+ Main Menu xmark)
+
     @objc func showClose(_ call: CAPPluginCall) {
-        call.resolve(["shown": false])
+        guard #available(iOS 26.0, *) else {
+            call.resolve(["shown": false])
+            return
+        }
+
+        let icon = call.getString("icon") ?? "xmark"
+        let centerX = call.getDouble("centerX").map { CGFloat($0) }
+        let centerY = call.getDouble("centerY").map { CGFloat($0) }
+        let size = CGFloat(call.getDouble("size") ?? 44)
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self,
+                  let vc = self.bridge?.viewController,
+                  let root = vc.view else {
+                call.resolve(["shown": false])
+                return
+            }
+
+            if let existingOverlay = self.closeOverlayView,
+               let existingBtn = self.closeButton {
+                existingBtn.updateSymbol(icon, animated: true)
+                if let cx = centerX, let cy = centerY, cx > 0, cy > 0 {
+                    let pt: CGPoint
+                    if let webView = self.bridge?.webView {
+                        pt = webView.convert(CGPoint(x: cx, y: cy), to: root)
+                    } else {
+                        pt = CGPoint(x: cx, y: cy)
+                    }
+                    existingBtn.center = pt
+                }
+                root.bringSubviewToFront(existingOverlay)
+                call.resolve(["shown": true])
+                return
+            }
+
+            let overlay = PassthroughOverlayView(frame: root.bounds)
+            overlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            overlay.backgroundColor = .clear
+
+            let btn = GlassCircleButton(sfSymbol: icon, size: size)
+            btn.onTap = { [weak self] in
+                self?.notifyListeners("closeTap", data: [:])
+            }
+
+            if let cx = centerX, let cy = centerY, cx > 0, cy > 0 {
+                let pt: CGPoint
+                if let webView = self.bridge?.webView {
+                    pt = webView.convert(CGPoint(x: cx, y: cy), to: root)
+                } else {
+                    pt = CGPoint(x: cx, y: cy)
+                }
+                btn.frame = CGRect(x: pt.x - size / 2, y: pt.y - size / 2, width: size, height: size)
+                overlay.addSubview(btn)
+            } else {
+                btn.translatesAutoresizingMaskIntoConstraints = false
+                overlay.addSubview(btn)
+                NSLayoutConstraint.activate([
+                    btn.topAnchor.constraint(equalTo: overlay.safeAreaLayoutGuide.topAnchor, constant: 8),
+                    btn.trailingAnchor.constraint(equalTo: overlay.trailingAnchor, constant: -16),
+                    btn.widthAnchor.constraint(equalToConstant: size),
+                    btn.heightAnchor.constraint(equalToConstant: size),
+                ])
+            }
+
+            root.addSubview(overlay)
+            self.closeOverlayView = overlay
+            self.closeButton = btn
+
+            overlay.alpha = 0
+            btn.transform = CGAffineTransform(scaleX: 0.85, y: 0.85)
+            UIView.animate(withDuration: 0.24, delay: 0.02, usingSpringWithDamping: 0.75, initialSpringVelocity: 0.5, options: [.allowUserInteraction, .beginFromCurrentState]) {
+                overlay.alpha = 1.0
+                btn.transform = .identity
+            }
+
+            call.resolve(["shown": true])
+        }
     }
 
     @objc func hideClose(_ call: CAPPluginCall) {
-        call.resolve(["hidden": true])
+        guard #available(iOS 26.0, *) else {
+            call.resolve(["hidden": true])
+            return
+        }
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self,
+                  let overlay = self.closeOverlayView else {
+                call.resolve(["hidden": true])
+                return
+            }
+
+            self.closeOverlayView = nil
+            self.closeButton = nil
+
+            UIView.animate(withDuration: 0.16, delay: 0, options: [.beginFromCurrentState]) {
+                overlay.alpha = 0
+                overlay.transform = CGAffineTransform(scaleX: 0.90, y: 0.90)
+            } completion: { _ in
+                overlay.removeFromSuperview()
+            }
+
+            call.resolve(["hidden": true])
+        }
     }
 
 }

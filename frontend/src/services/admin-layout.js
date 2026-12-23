@@ -234,7 +234,7 @@ const AdminLayout = {
             if (!shown) return false;
 
             this._nativeNavbarActive = true;
-            document.documentElement.classList.add('is-ios-capacitor', 'has-native-glass-header');
+            document.documentElement.classList.add('is-ios-capacitor', 'is-liquid-glass', 'has-native-glass-header');
 
             // Wire native button events → existing JS handlers
             await plugin.addListener('menuTap', () => {
