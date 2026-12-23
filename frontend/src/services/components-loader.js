@@ -44,15 +44,9 @@ const HEADER_HTML = `
 
                     <!-- Search Icon (Mobile) — toggle la search bar -->
                     <button id="mobileHeaderSearchBtn"
+                        type="button"
                         class="header-icon-button p-2 rounded-lg hover:bg-white/10 transition-colors btn-active-scale"
-                        title="Rechercher" aria-label="Rechercher"
-                        onclick="const sc = document.getElementById('mobileSearchContainer'); sc.classList.toggle('user-hidden-on-mobile');
-                    if (sc.classList.contains('user-hidden-on-mobile')) {
-                        // On ferme la recherche : nettoyer immediatement les suggestions
-                        window.SearchManager?.closeSearchOverlay?.();
-                        const ss = document.getElementById('searchSuggestions');
-                        if (ss) { ss.classList.remove('active'); ss.innerHTML = ''; }
-                    } if (!sc.classList.contains('user-hidden-on-mobile')) setTimeout(() => document.getElementById('searchInput')?.focus(), 50);">
+                        title="Rechercher" aria-label="Rechercher">
                         <iconify-icon icon="solar:magnifer-linear" width="22" class="text-white"></iconify-icon>
                     </button>
                 </div>
@@ -865,6 +859,27 @@ const ComponentLoader = {
     },
 
     initMobileSearchToggle() {
+        // Guard against duplicate listeners when init runs multiple times
+        if (!this._mobileSearchToggleBound) {
+            this._mobileSearchToggleBound = true;
+            document.addEventListener('click', (e) => {
+                const btn = e.target.closest?.('#mobileHeaderSearchBtn');
+                if (!btn) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const sc = document.getElementById('mobileSearchContainer');
+                if (!sc) return;
+                const isNowHidden = sc.classList.toggle('user-hidden-on-mobile');
+                if (isNowHidden) {
+                    window.SearchManager?.closeSearchOverlay?.();
+                    const ss = document.getElementById('searchSuggestions');
+                    if (ss) { ss.classList.remove('active'); ss.innerHTML = ''; }
+                } else {
+                    setTimeout(() => document.getElementById('searchInput')?.focus(), 50);
+                }
+            });
+        }
+
         // Hides mobile search when clicking or touching outside (fixes iOS delegation bug)
         const hideSearchIfOutside = (e) => {
             const searchContainer = document.getElementById('mobileSearchContainer');
