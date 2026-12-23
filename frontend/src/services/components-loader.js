@@ -1251,7 +1251,7 @@ const ComponentLoader = {
 
         if (isLogin) {
             plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-            plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: '' }).catch(() => {});
+            plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: 'Connexion' }).catch(() => {});
             return;
         }
 
@@ -1459,7 +1459,7 @@ const ComponentLoader = {
                 plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
             } else if (isLogin) {
                 plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-                plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: '' })
+                plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: 'Connexion' })
                     .then(r => logGlass(`Header login show → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header login erreur : ${e?.message || e}`, 'warn'));
             } else if (isAchat || isPublishPath(path)) {
@@ -1570,7 +1570,7 @@ const ComponentLoader = {
             const drawers = [
                 { type: 'favorites', id: 'favoritesSlideOver', closeSel: '#favoritesCloseBtn, .drawer-close-btn, button[aria-label*="Fermer" i]' },
                 { type: 'notifications', id: 'notificationsSlideOver', closeSel: '#notificationsCloseBtn, .drawer-close-btn, button[aria-label*="Fermer" i]' },
-                { type: 'cart', id: 'cartSlideOver', closeSel: '#cartCloseBtn, #closeCartBtn, .cart-close-btn, button[onclick*="_hideSlideOver"], button[aria-label*="Fermer" i]' },
+                { type: 'cart', id: 'cartSlideOver', closeSel: '#cartCloseBtn, #closeCartBtn, .cart-close-btn, button[onclick*="_hideSlideOver"], button[onclick*="toggleCartUI"], button[aria-label*="Fermer" i], button[aria-label*="close" i], button' },
             ];
             for (const d of drawers) {
                 const panel = document.getElementById(d.id);
@@ -1690,7 +1690,7 @@ const ComponentLoader = {
             const currentTitle = this.getNativeHeaderTitle(window.location.pathname);
             if (currentIsLogin) {
                 plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-                plugin.update({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: '' }).catch(() => {});
+                plugin.update({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: 'Connexion' }).catch(() => {});
             } else if (currentIsAchat || currentIsPublish) {
                 plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
                 plugin.update({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: currentTitle }).catch(() => {});
