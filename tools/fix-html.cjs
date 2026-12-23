@@ -37,8 +37,7 @@ const bundleServices = [
     'search.js',
     'components-loader.js',
     'realtime-notifications.js',
-    'main.js',
-    'theme.js'
+    'main.js'
 ];
 
 const specificServices = [

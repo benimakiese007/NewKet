@@ -2902,45 +2902,6 @@ export function renderAvatar(name, url, imgId, placeholderId) {
     }
 }
 
-/**
- * ThemeManager
- * Gère le mode clair/sombre de l'application via TailwindCSS (class 'dark' sur html)
- * et sauvegarde la préférence dans le localStorage.
- */
-export const ThemeManager = {
-    _boundToggleHandler: false,
-    getPageThemeDefault() {
-        return document.documentElement.dataset.themeDefault || document.body?.dataset.themeDefault || 'system';
-    },
-
-    init() {
-        // Dark mode removed: force light theme and clear any stored preference.
-        try { document.documentElement.classList.remove('dark'); } catch {}
-        try { localStorage.removeItem('newket_theme'); } catch {}
-    },
-    
-    toggle() {
-        // noop (dark mode removed)
-        this.init();
-    },
-    
-    updateUI() {
-        // noop (dark mode removed)
-    },
-
-    bindToggleEvents() {
-        // noop (dark mode removed)
-    },
-
-    // Alias pour components-loader.js
-    _syncToggleUI() {
-        this.updateUI();
-    }
-};
-
-// Initialisation immédiate pour éviter le FOUC au maximum
-ThemeManager.init();
-
 window.showToast = showToast;
 window.normalizeNotificationType = normalizeNotificationType;
 window.isPopupNotification = isPopupNotification;
@@ -2984,7 +2945,6 @@ window.getAvatarColor = getAvatarColor;
 window.getInitials = getInitials;
 window.renderAvatar = renderAvatar;
 window.SidebarManager = SidebarManager;
-window.ThemeManager = ThemeManager;
 
 /**
  * Logout-specific confirmation notification.
@@ -3028,16 +2988,16 @@ window.showLogoutConfirm = () => {
         
         modal.innerHTML = `
             <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-[4px] transition-opacity duration-300" onclick="window._doLogoutAction(false)" style="pointer-events:auto;"></div>
-            <div class="relative bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl max-w-sm w-full border border-gray-100 dark:border-slate-800 overflow-hidden transform scale-100 transition-all duration-300" style="pointer-events:auto; z-index:10;">
+            <div class="relative bg-white rounded-[2rem] shadow-2xl max-w-sm w-full border border-gray-100 overflow-hidden transform scale-100 transition-all duration-300" style="pointer-events:auto; z-index:10;">
                 <div class="p-6 text-center flex flex-col items-center">
-                    <div class="w-16 h-16 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 flex items-center justify-center mb-4">
+                    <div class="w-16 h-16 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center mb-4">
                         <iconify-icon icon="solar:logout-3-bold" class="text-red-500 text-3xl"></iconify-icon>
                     </div>
                     
-                    <h3 class="text-xl font-black text-gray-900 dark:text-white leading-tight mb-1">Déconnexion</h3>
+                    <h3 class="text-xl font-black text-gray-900 leading-tight mb-1">Déconnexion</h3>
                     <p class="text-[11px] text-red-500 font-bold uppercase tracking-wider mb-3">Session NewKet</p>
                     
-                    <p class="text-xs text-gray-500 dark:text-gray-400 font-medium leading-relaxed mb-6">
+                    <p class="text-xs text-gray-500 font-medium leading-relaxed mb-6">
                         Êtes-vous sûr de vouloir fermer votre session ? Vous devrez vous reconnecter pour accéder à votre compte.
                     </p>
                     
@@ -3046,7 +3006,7 @@ window.showLogoutConfirm = () => {
                             <span>Oui, me déconnecter</span>
                             <iconify-icon icon="solar:logout-3-bold" width="16"></iconify-icon>
                         </button>
-                        <button id="${modalId}-btn-cancel" type="button" onclick="window._doLogoutAction(false)" class="w-full py-3 px-4 bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 font-bold rounded-xl hover:bg-gray-200 active:scale-95 transition-all text-sm cursor-pointer" style="pointer-events:auto;">
+                        <button id="${modalId}-btn-cancel" type="button" onclick="window._doLogoutAction(false)" class="w-full py-3 px-4 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 active:scale-95 transition-all text-sm cursor-pointer" style="pointer-events:auto;">
                             Rester connecté
                         </button>
                     </div>

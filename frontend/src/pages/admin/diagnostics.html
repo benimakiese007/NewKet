@@ -85,22 +85,22 @@
 
             
             <!-- 🎛️ Live Activity Remote Playground (Diagnostics Direct Control) -->
-            <div class="glass-panel p-6 border-2 border-emerald-500/30 bg-emerald-50/30 dark:bg-emerald-950/20 rounded-3xl mb-6 shadow-sm">
+            <div class="glass-panel p-6 border-2 border-emerald-500/30 bg-emerald-50/30 rounded-3xl mb-6 shadow-sm">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-sm">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-sm">
                             <iconify-icon icon="solar:radar-bold" width="22" class="animate-pulse"></iconify-icon>
                         </div>
                         <div>
-                            <h2 class="text-base font-black text-gray-900 dark:text-white flex items-center gap-2">
+                            <h2 class="text-base font-black text-gray-900 flex items-center gap-2">
                                 <span>Télécommande Live Activity & Dynamic Island</span>
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 uppercase tracking-widest">Natif iOS / Android</span>
                             </h2>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Pilotez les étapes en direct sur vos smartphones (iPhone & Android) depuis cette page.</p>
+                            <p class="text-xs text-gray-500 font-medium">Pilotez les étapes en direct sur vos smartphones (iPhone & Android) depuis cette page.</p>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
-                        <select id="diagOrderSelect" onchange="diagOnOrderSelected(this.value)" class="text-xs font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-500 transition-all cursor-pointer min-w-[220px]">
+                        <select id="diagOrderSelect" onchange="diagOnOrderSelected(this.value)" class="text-xs font-bold bg-white border border-gray-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-500 transition-all cursor-pointer min-w-[220px]">
                             <option value="">Chargement des commandes...</option>
                         </select>
                         <button type="button" onclick="diagRefreshOrdersList()" class="p-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition-all text-gray-600" title="Rafraîchir les commandes">
@@ -110,10 +110,10 @@
                 </div>
 
                 <!-- Order Selected Preview -->
-                <div id="diagOrderPreviewBox" class="p-4 rounded-2xl bg-white/80 dark:bg-gray-800/80 border border-gray-200/60 mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div id="diagOrderPreviewBox" class="p-4 rounded-2xl bg-white/80 border border-gray-200/60 mb-4 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <span class="text-xs font-black uppercase tracking-wider text-gray-400">Commande Active :</span>
-                        <span id="diagSelectedOrderIdLabel" class="text-sm font-black text-gray-900 dark:text-white">Sélectionnez une commande ci-dessus</span>
+                        <span id="diagSelectedOrderIdLabel" class="text-sm font-black text-gray-900">Sélectionnez une commande ci-dessus</span>
                     </div>
                     <div class="flex items-center gap-2">
                         <span class="text-xs text-gray-400 font-bold">Statut Actuel :</span>
@@ -124,77 +124,77 @@
                 <!-- 8-Stage Direct Action Grid -->
                 <div class="mb-4">
                     <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
-                        <button type="button" onclick="diagSendStatus('PENDING')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-black active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white dark:bg-gray-800 hover:bg-amber-50/50">
+                        <button type="button" onclick="diagSendStatus('PENDING')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-black active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white hover:bg-amber-50/50">
                             <span class="text-sm">🟡</span>
                             <div>
-                                <div class="text-[10px] font-black uppercase tracking-wider text-gray-900 dark:text-white">1. Confirmée</div>
+                                <div class="text-[10px] font-black uppercase tracking-wider text-gray-900">1. Confirmée</div>
                                 <div class="text-[9px] font-bold text-amber-600">15%</div>
                             </div>
                         </button>
-                        <button type="button" onclick="diagSendStatus('PAID_HELD')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-black active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white dark:bg-gray-800 hover:bg-blue-50/50">
+                        <button type="button" onclick="diagSendStatus('PAID_HELD')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-black active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white hover:bg-blue-50/50">
                             <span class="text-sm">🔒</span>
                             <div>
-                                <div class="text-[10px] font-black uppercase tracking-wider text-gray-900 dark:text-white">2. Sécurisée</div>
+                                <div class="text-[10px] font-black uppercase tracking-wider text-gray-900">2. Sécurisée</div>
                                 <div class="text-[9px] font-bold text-blue-600">25%</div>
                             </div>
                         </button>
-                        <button type="button" onclick="diagSendStatus('PROCESSING')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-black active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white dark:bg-gray-800 hover:bg-orange-50/50">
+                        <button type="button" onclick="diagSendStatus('PROCESSING')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-black active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white hover:bg-orange-50/50">
                             <span class="text-sm">🟠</span>
                             <div>
-                                <div class="text-[10px] font-black uppercase tracking-wider text-gray-900 dark:text-white">3. Préparation</div>
+                                <div class="text-[10px] font-black uppercase tracking-wider text-gray-900">3. Préparation</div>
                                 <div class="text-[9px] font-bold text-orange-600">40%</div>
                             </div>
                         </button>
-                        <button type="button" onclick="diagSendStatus('READY_FOR_DELIVERY')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-black active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white dark:bg-gray-800 hover:bg-indigo-50/50">
+                        <button type="button" onclick="diagSendStatus('READY_FOR_DELIVERY')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-black active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white hover:bg-indigo-50/50">
                             <span class="text-sm">📦</span>
                             <div>
-                                <div class="text-[10px] font-black uppercase tracking-wider text-gray-900 dark:text-white">4. Colis prêt</div>
+                                <div class="text-[10px] font-black uppercase tracking-wider text-gray-900">4. Colis prêt</div>
                                 <div class="text-[9px] font-bold text-indigo-600">50%</div>
                             </div>
                         </button>
-                        <button type="button" onclick="diagSendStatus('SHIPPED')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-black active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white dark:bg-gray-800 hover:bg-purple-50/50">
+                        <button type="button" onclick="diagSendStatus('SHIPPED')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-black active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white hover:bg-purple-50/50">
                             <span class="text-sm">🚚</span>
                             <div>
-                                <div class="text-[10px] font-black uppercase tracking-wider text-gray-900 dark:text-white">5. Expédiée</div>
+                                <div class="text-[10px] font-black uppercase tracking-wider text-gray-900">5. Expédiée</div>
                                 <div class="text-[9px] font-bold text-purple-600">65%</div>
                             </div>
                         </button>
-                        <button type="button" onclick="diagSendStatus('IN_DELIVERY')" class="p-2.5 rounded-2xl border-2 border-emerald-500 hover:border-emerald-700 active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-emerald-50/70 dark:bg-emerald-950/40 shadow-sm">
+                        <button type="button" onclick="diagSendStatus('IN_DELIVERY')" class="p-2.5 rounded-2xl border-2 border-emerald-500 hover:border-emerald-700 active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-emerald-50/70 shadow-sm">
                             <span class="text-sm">🛵</span>
                             <div>
-                                <div class="text-[10px] font-black uppercase tracking-wider text-emerald-900 dark:text-emerald-300">6. En livraison</div>
+                                <div class="text-[10px] font-black uppercase tracking-wider text-emerald-900">6. En livraison</div>
                                 <div class="text-[9px] font-bold text-emerald-600">85%</div>
                             </div>
                         </button>
-                        <button type="button" onclick="diagSendStatus('DELIVERED')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-black active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white dark:bg-gray-800 hover:bg-emerald-50/50">
+                        <button type="button" onclick="diagSendStatus('DELIVERED')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-black active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white hover:bg-emerald-50/50">
                             <span class="text-sm">🎉</span>
                             <div>
-                                <div class="text-[10px] font-black uppercase tracking-wider text-gray-900 dark:text-white">7. Livrée</div>
+                                <div class="text-[10px] font-black uppercase tracking-wider text-gray-900">7. Livrée</div>
                                 <div class="text-[9px] font-bold text-emerald-600">100%</div>
                             </div>
                         </button>
-                        <button type="button" onclick="diagSendStatus('CANCELLED')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-red-400 active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white dark:bg-gray-800 hover:bg-red-50/50">
+                        <button type="button" onclick="diagSendStatus('CANCELLED')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-red-400 active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white hover:bg-red-50/50">
                             <span class="text-sm">❌</span>
                             <div>
                                 <div class="text-[10px] font-black uppercase tracking-wider text-red-600">Annulée</div>
                                 <div class="text-[9px] font-bold text-red-500">0%</div>
                             </div>
                         </button>
-                        <button type="button" onclick="diagSendStatus('DISPUTED')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-amber-400 active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white dark:bg-gray-800 hover:bg-amber-50/50">
+                        <button type="button" onclick="diagSendStatus('DISPUTED')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-amber-400 active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white hover:bg-amber-50/50">
                             <span class="text-sm">⚠️</span>
                             <div>
                                 <div class="text-[10px] font-black uppercase tracking-wider text-amber-600">Litige</div>
                                 <div class="text-[9px] font-bold text-amber-500">Alerte</div>
                             </div>
                         </button>
-                        <button type="button" onclick="diagSendStatus('REFUNDED')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-purple-400 active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white dark:bg-gray-800 hover:bg-purple-50/50">
+                        <button type="button" onclick="diagSendStatus('REFUNDED')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-purple-400 active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white hover:bg-purple-50/50">
                             <span class="text-sm">💳</span>
                             <div>
                                 <div class="text-[10px] font-black uppercase tracking-wider text-purple-600">Remboursée</div>
                                 <div class="text-[9px] font-bold text-purple-500">0%</div>
                             </div>
                         </button>
-                        <button type="button" onclick="diagSendStatus('NO_SHOW')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-orange-400 active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white dark:bg-gray-800 hover:bg-orange-50/50">
+                        <button type="button" onclick="diagSendStatus('NO_SHOW')" class="p-2.5 rounded-2xl border border-gray-200 hover:border-orange-400 active:scale-95 transition-all text-left flex flex-col justify-between h-20 bg-white hover:bg-orange-50/50">
                             <span class="text-sm">⏳</span>
                             <div>
                                 <div class="text-[10px] font-black uppercase tracking-wider text-orange-600">Client Absent</div>
@@ -210,7 +210,7 @@
                         <iconify-icon icon="solar:play-circle-bold" width="16"></iconify-icon>
                         <span>Forcer Démarrage sur Mobile</span>
                     </button>
-                    <button type="button" onclick="diagForceEnd()" class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-100 text-gray-700 dark:text-gray-200 font-bold text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5">
+                    <button type="button" onclick="diagForceEnd()" class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-bold text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5">
                         <iconify-icon icon="solar:stop-circle-bold" width="16"></iconify-icon>
                         <span>Clôturer Activité</span>
                     </button>

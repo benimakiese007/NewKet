@@ -472,7 +472,6 @@ canvas {
     }
 }
 
-
 /* ==========================================
 /* Narrow tablet edge (640–649px): prevent search icon overflow */
 @media (min-width: 640px) and (max-width: 649px) {
@@ -1291,7 +1290,6 @@ canvas {
 #mobileMenu.active nav a:nth-child(4) { animation-delay: 0.3s; }
 #mobileMenu.active nav a:nth-child(5) { animation-delay: 0.35s; }
 
-
 #mobileOverlay {
     transition: opacity 0.3s ease-in-out;
     pointer-events: none;
@@ -1386,9 +1384,7 @@ canvas {
         border-bottom: 1px solid #f1f5f9;
     }
 
-    html.dark .catalog-sidebar-aside {
-        background: #1f2937 !important;
-    }
+    
 }
 
 /* Desktop: always show */
@@ -1488,73 +1484,6 @@ canvas {
     .catalog-heading {
         font-size: 1.75rem !important;
     }
-}
-
-/* ==========================================
-   37. DARK MODE — Gaps supplémentaires
-   ========================================== */
-
-html.dark .main-header:not(.newket-header-shell) {
-    background-color: #111827;
-    border-color: rgba(255, 255, 255, 0.06);
-}
-
-html.dark .main-header .bg-white {
-    background-color: #111827 !important;
-}
-
-html.dark #mobileMenu {
-    background: #1f2937;
-    color: #f9fafb;
-}
-
-html.dark #mobileMenu h3 {
-    color: #6b7280;
-}
-
-html.dark #mobileMenu a {
-    color: #d1d5db;
-}
-
-html.dark #mobileMenu button {
-    color: #d1d5db;
-}
-
-html.dark #mobileMenu a:hover {
-    background-color: rgba(255, 255, 255, 0.05) !important;
-}
-
-html.dark #mobileMenu button:hover {
-    background-color: rgba(255, 255, 255, 0.05) !important;
-}
-
-html.dark .search-bar {
-    background-color: rgba(255, 255, 255, 0.05) !important;
-    border-color: rgba(255, 255, 255, 0.1) !important;
-}
-
-html.dark .search-input {
-    color: #f9fafb;
-}
-
-html.dark .search-input::placeholder {
-    color: #6b7280;
-}
-
-html.dark .header-brand-image {
-    filter: brightness(1.55) saturate(1.2) contrast(1.1) drop-shadow(0 0 8px rgba(255, 255, 255, 0.18));
-}
-
-/* ==========================================
-   38. HEADER — Compact mobile height fix
-   ========================================== */
-
-/* On mobile, ensure fixed header doesn't eat too much space */
-@media (max-width: 639px) {
-    /* Our header is now 2 rows: logo+icons row + search row */
-    /* Spacer: match actual rendered header height on mobile */
-    /* Row 1: ~52px, Row 2 (search): ~46px, top bar: 24px, cat nav hidden => ~88px total */
-    /* We use h-[88px] via the existing spacer, no change needed */
 }
 
 /* ==========================================
@@ -1750,11 +1679,6 @@ html.is-capacitor #footer-placeholder {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     border: 1px solid #e2e8f0;
-}
-
-html.dark .glass-panel {
-    background: rgba(31, 41, 55, 0.8);
-    border-color: rgba(255, 255, 255, 0.08);
 }
 
 /* ==========================================
@@ -2108,8 +2032,6 @@ html.capacitor-native .main-header,
 html.capacitor-native #mobileMenu {
     touch-action: none;
 }
-
-
 
 /* ==========================================================================
    54. OVERLAY VERROUILLAGE ROTATION PAYSAGE (Smartphones Web, PWA & App)

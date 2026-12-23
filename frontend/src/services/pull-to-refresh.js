@@ -136,16 +136,6 @@ const PullToRefresh = {
                 from { transform: rotate(0deg); }
                 to { transform: rotate(360deg); }
             }
-
-            /* Dark mode support */
-            html.dark .nk-ptr-indicator {
-                background: rgba(15, 23, 42, 0.8);
-                border: 1px solid rgba(255, 255, 255, 0.1);
-                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-                color: #fff;
-            }
-            html.dark .nk-ptr-label { color: #fff; }
-            html.dark .nk-ptr-spinner { border-color: rgba(255, 255, 255, 0.1); border-top-color: #fff; }
         `;
 
         document.head.appendChild(style);

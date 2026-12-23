@@ -6,10 +6,6 @@ html.auth-loading {
   background-color: #f9fafb !important;
 }
 
-html.dark.auth-loading {
-  background-color: #0a0f1a !important;
-}
-
 html.auth-loading::before {
   content: "";
   position: fixed;
@@ -165,29 +161,6 @@ html.auth-loading body {
   }
 }
 
-html.dark {
-  --text-dark: #f8fafc;
-  --text-light: #9ca3af;
-  --bg-white: #0a0a0a;
-  --bg-light: #000000;
-  --border-color: #262626;
-  --primary-color: #ffffff;
-  --primary-hover: #e5e5e5;
-  --secondary-color: #d1d5db;
-  /* Deep Layered Shadows for Dark Mode */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.6);
-  --shadow-md: 0 4px 10px -2px rgba(0, 0, 0, 0.7), 0 2px 4px -2px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 20px 40px -8px rgba(0, 0, 0, 0.8), 0 8px 16px -8px rgba(0, 0, 0, 0.6);
-  --shadow-hover: 0 48px 80px -16px rgba(0, 0, 0, 0.95), 0 16px 32px -12px rgba(0, 0, 0, 0.8);
-}
-
-/* Dark mode base overrides */
-
-html.dark body {
-  background-color: var(--bg-light);
-  color: var(--text-dark);
-}
-
 /* Skeleton Loading System */
 
 .skeleton {
@@ -204,16 +177,6 @@ html.dark body {
   -webkit-user-select: none;
   -moz-user-select: none;
   user-select: none;
-}
-
-html.dark .skeleton {
-  background: linear-gradient(
-        90deg, 
-        rgba(30, 41, 59, 0.5) 25%, 
-        rgba(51, 65, 85, 0.6) 50%, 
-        rgba(30, 41, 59, 0.5) 75%
-    );
-  background-size: 200% 100%;
 }
 
 @keyframes skeleton-loading {
@@ -1352,12 +1315,9 @@ body.search-focused .main-header {
   background: rgba(239, 68, 68, 0.32) !important;
 }
 
-
-
 .newket-header-shell .header-icon-button iconify-icon,
 .newket-header-shell #mobileMenuBtn iconify-icon,
-.newket-header-shell #accountLinkMobile iconify-icon,
-.newket-header-shell [data-theme-toggle] iconify-icon {
+.newket-header-shell #accountLinkMobile iconify-icon {
   color: #ffffff !important;
 }
 
@@ -1442,8 +1402,6 @@ body.search-focused .main-header {
     margin-top: 0.1rem;
     margin-bottom: 0.1rem;
   }
-
-
 
   .newket-header-shell #mobileSearchContainer .search-category-btn,
   .newket-header-shell #mobileSearchContainer .mobile-search-category-shell {
@@ -1586,12 +1544,6 @@ body.nk-modal-open .standard-bottom-nav {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   line-height: 1;
-}
-
-html.dark .nav-user-initials {
-  background: #f8fafc;
-  color: #111827;
-  border-color: rgba(248, 250, 252, 0.12);
 }
 
 body.mobile-menu-open {
@@ -2072,20 +2024,12 @@ body.mobile-menu-open {
   transition: background-color 0.2s ease;
 }
 
-.dark .hero-dot-track {
-  background: rgba(255, 255, 255, 0.28);
-}
-
 .hero-dot.active {
   width: 26px;
 }
 
 .hero-dot.active .hero-dot-track {
   background: rgba(17, 17, 17, 0.16);
-}
-
-.dark .hero-dot.active .hero-dot-track {
-  background: rgba(255, 255, 255, 0.24);
 }
 
 .hero-dot-progress {
@@ -2097,10 +2041,6 @@ body.mobile-menu-open {
   border-radius: 9999px;
   transform-origin: left center;
   transform: scaleX(0);
-}
-
-.dark .hero-dot-progress {
-  background: #ffffff;
 }
 
 @keyframes heroProgress {
@@ -2938,7 +2878,6 @@ html.is-ios-capacitor #cartSlideOver button[onclick*="_hideSlideOver"] {
   transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease !important;
 }
 
-
 /* ==========================================================================
    AUTHENTIC APPLE LIQUID GLASS BACK BUTTON (Sphère 48pt Verre Fumé)
    Conforme aux spécifications Apple HIG & NativeHeaderButtons NewKet
@@ -3219,15 +3158,7 @@ html.is-ios-capacitor #cartSlideOver button[onclick*="_hideSlideOver"]:active {
   background: rgba(15, 23, 42, 0.65) !important;
 }
 
-/* 6. Variante Dark Mode / Lightbox fond sombre */
-html.is-ios-capacitor.dark button[onclick*="SidebarManager.close"],
-html.is-ios-capacitor.dark [data-close-sidebar],
-html.is-ios-capacitor.dark #closeMobileMenu,
-html.is-ios-capacitor.dark .modal-close-btn,
-html.is-ios-capacitor.dark .nk-modal-close,
-html.is-ios-capacitor.dark [data-modal-close],
-html.is-ios-capacitor.dark [data-close-modal],
-html.is-ios-capacitor.dark [data-close-dialog],
+/* 6. Variante Lightbox fond sombre */
 html.is-ios-capacitor #zoomModal button[onclick*="closeZoom"],
 html.is-ios-capacitor #imageZoomModal button[onclick*="closeImageZoom"],
 html.is-ios-capacitor button[onclick*="window.closeZoom"] {
@@ -3238,14 +3169,6 @@ html.is-ios-capacitor button[onclick*="window.closeZoom"] {
     0 4px 14px rgba(0, 0, 0, 0.35) !important;
 }
 
-html.is-ios-capacitor.dark button[onclick*="SidebarManager.close"]:active,
-html.is-ios-capacitor.dark [data-close-sidebar]:active,
-html.is-ios-capacitor.dark #closeMobileMenu:active,
-html.is-ios-capacitor.dark .modal-close-btn:active,
-html.is-ios-capacitor.dark .nk-modal-close:active,
-html.is-ios-capacitor.dark [data-modal-close]:active,
-html.is-ios-capacitor.dark [data-close-modal]:active,
-html.is-ios-capacitor.dark [data-close-dialog]:active,
 html.is-ios-capacitor #zoomModal button[onclick*="closeZoom"]:active,
 html.is-ios-capacitor #imageZoomModal button[onclick*="closeImageZoom"]:active,
 html.is-ios-capacitor button[onclick*="window.closeZoom"]:active {
@@ -5793,40 +5716,6 @@ body.sidebar-resizing {
 
 #mobileBottomNav.hide {
   transform: translateY(150%) !important;
-}
-
-/* ========== DARK MODE CARD OVERRIDES ========== */
-
-html.dark .product-card,
-html.dark .card {
-  background: var(--bg-white);
-  border-color: var(--border-color);
-}
-
-html.dark .product-info {
-  background: var(--bg-white);
-}
-
-html.dark .product-card:hover {
-  box-shadow: 0 8px 30px rgba(0,0,0,0.4);
-}
-
-/* Dark mode toggle button */
-
-/* Theme UI is temporarily disabled until fully optimized. */
-
-[data-theme-toggle],
-[data-theme-toggle-mobile],
-.theme-toggle {
-  display: none !important;
-}
-
-[data-theme-toggle] {
-  transition: background 0.2s ease, transform 0.15s ease;
-}
-
-[data-theme-toggle]:hover {
-  transform: scale(1.05);
 }
 
 *, ::before, ::after{
@@ -9681,104 +9570,6 @@ video {
   background-color: rgb(0 0 0 / var(--tw-bg-opacity, 1));
 }
 
-.dark\:border-gray-800:is(.dark *){
-  --tw-border-opacity: 1;
-  border-color: rgb(31 41 55 / var(--tw-border-opacity, 1));
-}
-
-.dark\:border-green-800:is(.dark *){
-  --tw-border-opacity: 1;
-  border-color: rgb(22 101 52 / var(--tw-border-opacity, 1));
-}
-
-.dark\:border-red-800:is(.dark *){
-  --tw-border-opacity: 1;
-  border-color: rgb(153 27 27 / var(--tw-border-opacity, 1));
-}
-
-.dark\:border-yellow-800:is(.dark *){
-  --tw-border-opacity: 1;
-  border-color: rgb(133 77 14 / var(--tw-border-opacity, 1));
-}
-
-.dark\:bg-gray-800\/50:is(.dark *){
-  background-color: rgb(31 41 55 / 0.5);
-}
-
-.dark\:bg-gray-900:is(.dark *){
-  --tw-bg-opacity: 1;
-  background-color: rgb(17 24 39 / var(--tw-bg-opacity, 1));
-}
-
-.dark\:bg-green-900:is(.dark *){
-  --tw-bg-opacity: 1;
-  background-color: rgb(20 83 45 / var(--tw-bg-opacity, 1));
-}
-
-.dark\:bg-red-900:is(.dark *){
-  --tw-bg-opacity: 1;
-  background-color: rgb(127 29 29 / var(--tw-bg-opacity, 1));
-}
-
-.dark\:bg-yellow-900:is(.dark *){
-  --tw-bg-opacity: 1;
-  background-color: rgb(113 63 18 / var(--tw-bg-opacity, 1));
-}
-
-.dark\:text-gray-100:is(.dark *){
-  --tw-text-opacity: 1;
-  color: rgb(243 244 246 / var(--tw-text-opacity, 1));
-}
-
-.dark\:text-gray-400:is(.dark *){
-  --tw-text-opacity: 1;
-  color: rgb(156 163 175 / var(--tw-text-opacity, 1));
-}
-
-.dark\:text-gray-500:is(.dark *){
-  --tw-text-opacity: 1;
-  color: rgb(107 114 128 / var(--tw-text-opacity, 1));
-}
-
-.dark\:text-green-100:is(.dark *){
-  --tw-text-opacity: 1;
-  color: rgb(220 252 231 / var(--tw-text-opacity, 1));
-}
-
-.dark\:text-red-100:is(.dark *){
-  --tw-text-opacity: 1;
-  color: rgb(254 226 226 / var(--tw-text-opacity, 1));
-}
-
-.dark\:text-white:is(.dark *){
-  --tw-text-opacity: 1;
-  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
-}
-
-.dark\:text-yellow-100:is(.dark *){
-  --tw-text-opacity: 1;
-  color: rgb(254 249 195 / var(--tw-text-opacity, 1));
-}
-
-.dark\:mix-blend-normal:is(.dark *){
-  mix-blend-mode: normal;
-}
-
-.dark\:hover\:bg-gray-800:hover:is(.dark *){
-  --tw-bg-opacity: 1;
-  background-color: rgb(31 41 55 / var(--tw-bg-opacity, 1));
-}
-
-.dark\:hover\:text-gray-100:hover:is(.dark *){
-  --tw-text-opacity: 1;
-  color: rgb(243 244 246 / var(--tw-text-opacity, 1));
-}
-
-.group:hover .dark\:group-hover\:text-white:is(.dark *){
-  --tw-text-opacity: 1;
-  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
-}
-
 @media (max-width: 360px){
   .max-\[360px\]\:hidden{
     display: none;
@@ -10330,11 +10121,6 @@ video {
   pointer-events: none;
 }
 
-html.dark .skeleton {
-  background: linear-gradient(90deg, #2d2d2d 25%, #3a3a3a 50%, #2d2d2d 75%);
-  background-size: 400% 100%;
-}
-
 /* Product skeleton placeholders */
 
 /* Redundant skeleton block removed - consolidated at line 1305 */
@@ -10519,20 +10305,6 @@ html.dark .skeleton {
   background: #DC2626;
 }
 
-html.dark #confirmModal .modal-box {
-  background: #1F2937;
-}
-
-html.dark #confirmModal .modal-title {
-  color: #F9FAFB;
-}
-
-html.dark #confirmModal .btn-confirm-cancel {
-  background: #374151;
-  border-color: #4B5563;
-  color: #D1D5DB;
-}
-
 /* ---- Status Badges (min 12px) ---- */
 
 .status-badge {
@@ -10597,16 +10369,6 @@ html.dark #confirmModal .btn-confirm-cancel {
   border-radius: 6px;
   background-color: #f1f5f9;
   /* Base color fallback */
-}
-
-html.dark .skeleton {
-  background-color: #374151;
-  background-image: linear-gradient( 
-        90deg, 
-        rgba(55, 65, 81, 0) 0%, 
-        rgba(75, 85, 99, 0.8) 20%, 
-        rgba(55, 65, 81, 0) 40%
-    );
 }
 
 .skeleton-avatar {
@@ -10784,7 +10546,6 @@ html.dark .skeleton {
   display: none !important;
 }
 
-
 @keyframes toast-slide-down {
   from {
     transform: translateY(-120%) scale(0.96);
@@ -10872,574 +10633,37 @@ html.dark .skeleton {
   animation: fade-in-down 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ==========================================================
-   DARK MODE — COMPREHENSIVE GLOBAL OVERRIDES
-   Covers: Dashboards, Homepage, Forms, Cards, Sidebar, Footer
-   ========================================================== */
-
-/* ---- Base Background & Text ---- */
-
-html.dark body {
-  background-color: #0a0f1a !important;
-  color: #f1f5f9 !important;
-}
-
-html.dark .bg-white {
-  background-color: #0f172a !important;
-}
-
-html.dark .bg-gray-50, html.dark .bg-slate-50 {
-  background-color: #0a0f1a !important;
-}
-
-html.dark .bg-gray-100, html.dark .bg-slate-100 {
-  background-color: #1e293b !important;
-}
-
-html.dark .bg-gray-200, html.dark .bg-slate-200 {
-  background-color: #334155 !important;
-}
-
-html.dark .text-gray-900, html.dark .text-slate-900 {
-  color: #f1f5f9 !important;
-}
-
-html.dark .text-gray-800, html.dark .text-slate-800 {
-  color: #e2e8f0 !important;
-}
-
-html.dark .text-gray-700, html.dark .text-slate-700 {
-  color: #cbd5e1 !important;
-}
-
-html.dark .text-gray-600, html.dark .text-slate-600 {
-  color: #94a3b8 !important;
-}
-
-html.dark .text-gray-500, html.dark .text-slate-500 {
-  color: #64748b !important;
-}
-
-html.dark .text-gray-400, html.dark .text-slate-400 {
-  color: #475569 !important;
-}
-
-html.dark .text-black {
-  color: #f8fafc !important;
-}
-
-/* ---- Borders ---- */
-
-html.dark .border-gray-100 {
-  border-color: #1e293b !important;
-}
-
-html.dark .border-gray-200 {
-  border-color: #334155 !important;
-}
-
-html.dark .border-gray-50 {
-  border-color: #1e293b !important;
-}
-
-html.dark .border-white {
-  border-color: #1e293b !important;
-}
-
 /* ---- Dashboard Sidebar ---- */
-
-html.dark .sidebar,
-html.dark aside[class*="sidebar"],
-html.dark #vendorSidebar,
-html.dark #customerSidebar,
-html.dark #adminSidebar {
-  background-color: #0f172a !important;
-  border-color: #1e293b !important;
-}
-
-html.dark .sidebar-link {
-  color: #94a3b8 !important;
-}
-
-html.dark .sidebar-link:hover,
-html.dark .sidebar-link.active {
-  background-color: rgba(99, 102, 241, 0.1) !important;
-  color: #e2e8f0 !important;
-}
-
-html.dark .sidebar-link.active {
-  color: #818cf8 !important;
-}
 
 /* ---- Dashboard Top Nav Bar ---- */
 
-html.dark nav[class*="fixed"][class*="bg-white"],
-html.dark nav.bg-white\/70 {
-  background-color: rgba(15, 23, 42, 0.85) !important;
-  border-color: #1e293b !important;
-  backdrop-filter: blur(16px);
-}
-
 /* ---- Glass Panels & Cards ---- */
-
-html.dark .glass-panel,
-html.dark .glass-card {
-  background: #1e293b !important;
-  border-color: #334155 !important;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3) !important;
-}
 
 /* ---- Stat Cards ---- */
 
-html.dark .skeleton-stat-card {
-  background: #1e293b !important;
-  border-color: #334155 !important;
-}
-
 /* ---- Form Controls ---- */
-
-html.dark input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
-html.dark select,
-html.dark textarea {
-  background-color: #1e293b !important;
-  border-color: #334155 !important;
-  color: #e2e8f0 !important;
-}
-
-html.dark input::-moz-placeholder, html.dark textarea::-moz-placeholder {
-  color: #475569 !important;
-}
-
-html.dark input::placeholder,
-html.dark textarea::placeholder {
-  color: #475569 !important;
-}
-
-html.dark input:focus,
-html.dark select:focus,
-html.dark textarea:focus {
-  border-color: #6366f1 !important;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25) !important;
-}
 
 /* ---- Dropdown Menus ---- */
 
-html.dark .dropdown-menu,
-html.dark [class*="dropdown"],
-html.dark #searchCategoryMenu {
-  background-color: #1e293b !important;
-  border-color: #334155 !important;
-}
-
-html.dark .dropdown-menu a:hover,
-html.dark .category-option:hover {
-  background-color: #334155 !important;
-}
-
-/* ---- Homepage Sections ---- */
-
-html.dark section {
-  color: #e2e8f0;
-}
-
-html.dark .bg-gray-50,
-html.dark section.bg-white {
-  background-color: #0a0f1a !important;
-}
-
 /* Filter Buttons */
-
-html.dark .filter-btn {
-  background-color: #1e293b !important;
-  color: #94a3b8 !important;
-  border-color: #334155 !important;
-}
-
-html.dark .filter-btn:hover {
-  background-color: #334155 !important;
-  color: #e2e8f0 !important;
-}
-
-html.dark .filter-btn.active {
-  background-color: #e2e8f0 !important;
-  color: #0f172a !important;
-}
 
 /* Features Ticker Section */
 
-html.dark .features-gradient-edge .bg-gray-50 {
-  background-color: #1e293b !important;
-}
-
-html.dark .animate-scroll > div {
-  background-color: #1e293b !important;
-}
-
-html.dark .animate-scroll .text-gray-900 {
-  color: #e2e8f0 !important;
-}
-
-html.dark .animate-scroll .text-gray-500 {
-  color: #64748b !important;
-}
-
 /* Category Nav Bar */
-
-html.dark .category-nav,
-html.dark #categoryNav {
-  background-color: #0f172a !important;
-  border-color: #1e293b !important;
-}
-
-html.dark .category-nav a,
-html.dark #categoryNav a {
-  color: #94a3b8 !important;
-}
-
-html.dark .category-nav a:hover,
-html.dark #categoryNav a:hover {
-  color: #e2e8f0 !important;
-  background-color: #1e293b !important;
-}
-
-/* ---- Product Title & Price in Dark ---- */
-
-html.dark .product-title a,
-html.dark .product-title {
-  color: #e2e8f0 !important;
-}
-
-html.dark .product-cat {
-  color: #64748b !important;
-}
-
-html.dark .product-vendor span {
-  color: #64748b !important;
-}
-
-html.dark .current-price {
-  color: #f1f5f9 !important;
-}
-
-html.dark .old-price {
-  color: #475569 !important;
-}
-
-html.dark .product-rating span {
-  color: #64748b !important;
-}
-
-/* ---- Wishlist & Share Buttons ---- */
-
-html.dark .wishlist-btn {
-  background-color: rgba(15, 23, 42, 0.8) !important;
-  border-color: #334155 !important;
-}
-
-html.dark .product-card button[aria-label="Partager ce produit"] {
-  background-color: #1e293b !important;
-  border-color: #334155 !important;
-  color: #94a3b8 !important;
-}
-
-html.dark .product-card button[aria-label="Partager ce produit"]:hover {
-  background-color: #334155 !important;
-}
 
 /* ---- Sort Select ---- */
 
-html.dark #sortAllProducts,
-html.dark select.bg-transparent {
-  color: #94a3b8 !important;
-}
-
-/* ---- Recently Viewed Section ---- */
-
-html.dark #recently-viewed-section {
-  background-color: #0a0f1a !important;
-  border-color: #1e293b !important;
-}
-
-/* ---- Scrollbar Dark Mode ---- */
-
-html.dark ::-webkit-scrollbar-thumb {
-  background: #334155 !important;
-}
-
-html.dark ::-webkit-scrollbar-track {
-  background: #0f172a !important;
-}
-
 /* ---- Hover Effects ---- */
-
-html.dark .hover\:bg-gray-50:hover {
-  background-color: #1e293b !important;
-}
-
-html.dark .hover\:bg-gray-100:hover {
-  background-color: #334155 !important;
-}
-
-/* ---- Badge / Tags in Dark Mode ---- */
-
-html.dark .badge-new {
-  background-color: rgba(30, 41, 59, 0.7) !important;
-  color: #818cf8 !important;
-}
-
-html.dark .badge-sale {
-  background-color: #7f1d1d !important;
-  color: #fca5a5 !important;
-}
-
-/* ---- Footer (Already dark, but fine-tune) ---- */
-
-html.dark footer {
-  background-color: #020617 !important;
-  border-color: #1e293b !important;
-}
-
-/* ---- Voir Plus Button ---- */
-
-html.dark #voirPlusBtn {
-  background-color: #1e293b !important;
-  border-color: #334155 !important;
-  color: #e2e8f0 !important;
-}
-
-html.dark #voirPlusBtn:hover {
-  background-color: #e2e8f0 !important;
-  color: #0f172a !important;
-}
 
 /* ---- Dashboard Tabs ---- */
 
-html.dark .dashboard-tabs button,
-html.dark .dashboard-tabs a {
-  color: #94a3b8 !important;
-  border-color: #334155 !important;
-}
-
-html.dark .dashboard-tabs button:hover,
-html.dark .dashboard-tabs a:hover,
-html.dark .dashboard-tabs button.active,
-html.dark .dashboard-tabs a.active {
-  color: #e2e8f0 !important;
-  background-color: #1e293b !important;
-}
-
-/* ---- Tables in Dark Mode ---- */
-
-html.dark table {
-  color: #e2e8f0;
-}
-
-html.dark th {
-  background-color: #1e293b !important;
-  color: #94a3b8 !important;
-  border-color: #334155 !important;
-}
-
-html.dark td {
-  border-color: #1e293b !important;
-}
-
-html.dark tr:hover td {
-  background-color: rgba(30, 41, 59, 0.5) !important;
-}
-
-/* ---- Modals in Dark Mode ---- */
-
-html.dark .modal-box,
-html.dark [class*="modal"] .bg-white {
-  background-color: #1e293b !important;
-}
-
-html.dark [class*="modal"] .border-gray-100 {
-  border-color: #334155 !important;
-}
-
 /* ---- Search Suggestions ---- */
-
-html.dark .search-suggestions {
-  background-color: #0f172a !important;
-  border-color: #334155 !important;
-  backdrop-filter: none !important;
-}
-
-html.dark .search-suggestions a:hover,
-html.dark .search-suggestions .suggestion-item:hover {
-  background-color: #334155 !important;
-}
-
-html.dark #searchCategoryMenu {
-  background: #0f172a !important;
-  border-color: #334155 !important;
-  backdrop-filter: none !important;
-  box-shadow: 0 20px 48px rgba(2, 6, 23, 0.5) !important;
-}
-
-html.dark #searchCategoryMenu .category-option {
-  background: #0f172a !important;
-  color: #f8fafc !important;
-}
-
-html.dark #searchCategoryMenu .category-option:hover {
-  background: #1e293b !important;
-}
 
 /* ---- Dashboard Stat Icon Containers ---- */
 
-html.dark .bg-indigo-50 {
-  background-color: rgba(99, 102, 241, 0.15) !important;
-}
-
-html.dark .bg-green-50 {
-  background-color: rgba(16, 185, 129, 0.15) !important;
-}
-
-html.dark .bg-blue-50 {
-  background-color: rgba(59, 130, 246, 0.15) !important;
-}
-
-html.dark .bg-orange-50 {
-  background-color: rgba(249, 115, 22, 0.15) !important;
-}
-
-html.dark .bg-red-50 {
-  background-color: rgba(239, 68, 68, 0.15) !important;
-}
-
-html.dark .bg-amber-50 {
-  background-color: rgba(245, 158, 11, 0.15) !important;
-}
-
-html.dark .bg-purple-50 {
-  background-color: rgba(139, 92, 246, 0.15) !important;
-}
-
-html.dark .bg-pink-50 {
-  background-color: rgba(236, 72, 153, 0.15) !important;
-}
-
 /* ---- Logo Box in Dashboard ---- */
 
-html.dark .bg-white.rounded-xl,
-html.dark div[class*="bg-white"][class*="rounded"] {
-  background-color: #1e293b !important;
-}
-
-/* ---- Currency Switch in Dark Mode ---- */
-
-html.dark .currency-switch-segmented {
-  background-color: #1e293b !important;
-}
-
-html.dark .segmented-track {
-  background-color: #0f172a !important;
-}
-
-html.dark .segmented-handle {
-  background-color: #334155 !important;
-}
-
-html.dark .segmented-label {
-  color: #94a3b8 !important;
-}
-
-/* ---- Announcement Modal Dark ---- */
-
-html.dark #nk-announcement-modal .bg-white\/90 {
-  background-color: rgba(30, 41, 59, 0.95) !important;
-}
-
-html.dark #nk-announcement-modal h2 {
-  color: #f1f5f9 !important;
-}
-
-html.dark #nk-announcement-modal .text-gray-600 {
-  color: #94a3b8 !important;
-}
-
 /* ---- Body level dashboard pages ---- */
-
-html.dark body.bg-gray-50,
-html.dark body[style*="background-color: #f8fafc"],
-html.dark body[style*="background-color: #f9fafb"] {
-  background-color: #0a0f1a !important;
-}
-
-/* ---- Smooth transition on theme change ---- */
-
-html.dark *,
-html.dark *::before,
-html.dark *::after {
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-/* Disable transition on theme icons to avoid flicker */
-
-html.dark .theme-toggle iconify-icon,
-html.dark [data-theme-toggle] iconify-icon {
-  transition: none !important;
-}
-
-/* ---- Admin CSS overrides for dark ---- */
-
-html.dark .admin-header {
-  background-color: rgba(15, 23, 42, 0.85) !important;
-  border-color: #1e293b !important;
-}
-
-html.dark .admin-sidebar {
-  background-color: #0f172a !important;
-  border-color: #1e293b !important;
-}
-
-/* ---- Dark Mode Atmosphere ---- */
-
-html.dark body {
-  background:
-        radial-gradient(circle at top, rgba(30, 41, 59, 0.45), transparent 36%),
-        radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.08), transparent 28%),
-        linear-gradient(180deg, #030712 0%, #0a0f1a 38%, #020617 100%) !important;
-  background-attachment: fixed !important;
-}
-
-html.dark .main-header:not(.newket-header-shell),
-html.dark #categoryNav,
-html.dark .product-card,
-html.dark .card,
-html.dark .product-info,
-html.dark .glass-panel,
-html.dark .glass-card,
-html.dark .skeleton-card,
-html.dark section > div[class*="bg-white"],
-html.dark section > div[class*="bg-gray-50"],
-html.dark section > div[class*="bg-slate-50"] {
-  background: rgba(15, 23, 42, 0.72) !important;
-  border-color: rgba(148, 163, 184, 0.14) !important;
-  backdrop-filter: blur(18px) saturate(1.2);
-  box-shadow: 0 20px 60px rgba(2, 6, 23, 0.42) !important;
-}
-
-html.dark section,
-html.dark #recently-viewed-section {
-  background: rgba(9, 14, 28, 0.78) !important;
-}
-
-html.dark .product-card:hover,
-html.dark .card:hover,
-html.dark .glass-panel:hover,
-html.dark .glass-card:hover {
-  background: rgba(15, 23, 42, 0.82) !important;
-  box-shadow: 0 24px 72px rgba(2, 6, 23, 0.55) !important;
-}
-
-html.dark .search-overlay {
-  background: rgba(2, 6, 23, 0.28) !important;
-  backdrop-filter: none !important;
-}
 
 /* ---- Search Focus Layering Fix ---- */
 
@@ -11452,13 +10676,6 @@ body.search-focused .search-suggestions,
 body.search-focused .search-suggestions.active,
 body.search-focused #searchCategoryMenu {
   z-index: 10010 !important;
-}
-
-html.dark .search-suggestions,
-html.dark #searchCategoryMenu {
-  background: #0f172a !important;
-  background-color: #0f172a !important;
-  backdrop-filter: none !important;
 }
 
 /* Keep the portaled category menu anchored to its visible trigger. */
@@ -11527,30 +10744,6 @@ html.dark #searchCategoryMenu {
     );
   animation: skeleton-sweep 3s linear infinite;
   pointer-events: none;
-}
-
-html.dark .skeleton {
-  background-color: #334155;
-  background-image: linear-gradient(
-        90deg,
-        rgba(51, 65, 85, 0.92) 0%,
-        rgba(148, 163, 184, 0.95) 45%,
-        rgba(71, 85, 105, 0.96) 50%,
-        rgba(148, 163, 184, 0.95) 55%,
-        rgba(51, 65, 85, 0.92) 100%
-    ) !important;
-  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.16);
-}
-
-html.dark .skeleton::after {
-  background: linear-gradient(
-        100deg,
-        transparent 0%,
-        rgba(255, 255, 255, 0.04) 35%,
-        rgba(255, 255, 255, 0.22) 50%,
-        rgba(255, 255, 255, 0.04) 65%,
-        transparent 100%
-    );
 }
 
 @keyframes skeleton-sweep {
@@ -11630,7 +10823,6 @@ html.dark .skeleton::after {
   touch-action: none;
   overscroll-behavior: none;
 }
-
 
 /* ==========================================================================
    UNIVERSAL MODAL SAFE ZONE — never go above header, never swallowed at bottom
@@ -11854,27 +11046,6 @@ script, style, template, head, link, meta {
     inset 0 -0.5px 1px 0 rgba(255, 255, 255, 0.45) !important;
 }
 
-/* Dark Mode Liquid Glass: Deep crystalline smoked glass */
-html.dark .liquid-glass-nav {
-  background: rgba(23, 27, 34, 0.65) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(180%) brightness(105%) !important;
-  backdrop-filter: blur(28px) saturate(180%) brightness(105%) !important;
-  -webkit-transform: translate3d(0, 0, 0);
-  transform: translate3d(0, 0, 0);
-  will-change: backdrop-filter, -webkit-backdrop-filter;
-  border: 0.5px solid rgba(255, 255, 255, 0.18) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.35) !important;
-  box-shadow:
-    0 16px 36px -4px rgba(0, 0, 0, 0.5),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.25) !important;
-}
-
-html.dark .liquid-glass-nav.pressed {
-  box-shadow:
-    0 24px 54px -4px rgba(0, 0, 0, 0.65),
-    inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.35) !important;
-}
-
 /* Pastille de verre glissante Apple (Liquid Lens - Style Apple Music / iOS 26) */
 .liquid-sliding-lens {
   position: absolute;
@@ -11922,16 +11093,6 @@ html.dark .liquid-glass-nav.pressed {
     inset 1.5px 0 2.5px rgba(255, 70, 120, 0.28) !important;
 }
 
-/* Dark mode pour la pastille Apple Music : Teinte Gris Apple #8E8E93 */
-html.dark .liquid-sliding-lens {
-  background: rgba(142, 142, 147, 0.45) !important;
-  border: 0.8px solid rgba(255, 255, 255, 0.30) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.50) !important;
-  box-shadow:
-    0 6px 18px -2px rgba(0, 0, 0, 0.5),
-    inset 0 1px 1px rgba(255, 255, 255, 0.3) !important;
-}
-
 /* Nav item typography and icon styling - ✅ THEME ADAPTATIF : système contrôle les icônes non-sélectionnées */
 .liquid-glass-nav .nav-item {
   position: relative;
@@ -11972,31 +11133,6 @@ html.dark .liquid-sliding-lens {
   font-weight: 700 !important;
 }
 
-/* Dark mode : icône bold (filled) blanc pur sur verre fumé */
-html.dark .liquid-glass-nav .nav-item {
-  color: #FFFFFF !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-html.dark .liquid-glass-nav .nav-item iconify-icon {
-  color: #FFFFFF !important;
-}
-html.dark .liquid-glass-nav .nav-item span {
-  color: #FFFFFF !important;
-}
-html.dark .liquid-glass-nav .nav-item.active {
-  color: #FFFFFF !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-html.dark .liquid-glass-nav .nav-item.active iconify-icon {
-  color: #FFFFFF !important;
-  transform: none !important;
-}
-html.dark .liquid-glass-nav .nav-item.active span {
-  color: #FFFFFF !important;
-}
-
 /* Active Tab Indicator / Selection Indicator completely disabled everywhere */
 .liquid-glass-nav .nav-indicator,
 .standard-bottom-nav .nav-indicator,
@@ -12025,12 +11161,7 @@ html.dark .liquid-glass-nav .nav-item.active span {
       0 -0.5px 0 rgba(0, 0, 0, 0.08),
       0 2px 8px rgba(0, 0, 0, 0.06) !important;
   }
-  html.dark .liquid-glass-nav {
-    background: rgba(28, 28, 30, 0.98) !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-    border: 0.5px solid rgba(255, 255, 255, 0.10) !important;
-  }
+  
 
   /* Capsule glissante : fond opaque pur */
   .liquid-sliding-lens {
@@ -12050,11 +11181,7 @@ html.dark .liquid-glass-nav .nav-item.active span {
       0 4px 12px rgba(0, 0, 0, 0.15) !important;
     opacity: 1 !important;
   }
-  html.dark .liquid-sliding-lens {
-    background: rgba(255, 255, 255, 0.14) !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
+  
 }
 
 /* ============================================================
@@ -12074,12 +11201,7 @@ html.dark .liquid-glass-nav .nav-item.active span {
       0 2px 8px rgba(0, 0, 0, 0.12),
       0 1px 3px rgba(0, 0, 0, 0.08) !important;
   }
-  html.dark .liquid-glass-nav {
-    background: rgba(22, 22, 26, 0.94) !important;
-    -webkit-backdrop-filter: blur(4px) saturate(120%) !important;
-    backdrop-filter: blur(4px) saturate(120%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  }
+  
 
   /* Capsule : teinture plus visible pour meilleure lisibilité */
   .liquid-sliding-lens {
@@ -12096,10 +11218,7 @@ html.dark .liquid-glass-nav .nav-item.active span {
       inset 0 1px 2px rgba(255, 255, 255, 1) !important;
     opacity: 1 !important;
   }
-  html.dark .liquid-sliding-lens {
-    background: rgba(255, 255, 255, 0.22) !important;
-    border: 1px solid rgba(255, 255, 255, 0.40) !important;
-  }
+  
 
   /* Icônes : contraste noir pur */
   .liquid-glass-nav .nav-item {
@@ -12108,12 +11227,8 @@ html.dark .liquid-glass-nav .nav-item.active span {
   .liquid-glass-nav .nav-item iconify-icon {
     color: #000000 !important;
   }
-  html.dark .liquid-glass-nav .nav-item {
-    color: #FFFFFF !important;
-  }
-  html.dark .liquid-glass-nav .nav-item iconify-icon {
-    color: #FFFFFF !important;
-  }
+  
+  
 }
 
 /* ============================================================
@@ -12128,12 +11243,7 @@ html.dark .liquid-glass-nav .nav-item.active span {
     border: 1px solid rgba(0, 0, 0, 0.25) !important;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10) !important;
   }
-  html.dark .liquid-glass-nav {
-    background: rgba(18, 18, 20, 1.0) !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-    border: 1px solid rgba(255, 255, 255, 0.28) !important;
-  }
+  
   .liquid-sliding-lens {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -12186,7 +11296,6 @@ html.dark .liquid-glass-nav .nav-item.active span {
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 
-
   /* ── Android Capacitor : footer masqué, dégagement nav correct (62px + 8px buffer) ── */
   html.is-android-capacitor .newket-footer-shell,
   html.is-android-capacitor #footer-placeholder {
@@ -12201,8 +11310,6 @@ html.dark .liquid-glass-nav .nav-item.active span {
   html.is-android-capacitor #app-body,
   html.is-android-capacitor .customer-main-content,
   html.is-android-capacitor .vendor-main-content,
-
-
 
   html.is-android-capacitor #collection {
     padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
@@ -12339,16 +11446,6 @@ html.dark .liquid-glass-nav .nav-item.active span {
 
 .modal-scroll::-webkit-scrollbar-thumb:hover {
   background-color: #94a3b8;
-}
-
-/* Dark mode */
-
-html.dark .modal-scroll {
-  scrollbar-color: #475569 transparent;
-}
-
-html.dark .modal-scroll::-webkit-scrollbar-thumb {
-  background-color: #475569;
 }
 
 .bg-newket-header {
@@ -27826,7 +26923,6 @@ video {
   }
 }
 
-
 /* Standard bottom nav (Web / PWA / Android) item styling: gris Apple #8E8E93 inactif et actif noir #000000 rempli (bold) */
 .standard-bottom-nav .nav-item {
   color: #8E8E93 !important;
@@ -27849,29 +26945,10 @@ video {
 .standard-bottom-nav .nav-item.active span {
   color: #000000 !important;
 }
-html.dark .standard-bottom-nav .nav-item {
-  color: #9CA3AF !important;
-}
-html.dark .standard-bottom-nav .nav-item iconify-icon {
-  color: #9CA3AF !important;
-}
-html.dark .standard-bottom-nav .nav-item span {
-  color: #9CA3AF !important;
-}
-html.dark .standard-bottom-nav .nav-item.active {
-  color: #FFFFFF !important;
-  font-weight: 700 !important;
-}
-html.dark .standard-bottom-nav .nav-item.active iconify-icon {
-  color: #FFFFFF !important;
-}
-html.dark .standard-bottom-nav .nav-item.active span {
-  color: #FFFFFF !important;
-}
+
 .standard-bottom-nav .nav-indicator {
   display: none !important;
 }
-
 
 /* ==========================================================================
    Print Stylesheet for Official Invoices (Universal)
@@ -27939,7 +27016,6 @@ html.dark .standard-bottom-nav .nav-item.active span {
     margin: 10mm;
   }
 }
-
 
 /* ==========================================================================
    NEWKET INVOICE STYLES (Screen Modal & Print/PDF)
@@ -28347,8 +27423,6 @@ html.dark .standard-bottom-nav .nav-item.active span {
         transform: rotate(0deg);
     }
 }
-
-
 
 /* ============================================================
    NATIVE APP — Masquage instantané des éléments web-only

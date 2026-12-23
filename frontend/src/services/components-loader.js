@@ -120,7 +120,7 @@ const HEADER_HTML = `
                 </a>
             </div>
 
-            <!-- Desktop Icons (Notifications, Favorites, Account, Theme) -->
+            <!-- Desktop Icons (Notifications, Favorites, Account) -->
             <div class="header-actions hidden sm:flex items-center gap-3 shrink-0">
                 <!-- Currency Toggle (Desktop) -->
                 <div class="hidden lg:flex items-center">
@@ -449,7 +449,7 @@ const getBottomNavHTML = (role, isGuest = false) => {
         <span class="text-[9px] font-medium tracking-wide">Boutiques</span>
     </a>`;
 
-    const item3_std = `<a href="{{ROOT}}shops" data-bottom-nav-item="shops" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 dark:text-gray-400 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Boutiques">
+    const item3_std = `<a href="{{ROOT}}shops" data-bottom-nav-item="shops" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Boutiques">
         <iconify-icon icon="solar:shop-2-linear" width="22"></iconify-icon>
         <span>Boutiques</span>
     </a>`;
@@ -477,7 +477,7 @@ const getBottomNavHTML = (role, isGuest = false) => {
     </a>`;
 
     const item4_std = isAdmin
-        ? `<a href="{{ROOT}}notifications" data-bottom-nav-item="notifications" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 dark:text-gray-400 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Notifications">
+        ? `<a href="{{ROOT}}notifications" data-bottom-nav-item="notifications" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Notifications">
             <div class="relative flex items-center justify-center">
                 <iconify-icon icon="solar:bell-linear" width="22"></iconify-icon>
                 <span class="notification-badge absolute -top-1 -right-2 bg-red-500 text-white text-[9px] rounded-full flex items-center justify-center font-bold" style="display:none; width:16px; height:16px;">0</span>
@@ -485,11 +485,11 @@ const getBottomNavHTML = (role, isGuest = false) => {
             <span>Notifs</span>
         </a>`
         : isGuest
-        ? `<a href="{{ROOT}}login" data-bottom-nav-item="cart" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 dark:text-gray-400 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Panier">
+        ? `<a href="{{ROOT}}login" data-bottom-nav-item="cart" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Panier">
             <iconify-icon icon="solar:cart-large-minimalistic-linear" width="22"></iconify-icon>
             <span>Panier</span>
         </a>`
-        : `<a href="#" data-bottom-nav-item="cart" onclick="event.preventDefault(); window.CartManager && window.CartManager.toggleCartUI();" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 dark:text-gray-400 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Panier">
+        : `<a href="#" data-bottom-nav-item="cart" onclick="event.preventDefault(); window.CartManager && window.CartManager.toggleCartUI();" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Panier">
             <div class="relative flex items-center justify-center">
                 <iconify-icon icon="solar:cart-large-minimalistic-linear" width="22"></iconify-icon>
                 <span class="cart-badge absolute -top-1 -right-2 bg-red-500 text-white text-[9px] rounded-full flex items-center justify-center font-bold" style="display:none; width:16px; height:16px;">0</span>
@@ -504,19 +504,19 @@ const getBottomNavHTML = (role, isGuest = false) => {
 
     // ── Standard (Web / PWA / Android) ─────────────────────────────────────
     return `<!-- Standard Mobile Bottom Navbar (Web / PWA / Android) -->
-<nav id="mobileBottomNav" class="standard-bottom-nav fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-gray-800/95 backdrop-blur-md border-t border-gray-200/60 dark:border-gray-700/60 sm:hidden transition-transform duration-300" style="padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);">
+<nav id="mobileBottomNav" class="standard-bottom-nav fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-gray-200/60 sm:hidden transition-transform duration-300" style="padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);">
     <div class="relative flex items-stretch justify-around h-[62px] overflow-hidden">
-        <a href="{{ROOT}}" data-bottom-nav-item="home" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 dark:text-gray-400 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Accueil">
+        <a href="{{ROOT}}" data-bottom-nav-item="home" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Accueil">
             <iconify-icon icon="solar:home-smile-linear" width="22"></iconify-icon>
             <span>Accueil</span>
         </a>
-        <a href="{{ROOT}}catalog" data-bottom-nav-item="catalog" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 dark:text-gray-400 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Catalogue">
+        <a href="{{ROOT}}catalog" data-bottom-nav-item="catalog" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Catalogue">
             <iconify-icon icon="solar:shop-linear" width="22"></iconify-icon>
             <span>Catalogue</span>
         </a>
         ${item3_std}
         ${item4_std}
-        <a id="accountLinkMobileBottom" href="{{ROOT}}{{ACCOUNT_PATH}}" data-bottom-nav-item="account" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 dark:text-gray-400 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Compte">
+        <a id="accountLinkMobileBottom" href="{{ROOT}}{{ACCOUNT_PATH}}" data-bottom-nav-item="account" class="nav-item relative z-10 flex flex-1 flex-col items-center justify-center gap-[3px] text-gray-500 font-medium text-[10px] py-2 px-1 transition-colors" aria-label="Compte">
             <iconify-icon icon="solar:user-linear" width="22"></iconify-icon>
             <span>Compte</span>
         </a>
@@ -1861,8 +1861,6 @@ const ComponentLoader = {
             newScript.appendChild(document.createTextNode(oldScript.innerHTML));
             oldScript.parentNode.replaceChild(newScript, oldScript);
         });
-
-        // Dark mode removed: no theme sync required.
     },
 
     getAdjustedPath(path) {

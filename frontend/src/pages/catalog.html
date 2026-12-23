@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 
 <head>
@@ -65,7 +65,7 @@
         <script src="/vendor/iconify-preload.js"></script>
     <script src="/vendor/iconify-icon.min.js"></script>
     
-    <!-- Theme FOUC prevention — synchronous, blocks rendering -->
+    <!-- iOS Capacitor early detection bootstrap -->
     <script src="/security-bootstrap.js"></script>
     <script type="module" src="/src/services/app.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -191,11 +191,6 @@
             transition: top 0.3s ease;
             margin-bottom: 2rem;
             border-bottom: 1px solid rgba(241, 245, 249, 1);
-        }
-
-        html.dark .sticky-filter-bar {
-            background: transparent;
-            border-bottom-color: transparent;
         }
 
         .filter-dropdown {
@@ -386,36 +381,6 @@
             transform: scale(1.1);
         }
 
-        /* Dark Mode Support */
-        html.dark .range-slider {
-            background: #334155;
-        }
-
-        html.dark .price-inputs input {
-            background: #0f172a;
-            border-color: #334155;
-            color: white;
-        }
-
-        html.dark .price-range-label {
-            color: #cbd5e1;
-        }
-
-        html.dark .price-range-input {
-            background: #0f172a;
-            border-color: #334155;
-            color: #f8fafc;
-        }
-
-        html.dark .price-range-input::placeholder {
-            color: #64748b;
-        }
-
-        html.dark .price-range-input:focus {
-            border-color: #cbd5e1;
-            background: #111827;
-            box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.14);
-        }
         /* ---- CATALOG GRID FIX ---- */
         #catalog-grid {
             display: grid !important;

@@ -69,11 +69,6 @@
             background-color: #f9fafb;
         }
 
-        /* ---- Dark Mode Overrides ---- */
-        html.dark body {
-            background-color: #0a0f1a !important;
-        }
-
         .glass-panel {
             background-color: white !important;
             opacity: 1 !important;
@@ -299,20 +294,20 @@
 
                     
                     <!-- Live Activity Vendeur (Test & Diagnostic iOS / Android) -->
-                    <div id="nk-vendor-live-activity-panel" class="mb-6 rounded-3xl p-5 border border-indigo-100 bg-indigo-50/50 dark:bg-gray-800 dark:border-gray-700">
+                    <div id="nk-vendor-live-activity-panel" class="mb-6 rounded-3xl p-5 border border-indigo-100 bg-indigo-50/50">
                         <div class="flex items-center justify-between mb-3">
                             <div class="flex items-center gap-2">
                                 <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse"></span>
-                                <span class="text-xs font-bold text-indigo-900 dark:text-indigo-400 uppercase tracking-wider">Live Activity Vendeur (Test & Logs)</span>
+                                <span class="text-xs font-bold text-indigo-900 uppercase tracking-wider">Live Activity Vendeur (Test & Logs)</span>
                             </div>
                             <span class="text-[10px] text-gray-500">Dynamic Island & Écran Verrouillé</span>
                         </div>
-                        <p class="text-xs text-gray-600 dark:text-gray-300 mb-3">
+                        <p class="text-xs text-gray-600 mb-3">
                             Suivez en direct l'avancement d'une de vos <strong>ventes</strong> sur votre iPhone (préparation, livraison, libération des fonds).
                         </p>
                         <!-- Sélecteur de vente -->
                         <div class="mb-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                            <select id="select-active-vendor-order" class="px-3 py-2 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 text-xs font-medium rounded-xl border border-gray-200 dark:border-gray-700 focus:outline-none focus:border-indigo-500 flex-1">
+                            <select id="select-active-vendor-order" class="px-3 py-2 bg-white text-gray-800 text-xs font-medium rounded-xl border border-gray-200 focus:outline-none focus:border-indigo-500 flex-1">
                                 <option value="">Chargement de vos ventes...</option>
                             </select>
                             <button type="button" id="btn-activate-selected-vendor-order"
@@ -343,7 +338,7 @@
                             <div class="flex items-center justify-between text-[10px] text-gray-400 mb-1">
                                 <span>Journal d'exécution Vendeur :</span>
                                 <div class="flex items-center gap-3">
-                                    <button type="button" id="btn-test-vendor-live-copy" class="text-indigo-600 dark:text-indigo-400 font-bold hover:underline flex items-center gap-1">
+                                    <button type="button" id="btn-test-vendor-live-copy" class="text-indigo-600 font-bold hover:underline flex items-center gap-1">
                                         <span>📋</span> <span id="copy-vendor-btn-label">Copier tout</span>
                                     </button>
                                     <button type="button" id="btn-test-vendor-live-clear" class="hover:underline">Effacer</button>

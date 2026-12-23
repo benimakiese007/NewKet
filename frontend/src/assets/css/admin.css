@@ -225,15 +225,11 @@ body.role-customer .header-shell-main {
 .newket-dashboard-header #adminMobileMenuBtn,
 .newket-dashboard-header #customerMobileBtn,
 .newket-dashboard-header #vendorMobileBtn,
-.newket-dashboard-header .theme-toggle,
-.newket-dashboard-header [data-theme-toggle],
 .newket-dashboard-header a[href="/"]:not(.nk-header-logo-link),
 .newket-dashboard-header .hidden.sm\:flex[href="/"],
 .newket-dashboard-header #adminMobileMenuBtn:hover,
 .newket-dashboard-header #customerMobileBtn:hover,
 .newket-dashboard-header #vendorMobileBtn:hover,
-.newket-dashboard-header .theme-toggle:hover,
-.newket-dashboard-header [data-theme-toggle]:hover,
 .newket-dashboard-header a[href="/"]:not(.nk-header-logo-link):hover,
 .newket-dashboard-header .hidden.sm\:flex[href="/"]:hover,
 .newket-dashboard-header #adminMobileMenuBtn:active,
@@ -267,7 +263,6 @@ body.role-customer .header-shell-main {
 /* vendorMobileBtn — déjà couvert par la règle burger ci-dessus */
 
 .newket-dashboard-header iconify-icon,
-.newket-dashboard-header .theme-toggle iconify-icon,
 .newket-dashboard-header #adminMobileMenuBtn iconify-icon,
 .newket-dashboard-header #customerMobileBtn iconify-icon,
 .newket-dashboard-header #vendorMobileBtn iconify-icon {
@@ -845,20 +840,20 @@ body {
     color: #0f172a;
 }
 
-html:not(.dark) #adminSidebar .sidebar-link.active {
+#adminSidebar .sidebar-link.active {
     background: #f8fafc !important;
     color: #0f172a !important;
     border: 1px solid #e2e8f0;
     box-shadow: none;
 }
 
-html:not(.dark) #adminSidebar .sidebar-link.active .sidebar-icon-container {
+#adminSidebar .sidebar-link.active .sidebar-icon-container {
     background: #0f172a !important;
     color: #ffffff !important;
     box-shadow: 0 12px 24px -18px rgba(15, 23, 42, 0.9);
 }
 
-html:not(.dark) #adminSidebar .sidebar-link.active span {
+#adminSidebar .sidebar-link.active span {
     color: #0f172a !important;
 }
 
@@ -867,7 +862,7 @@ html:not(.dark) #adminSidebar .sidebar-link.active span {
     outline-offset: 2px;
 }
 
-html:not(.dark) #adminSidebar .sidebar-link.active::before {
+#adminSidebar .sidebar-link.active::before {
     content: '';
     position: absolute;
     left: 10px;

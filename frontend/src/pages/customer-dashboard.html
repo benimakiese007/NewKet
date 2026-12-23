@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr" class="is-dashboard">
 
 <head>
@@ -169,29 +169,6 @@
             text-align: left;
         }
         .sidebar-logout:hover { background: #fef2f2; }
-
-        html.dark body { background-color: #0a0f1a !important; }
-
-        html.dark .glass-panel {
-            background: #1e293b !important;
-            border-color: #334155 !important;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3) !important;
-        }
-
-        html.dark .glass-panel:hover { background: #1e293b !important; }
-        html.dark .sidebar-link { color: #94a3b8; }
-
-        html.dark .sidebar-link:hover {
-            background: rgba(99, 102, 241, 0.1);
-            color: #e2e8f0;
-        }
-
-        html.dark .sidebar-link.active { background: #e2e8f0; color: #0f172a; }
-        html.dark .sidebar-logout { color: #f87171; }
-        html.dark .sidebar-logout:hover { background: rgba(239, 68, 68, 0.1); }
-
-        html.dark .status-standard { background: #1e293b; color: #94a3b8; }
-        html.dark .status-premium { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
 
         /* ---- Bouton clignotant "À vous de jouer" ---- */
         @keyframes nk-blink-green {
@@ -470,20 +447,20 @@
                         </div>
 
                         <!-- 🚀 NewKet Live Activity & Native Widget Diagnostics / Test Card -->
-                        <div id="nk-live-activity-test-panel" class="mt-4 p-4 rounded-2xl border border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20">
+                        <div id="nk-live-activity-test-panel" class="mt-4 p-4 rounded-2xl border border-emerald-500/20 bg-emerald-50/50">
                             <div class="flex items-center justify-between mb-2">
                                 <div class="flex items-center gap-2">
                                     <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                    <span class="text-xs font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider">Live Activity (Test & Logs)</span>
+                                    <span class="text-xs font-bold text-emerald-800 uppercase tracking-wider">Live Activity (Test & Logs)</span>
                                 </div>
                                 <span class="text-[10px] text-gray-400">iOS 16.1+ / Android</span>
                             </div>
-                            <p class="text-xs text-gray-600 dark:text-gray-300 mb-3">
+                            <p class="text-xs text-gray-600 mb-3">
                                 Déclenchez une commande test en direct sur votre <strong>Dynamic Island</strong> et votre <strong>Écran Verrouillé</strong>.
                             </p>
                             <!-- Sélecteur de commande à activer -->
                             <div class="mb-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                                <select id="select-active-live-order" class="px-3 py-2 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 text-xs font-medium rounded-xl border border-gray-200 dark:border-gray-700 focus:outline-none focus:border-emerald-500 flex-1">
+                                <select id="select-active-live-order" class="px-3 py-2 bg-white text-gray-800 text-xs font-medium rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-500 flex-1">
                                     <option value="">Chargement des commandes...</option>
                                 </select>
                                 <button type="button" id="btn-activate-selected-order"
@@ -514,7 +491,7 @@
                                 <div class="flex items-center justify-between text-[10px] text-gray-400 mb-1">
                                     <span>Journal d'exécution natif :</span>
                                     <div class="flex items-center gap-3">
-                                        <button type="button" id="btn-test-live-activity-copy" class="text-emerald-600 dark:text-emerald-400 font-bold hover:underline flex items-center gap-1">
+                                        <button type="button" id="btn-test-live-activity-copy" class="text-emerald-600 font-bold hover:underline flex items-center gap-1">
                                             <span>📋</span> <span id="copy-btn-label">Copier tout</span>
                                         </button>
                                         <button type="button" id="btn-test-live-activity-clear" class="hover:underline">Effacer</button>
