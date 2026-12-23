@@ -3367,7 +3367,7 @@ html.is-liquid-glass #header-fallback {
   display: none !important;
 }
 
-/* iOS 26+ Liquid Glass : en-tête du menu principal en blanc pur (Équipe 1 uniquement) */
+/* iOS 26+ Liquid Glass : en-tête du menu principal en blanc pur avec titre "Menu principal" (Équipe 1 uniquement) */
 html.is-liquid-glass .mobile-menu-header {
   background: #ffffff !important;
   color: #111827 !important;
@@ -3375,7 +3375,15 @@ html.is-liquid-glass .mobile-menu-header {
 }
 
 html.is-liquid-glass .mobile-menu-header img {
-  filter: brightness(0) !important;
+  display: none !important;
+}
+
+html.is-liquid-glass .mobile-menu-header a[aria-label*="accueil" i]::after {
+  content: "Menu principal";
+  font-size: 17px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.01em;
 }
 
 /* iOS 26+ Liquid Glass : en-tête HTML sans fond opaque ni bordure — seuls les boutons natifs flottent au-dessus du contenu avec le scrollEdgeEffect (.soft).

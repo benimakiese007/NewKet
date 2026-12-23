@@ -308,6 +308,11 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
+            if let staleClose = self.closeOverlayView {
+                self.closeOverlayView = nil
+                self.closeButton = nil
+                staleClose.removeFromSuperview()
+            }
             if self.isSwipeInProgress {
                 // Swipe en cours : mise en file d'attente silencieuse (Z ne s'affiche pas encore)
                 self.pendingConfig = config
@@ -344,6 +349,11 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
+            if let staleClose = self.closeOverlayView {
+                self.closeOverlayView = nil
+                self.closeButton = nil
+                staleClose.removeFromSuperview()
+            }
             if self.isSwipeInProgress {
                 // Si un swipe est en cours, ne JAMAIS cacher les boutons de l'écran visible (Y)
                 call.resolve(["hidden": true, "ignoredDuringSwipe": true])
@@ -1105,6 +1115,7 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
 
         if active {
             leftCircle.updateSymbol("xmark", animated: animated)
+            titleStack.isHidden = true
             searchPill.isHidden = false
             searchPill.alpha = 0
             searchPill.transform = CGAffineTransform(translationX: 40, y: 0).scaledBy(x: 0.72, y: 0.92)
@@ -1134,6 +1145,8 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
             rightCircle.alpha = 0
             rightCircle.transform = CGAffineTransform(scaleX: 0.75, y: 0.75)
             let hasTitle = !(titleLabel.text ?? "").isEmpty || !(subtitleLabel.text ?? "").isEmpty
+            titleStack.isHidden = !hasTitle
+            titleStack.alpha = 0
             let animations = {
                 self.searchPill.alpha = 0
                 self.searchPill.transform = CGAffineTransform(translationX: 40, y: 0).scaledBy(x: 0.72, y: 0.92)

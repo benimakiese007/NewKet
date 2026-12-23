@@ -1480,16 +1480,10 @@ const ComponentLoader = {
             }
         };
 
-        // 🍏 iOS bfcache swipe-back: re-evaluate TabBar visibility on every pageshow
-        // because _nativeHeaderButtonsInitialized blocks re-init, but the page
-        // that hid the TabBar (e.g. /product) may have left it hidden.
-        window.addEventListener('pageshow', (e) => {
-            // persisted = true means the page was restored from bfcache (swipe-back)
-            if (e.persisted) {
-                this.syncNativeTabBarVisibility();
-                // Re-show Liquid Glass header buttons hidden by beforeunload/pagehide
-                this.syncNativeHeaderButtonsVisibility();
-            }
+        // 🍏 iOS bfcache swipe-back: ALWAYS re-evaluate TabBar & header buttons on pageshow
+        window.addEventListener('pageshow', () => {
+            this.syncNativeTabBarVisibility();
+            this.syncNativeHeaderButtonsVisibility();
         });
 
         if (window.newketInitialized || window.componentsLoaded || document.readyState === 'complete') {
