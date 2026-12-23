@@ -1250,8 +1250,8 @@ const ComponentLoader = {
 
         const title = this.getNativeHeaderTitle(path);
 
-        if (isAchat) {
-            // Page achat: vrai Liquid Glass natif iOS bouton retour (chevron.backward) uniquement
+        if (isAchat || isPublishPath(path)) {
+            // Pages achat & vendre (publish): vrai Liquid Glass natif iOS bouton retour (chevron.backward) uniquement
             plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
             plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title }).catch(() => {});
             return;
@@ -1448,11 +1448,11 @@ const ComponentLoader = {
                 plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: '' })
                     .then(r => logGlass(`Header login show → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header login erreur : ${e?.message || e}`, 'warn'));
-            } else if (isAchat) {
+            } else if (isAchat || isPublishPath(path)) {
                 plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
                 plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: pageTitle })
-                    .then(r => logGlass(`Header achat show → ${JSON.stringify(r)}`))
-                    .catch(e => logGlass(`Header achat erreur : ${e?.message || e}`, 'warn'));
+                    .then(r => logGlass(`Header achat/publish show → ${JSON.stringify(r)}`))
+                    .catch(e => logGlass(`Header achat/publish erreur : ${e?.message || e}`, 'warn'));
             } else if (!isMinimal) {
                 plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
                 plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal', rightIcon, title: pageTitle })
@@ -1653,12 +1653,13 @@ const ComponentLoader = {
             _lastCloseConfigKey = '';
             _hideCloseButton();
             const currentIsAchat = window.location.pathname.includes('/achat');
+            const currentIsPublish = isPublishPath(window.location.pathname);
             const currentIsLogin = window.location.pathname.includes('/login');
             const currentTitle = this.getNativeHeaderTitle(window.location.pathname);
             if (currentIsLogin) {
                 plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
                 plugin.update({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: '' }).catch(() => {});
-            } else if (currentIsAchat) {
+            } else if (currentIsAchat || currentIsPublish) {
                 plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
                 plugin.update({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: currentTitle }).catch(() => {});
             } else if (!isMinimal) {
