@@ -2944,10 +2944,49 @@ html.is-liquid-glass #cartSlideOver button[onclick*="_hideSlideOver"] {
 
 html.is-liquid-glass #achatWebBackBtn,
 html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn,
-html.is-liquid-glass.has-native-menu-close #closeMobileMenu {
+html.is-liquid-glass.has-native-menu-close #closeMobileMenu,
+html.is-liquid-glass.has-native-menu-close #favoritesCloseBtn,
+html.is-liquid-glass.has-native-menu-close #notificationsCloseBtn,
+html.is-liquid-glass.has-native-menu-close #cartCloseBtn,
+html.is-liquid-glass.has-native-menu-close #closeCartBtn,
+html.is-liquid-glass.has-native-menu-close #cartSlideOver button[onclick*="_hideSlideOver"] {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
+}
+
+/* iOS 26+ Liquid Glass : flou dégradé lié au scroll couvrant du haut jusqu'en bas du titre natif.
+   Zéro flou à scroll 0, apparition douce dès le défilement. Masqué sur menus/modales. */
+#nk-ios26-scroll-blur {
+  display: none;
+}
+
+html.is-liquid-glass #nk-ios26-scroll-blur {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 68px);
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.65) 68%, rgba(255, 255, 255, 0) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+  transition: opacity 0.2s ease;
+}
+
+html.is-liquid-glass #nk-ios26-scroll-blur.is-scrolled {
+  opacity: 1;
+}
+
+html.is-liquid-glass.mobile-menu-open #nk-ios26-scroll-blur,
+html.is-liquid-glass.has-native-menu-close #nk-ios26-scroll-blur,
+body.nk-modal-open #nk-ios26-scroll-blur {
+  opacity: 0 !important;
 }
 
 /* 2. Hit-target tactile Apple HIG : extension invisible de 44x44pt */

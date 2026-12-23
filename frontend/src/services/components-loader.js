@@ -1261,9 +1261,9 @@ const ComponentLoader = {
             ? 'rectangle.portrait.and.arrow.right'
             : 'magnifyingglass';
 
-        // Re-show buttons — pagehide/beforeunload had hidden them
+        // Re-show buttons — pagehide/beforeunload had hidden them (force leftIcon explicitly so swipe-back from /publish or /achat never keeps chevron.backward)
         plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
-        plugin.show({ showLeft: true, showRight: true, rightIcon, title }).catch(() => {});
+        plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal', rightIcon, title }).catch(() => {});
     },
 
     /**
@@ -1551,29 +1551,55 @@ const ComponentLoader = {
             ));
         };
 
+        const getOpenNativeCloseDrawer = () => {
+            if (isMainMobileMenuOpen()) {
+                return {
+                    type: 'mobileMenu',
+                    panel: document.getElementById('mobileMenu'),
+                    closeBtn: document.getElementById('closeMobileMenu')
+                };
+            }
+            const drawers = [
+                { type: 'favorites', id: 'favoritesSlideOver', closeSel: '#favoritesCloseBtn, .drawer-close-btn, button[aria-label*="Fermer" i]' },
+                { type: 'notifications', id: 'notificationsSlideOver', closeSel: '#notificationsCloseBtn, .drawer-close-btn, button[aria-label*="Fermer" i]' },
+                { type: 'cart', id: 'cartSlideOver', closeSel: '#cartCloseBtn, #closeCartBtn, .cart-close-btn, button[onclick*="_hideSlideOver"], button[aria-label*="Fermer" i]' },
+            ];
+            for (const d of drawers) {
+                const panel = document.getElementById(d.id);
+                if (panel && !panel.classList.contains('translate-x-full')) {
+                    const closeBtn = panel.querySelector(d.closeSel);
+                    return { type: d.type, panel, closeBtn };
+                }
+            }
+            return null;
+        };
+
         const _hideCloseButton = () => {
             document.documentElement.classList.remove('has-native-menu-close');
             plugin.hideClose?.().catch?.(() => {});
         };
 
-        const _showMainMenuNativeClose = () => {
-            const menu = document.getElementById('mobileMenu');
-            const btn = document.getElementById('closeMobileMenu');
+        const _showMainMenuNativeClose = (drawerInfo = null) => {
+            const info = drawerInfo || getOpenNativeCloseDrawer();
+            const panel = info?.panel || document.getElementById('mobileMenu');
+            const btn = info?.closeBtn || document.getElementById('closeMobileMenu');
             const payload = { position: 'top-right', icon: 'xmark', size: 42 };
-            if (menu && btn) {
+            if (panel && btn) {
                 try {
-                    const menuRect = menu.getBoundingClientRect();
+                    const panelRect = panel.getBoundingClientRect();
                     const btnRect = btn.getBoundingClientRect();
                     if (btnRect.width > 0 && btnRect.height > 0) {
-                        // Cancel horizontal translateX during slide-in animation so xmark lands on final open position
-                        payload.centerX = Math.round((btnRect.left - menuRect.left) + btnRect.width / 2);
+                        const isLeftDrawer = info?.type === 'mobileMenu';
+                        payload.centerX = isLeftDrawer
+                            ? Math.round((btnRect.left - panelRect.left) + btnRect.width / 2)
+                            : Math.round(btnRect.left + btnRect.width / 2);
                         payload.centerY = Math.round(btnRect.top + btnRect.height / 2);
                     }
                 } catch (_) {}
             }
             plugin.showClose?.(payload)
                 ?.then?.((res) => {
-                    if (res?.shown === true && isMainMobileMenuOpen()) {
+                    if (res?.shown === true && getOpenNativeCloseDrawer()) {
                         document.documentElement.classList.add('has-native-menu-close');
                     } else {
                         document.documentElement.classList.remove('has-native-menu-close');
@@ -1603,28 +1629,26 @@ const ComponentLoader = {
                     rightIcon: 'rectangle.portrait.and.arrow.right', title: pageTitle }).catch(() => {});
                 return;
             }
-            // 🍏 Menu principal ouvert (iOS 26+) : afficher le vrai xmark Liquid Glass natif
-            const hasOtherDrawer = Boolean(
+            // 🍏 Menu principal / Favoris / Notifications / Panier (iOS 26+) : vrai xmark Liquid Glass natif
+            const activeCloseDrawer = getOpenNativeCloseDrawer();
+            const hasSidebarDrawer = Boolean(
                 window.SidebarManager?.state?.isDrawerOpen ||
-                ['cartSlideOver', 'favoritesSlideOver', 'notificationsSlideOver'].some(id => {
-                    const drawer = document.getElementById(id);
-                    return drawer && !drawer.classList.contains('translate-x-full');
-                }) ||
                 ['adminSidebar', 'vendorSidebar', 'customerSidebar'].some(id =>
                     window.innerWidth < 1024 && document.getElementById(id)?.classList.contains('translate-x-0')
                 )
             );
-            if (mainMenuOpen && !isModal && !isSuccessOverlay && !isCallOverlay && !isToast && !isDebugPanel && !hasOtherDrawer) {
-                if (_isOverlayActive && _lastCloseConfigKey === 'mobile_menu_native_close') return;
+            if (activeCloseDrawer && !isModal && !isSuccessOverlay && !isCallOverlay && !isToast && !isDebugPanel && !hasSidebarDrawer) {
+                const drawerKey = `drawer_native_close_${activeCloseDrawer.type}`;
+                if (_isOverlayActive && _lastCloseConfigKey === drawerKey) return;
                 _isOverlayActive = true;
-                _lastCloseConfigKey = 'mobile_menu_native_close';
+                _lastCloseConfigKey = drawerKey;
                 plugin.update({ showLeft: false, showRight: false }).catch(() => {});
                 window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
-                _showMainMenuNativeClose();
+                _showMainMenuNativeClose(activeCloseDrawer);
                 return;
             }
             // 🍏 Les modales web, plein écran d'appel et toasts masquent les boutons natifs Liquid Glass sans X natif parasite
-            const hasWebDrawer = Boolean(mainMenuOpen || hasOtherDrawer);
+            const hasWebDrawer = Boolean(activeCloseDrawer || hasSidebarDrawer);
             if (isModal || isSuccessOverlay || isCallOverlay || isToast || isDebugPanel || hasWebDrawer) {
                 _isOverlayActive = true;
                 _lastCloseConfigKey = 'modal_no_native_close';
@@ -1680,8 +1704,33 @@ const ComponentLoader = {
             _hideCloseButton();
         });
 
-        // -- Wire native Liquid Glass closeTap --> close main menu
+        // -- Wire native Liquid Glass closeTap --> close active drawer (main menu, favorites, notifications, cart)
         plugin.addListener('closeTap', () => {
+            const active = getOpenNativeCloseDrawer();
+            if (active?.type === 'favorites') {
+                if (typeof window.DrawersManager?.closeFavorites === 'function') {
+                    window.DrawersManager.closeFavorites();
+                } else {
+                    active.closeBtn?.click();
+                }
+                return;
+            }
+            if (active?.type === 'notifications') {
+                if (typeof window.DrawersManager?.closeNotifications === 'function') {
+                    window.DrawersManager.closeNotifications();
+                } else {
+                    active.closeBtn?.click();
+                }
+                return;
+            }
+            if (active?.type === 'cart') {
+                if (typeof window.CartManager?.toggleCartUI === 'function') {
+                    window.CartManager.toggleCartUI();
+                } else {
+                    active.closeBtn?.click();
+                }
+                return;
+            }
             if (typeof window.closeMobileMenu === 'function') {
                 window.closeMobileMenu(true);
             } else {
@@ -1729,6 +1778,23 @@ const ComponentLoader = {
             }
         });
 
+
+        // 🍏 iOS 26+ Scroll-linked soft blur backdrop (covers down to bottom of native title on ALL Team 1 pages)
+        if (!document.getElementById('nk-ios26-scroll-blur') && !isLogin && !isMinimal && !isAdmin) {
+            const blurEl = document.createElement('div');
+            blurEl.id = 'nk-ios26-scroll-blur';
+            blurEl.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(blurEl);
+            const syncScrollBlur = () => {
+                const y = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+                blurEl.classList.toggle('is-scrolled', y > 2);
+            };
+            syncScrollBlur();
+            window.addEventListener('scroll', syncScrollBlur, { passive: true });
+        }
+
+        // Disable Apple's status-bar-only topEdgeEffect on Team 1 so our full-height gradient blur is the single clean layer
+        plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
 
         // -- Wire burger tap --> open mobile menu -------------------------
         const handleBackAction = () => {
