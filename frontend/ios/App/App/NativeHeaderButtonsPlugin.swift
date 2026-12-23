@@ -121,6 +121,8 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     private var currentConfig: HeaderButtonConfig?
     private var pendingConfig: HeaderButtonConfig?
     private var isSwipeInProgress: Bool = false
+    private var scrollObservation: NSKeyValueObservation?
+    private var topEdgeEffectHidden: Bool = false
 
     // MARK: - Interactive Transition Lifecycle (Swipe-to-Back Apple Music / WhatsApp)
 
@@ -244,7 +246,31 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
             }
 
             self.overlayView = overlay
+            self.setupScrollObserverIfNeeded()
+            self.updateScrollBackdropAlpha()
         }
+    }
+
+    private func setupScrollObserverIfNeeded() {
+        guard scrollObservation == nil, let scrollView = self.bridge?.webView?.scrollView else { return }
+        scrollObservation = scrollView.observe(\.contentOffset, options: [.new]) { [weak self] _, _ in
+            DispatchQueue.main.async {
+                self?.updateScrollBackdropAlpha()
+            }
+        }
+    }
+
+    private func updateScrollBackdropAlpha() {
+        guard #available(iOS 16.0, *),
+              let headerView = self.overlayView as? NativeHeaderButtonsView else { return }
+        if topEdgeEffectHidden {
+            headerView.setScrollBlurAlpha(0)
+            return
+        }
+        let offsetY = self.bridge?.webView?.scrollView.contentOffset.y ?? 0
+        // Scroll 0 -> 0 (aucun flou), scroll 24pt+ -> 1 (flou doux progressif)
+        let progress = max(0, min(1, offsetY / 24.0))
+        headerView.setScrollBlurAlpha(progress)
     }
 
     // MARK: - show
@@ -380,7 +406,13 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         let hidden = call.getBool("hidden") ?? false
         DispatchQueue.main.async { [weak self] in
-            guard let scrollView = self?.bridge?.webView?.scrollView else {
+            guard let self = self else {
+                call.resolve(["applied": false])
+                return
+            }
+            self.topEdgeEffectHidden = hidden
+            self.updateScrollBackdropAlpha()
+            guard let scrollView = self.bridge?.webView?.scrollView else {
                 call.resolve(["applied": false])
                 return
             }
@@ -709,6 +741,8 @@ class NativeHeaderButtonsView: UIView {
     private let titleStack:  UIStackView
     private let titleLabel:  UILabel
     private let subtitleLabel: UILabel
+    private let scrollBackdrop: UIVisualEffectView
+    private let backdropMaskLayer = CAGradientLayer()
 
     var leftIconName:  String
     var rightIconName: String
@@ -729,8 +763,13 @@ class NativeHeaderButtonsView: UIView {
         self.titleStack    = UIStackView()
         self.titleLabel    = UILabel()
         self.subtitleLabel = UILabel()
+        self.scrollBackdrop = UIVisualEffectView(effect: UIBlurEffect(style: .systemChromeMaterial))
         super.init(frame: .zero)
         setupUI(showLeft: showLeft, showRight: showRight, title: title, subtitle: subtitle)
+    }
+
+    func setScrollBlurAlpha(_ alpha: CGFloat) {
+        scrollBackdrop.alpha = alpha
     }
 
     required init?(coder: NSCoder) {
@@ -748,6 +787,7 @@ class NativeHeaderButtonsView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         updateHeight()
+        backdropMaskLayer.frame = scrollBackdrop.bounds
     }
 
     override func safeAreaInsetsDidChange() {
@@ -762,6 +802,19 @@ class NativeHeaderButtonsView: UIView {
 
     private func setupUI(showLeft: Bool, showRight: Bool, title: String?, subtitle: String?) {
         backgroundColor = .clear
+
+        // Dégradé flouté natif iOS 26 : invisible à scroll 0, apparaît progressivement au défilement
+        scrollBackdrop.isUserInteractionEnabled = false
+        scrollBackdrop.alpha = 0
+        scrollBackdrop.translatesAutoresizingMaskIntoConstraints = false
+        backdropMaskLayer.colors = [
+            UIColor.white.cgColor,
+            UIColor.white.withAlphaComponent(0.95).cgColor,
+            UIColor.white.withAlphaComponent(0.0).cgColor
+        ]
+        backdropMaskLayer.locations = [0.0, 0.72, 1.0]
+        scrollBackdrop.layer.mask = backdropMaskLayer
+        addSubview(scrollBackdrop)
 
         let h = heightAnchor.constraint(equalToConstant: 54)
         h.isActive = true
@@ -782,7 +835,7 @@ class NativeHeaderButtonsView: UIView {
         addSubview(rightCircle)
 
         // Centered inline title + subtitle (iOS 26 style, transparent passthrough)
-        titleLabel.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
+        titleLabel.font = UIFont.systemFont(ofSize: 18, weight: .bold)
         titleLabel.textColor = .label
         titleLabel.textAlignment = .center
         titleLabel.numberOfLines = 1
@@ -804,6 +857,11 @@ class NativeHeaderButtonsView: UIView {
         addSubview(titleStack)
 
         NSLayoutConstraint.activate([
+            scrollBackdrop.topAnchor.constraint(equalTo: topAnchor),
+            scrollBackdrop.leadingAnchor.constraint(equalTo: leadingAnchor),
+            scrollBackdrop.trailingAnchor.constraint(equalTo: trailingAnchor),
+            scrollBackdrop.bottomAnchor.constraint(equalTo: bottomAnchor, constant: 14),
+
             leftCircle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             leftCircle.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
             leftCircle.widthAnchor.constraint(equalToConstant: 48),
