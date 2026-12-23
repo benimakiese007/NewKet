@@ -102,15 +102,39 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     public struct HeaderButtonConfig: Equatable {
         public let showLeft: Bool
         public let showRight: Bool
+        public let showHome: Bool
         public let leftIcon: String
+        public let leftText: String?
         public let rightIcon: String
         public let title: String?
         public let subtitle: String?
 
+        public init(
+            showLeft: Bool,
+            showRight: Bool,
+            leftIcon: String,
+            rightIcon: String,
+            title: String?,
+            subtitle: String?,
+            showHome: Bool = false,
+            leftText: String? = nil
+        ) {
+            self.showLeft = showLeft
+            self.showRight = showRight
+            self.showHome = showHome
+            self.leftIcon = leftIcon
+            self.leftText = leftText
+            self.rightIcon = rightIcon
+            self.title = title
+            self.subtitle = subtitle
+        }
+
         public static func == (lhs: HeaderButtonConfig, rhs: HeaderButtonConfig) -> Bool {
             return lhs.showLeft == rhs.showLeft &&
                    lhs.showRight == rhs.showRight &&
+                   lhs.showHome == rhs.showHome &&
                    lhs.leftIcon == rhs.leftIcon &&
+                   lhs.leftText == rhs.leftText &&
                    lhs.rightIcon == rhs.rightIcon &&
                    lhs.title == rhs.title &&
                    lhs.subtitle == rhs.subtitle
@@ -196,7 +220,9 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
             existing.update(
                 showLeft: config.showLeft,
                 showRight: config.showRight,
+                showHome: config.showHome,
                 leftIcon: config.leftIcon,
+                leftText: config.leftText,
                 rightIcon: config.rightIcon,
                 title: config.title,
                 subtitle: config.subtitle,
@@ -209,7 +235,9 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
             let overlay = NativeHeaderButtonsView(
                 showLeft: config.showLeft,
                 showRight: config.showRight,
+                showHome: config.showHome,
                 leftIcon: config.leftIcon,
+                leftText: config.leftText,
                 rightIcon: config.rightIcon,
                 title: config.title,
                 subtitle: config.subtitle
@@ -222,12 +250,19 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                     self?.notifyListeners("searchClose", data: [:])
                     return
                 }
+                if let text = overlay.leftTextValue, !text.isEmpty {
+                    self?.notifyListeners("homeTap", data: [:])
+                    return
+                }
                 let icon = overlay.leftIconName
                 if icon.contains("chevron") || icon.contains("arrow") {
                     self?.notifyListeners("backTap", data: ["icon": icon])
                 } else {
                     self?.notifyListeners("burgerTap", data: ["icon": icon])
                 }
+            }
+            overlay.onHomeTap = { [weak self] in
+                self?.notifyListeners("homeTap", data: [:])
             }
             overlay.onRightTap = { [weak self] in
                 self?.notifyListeners("rightTap", data: [:])
@@ -293,7 +328,9 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
         let showLeft  = call.getBool("showLeft")  ?? true
         let showRight = call.getBool("showRight") ?? true
+        let showHome  = call.getBool("showHome")  ?? false
         let leftIcon  = call.getString("leftIcon")  ?? "line.3.horizontal"
+        let leftText  = call.getString("leftText")
         let rightIcon = call.getString("rightIcon") ?? "magnifyingglass"
         let title     = call.getString("title")
         let subtitle  = call.getString("subtitle")
@@ -303,7 +340,9 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
             leftIcon: leftIcon,
             rightIcon: rightIcon,
             title: title,
-            subtitle: subtitle
+            subtitle: subtitle,
+            showHome: showHome,
+            leftText: leftText
         )
 
         DispatchQueue.main.async { [weak self] in
@@ -381,9 +420,12 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         let showLeft  = call.getBool("showLeft")
         let showRight = call.getBool("showRight")
+        let showHome  = call.getBool("showHome")
         let leftIcon  = call.getString("leftIcon")
         let rightIcon = call.getString("rightIcon")
         let opts: [AnyHashable: Any] = call.options ?? [:]
+        let hasLeftTextKey = opts["leftText"] != nil
+        let leftTextArg = call.getString("leftText")
         let hasTitleKey = opts["title"] != nil
         let hasSubtitleKey = opts["subtitle"] != nil
         let titleArg = call.getString("title")
@@ -405,7 +447,9 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                 leftIcon: leftIcon ?? base.leftIcon,
                 rightIcon: rightIcon ?? base.rightIcon,
                 title: hasTitleKey ? titleArg : base.title,
-                subtitle: hasSubtitleKey ? subtitleArg : base.subtitle
+                subtitle: hasSubtitleKey ? subtitleArg : base.subtitle,
+                showHome: showHome ?? base.showHome,
+                leftText: hasLeftTextKey ? leftTextArg : base.leftText
             )
 
             if self.isSwipeInProgress {
@@ -731,6 +775,29 @@ class GlassCircleButton: UIView {
         }
     }
 
+    func updateText(_ text: String, animated: Bool = true) {
+        let applyChanges = {
+            var config = UIButton.Configuration.plain()
+            config.image = nil
+            var titleAttr = AttributedString(text)
+            titleAttr.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
+            titleAttr.foregroundColor = UIColor.black
+            config.attributedTitle = titleAttr
+            config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14)
+            config.baseForegroundColor = .black
+            self.button.configuration = config
+            self.button.tintColor = .black
+            self.updateStyling(isDestructive: false)
+        }
+        if animated {
+            UIView.transition(with: self.button, duration: 0.22, options: [.transitionCrossDissolve, .allowUserInteraction]) {
+                applyChanges()
+            }
+        } else {
+            applyChanges()
+        }
+    }
+
     func updateSymbol(_ sfSymbol: String, animated: Bool = true) {
         let ptSize: CGFloat = buttonSize < 44 ? 17 : 20
         let symbolConfig = UIImage.SymbolConfiguration(pointSize: ptSize, weight: .semibold)
@@ -789,12 +856,14 @@ class GlassCircleButton: UIView {
 class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
 
     var onLeftTap:  (() -> Void)?
+    var onHomeTap:  (() -> Void)?
     var onRightTap: (() -> Void)?
     var onSearchChange: ((String) -> Void)?
     var onSearchSubmit: ((String) -> Void)?
     var onSearchClose: (() -> Void)?
 
     private let leftCircle:  GlassCircleButton
+    private let homeCircle:  GlassCircleButton
     private let rightCircle: GlassCircleButton
     private let titleStack:  UIStackView
     private let titleLabel:  UILabel
@@ -807,23 +876,29 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
     private let searchIconView: UIImageView
     private let searchTextField: UITextField
     private var searchPillLeadingConstraint: NSLayoutConstraint?
+    private var leftWidthConstraint: NSLayoutConstraint?
     private(set) var isSearchActive: Bool = false
 
     var leftIconName:  String
+    var leftTextValue: String?
     var rightIconName: String
     private var heightConstraint: NSLayoutConstraint?
 
     init(
         showLeft: Bool,
         showRight: Bool,
+        showHome: Bool = false,
         leftIcon: String = "line.3.horizontal",
+        leftText: String? = nil,
         rightIcon: String = "magnifyingglass",
         title: String? = nil,
         subtitle: String? = nil
     ) {
         self.leftIconName  = leftIcon
+        self.leftTextValue = leftText
         self.rightIconName = rightIcon
         self.leftCircle    = GlassCircleButton(sfSymbol: leftIcon)
+        self.homeCircle    = GlassCircleButton(sfSymbol: "house")
         self.rightCircle   = GlassCircleButton(sfSymbol: rightIcon)
         self.titleStack    = UIStackView()
         self.titleLabel    = UILabel()
@@ -843,7 +918,7 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
         self.searchTextField = UITextField()
 
         super.init(frame: .zero)
-        setupUI(showLeft: showLeft, showRight: showRight, title: title, subtitle: subtitle)
+        setupUI(showLeft: showLeft, showRight: showRight, showHome: showHome, title: title, subtitle: subtitle)
     }
 
     func setScrollBlurAlpha(_ alpha: CGFloat) {
@@ -878,7 +953,7 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
         heightConstraint?.constant = safeTop + 54
     }
 
-    private func setupUI(showLeft: Bool, showRight: Bool, title: String?, subtitle: String?) {
+    private func setupUI(showLeft: Bool, showRight: Bool, showHome: Bool, title: String?, subtitle: String?) {
         backgroundColor = .clear
 
         // Dégradé flouté natif iOS 26 : invisible à scroll 0, apparaît progressivement au défilement
@@ -904,6 +979,17 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
         leftCircle.isHidden = !showLeft
         leftCircle.translatesAutoresizingMaskIntoConstraints = false
         addSubview(leftCircle)
+
+        if let text = leftTextValue, !text.isEmpty {
+            leftCircle.updateText(text, animated: false)
+        }
+
+        homeCircle.onTap = { [weak self] in
+            self?.onHomeTap?()
+        }
+        homeCircle.isHidden = !showHome
+        homeCircle.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(homeCircle)
 
         rightCircle.onTap = { [weak self] in
             self?.handleRightTap()
@@ -966,6 +1052,9 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
         let pillLeading = searchPill.leadingAnchor.constraint(equalTo: leftCircle.trailingAnchor, constant: 10)
         searchPillLeadingConstraint = pillLeading
 
+        let leftW = leftCircle.widthAnchor.constraint(equalToConstant: (leftTextValue?.isEmpty == false) ? 88 : 48)
+        leftWidthConstraint = leftW
+
         NSLayoutConstraint.activate([
             scrollBackdrop.topAnchor.constraint(equalTo: topAnchor),
             scrollBackdrop.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -974,8 +1063,13 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
 
             leftCircle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             leftCircle.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
-            leftCircle.widthAnchor.constraint(equalToConstant: 48),
+            leftW,
             leftCircle.heightAnchor.constraint(equalToConstant: 48),
+
+            homeCircle.leadingAnchor.constraint(equalTo: leftCircle.trailingAnchor, constant: 8),
+            homeCircle.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            homeCircle.widthAnchor.constraint(equalToConstant: 48),
+            homeCircle.heightAnchor.constraint(equalToConstant: 48),
 
             rightCircle.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             rightCircle.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
@@ -1034,15 +1128,34 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
     func update(
         showLeft: Bool?,
         showRight: Bool?,
+        showHome: Bool? = nil,
         leftIcon: String? = nil,
+        leftText: String? = nil,
         rightIcon: String? = nil,
         title: String? = nil,
         subtitle: String? = nil,
         animated: Bool = true
     ) {
-        if let icon = leftIcon, icon != leftIconName {
+        let newLeftText = (leftText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
+        if let _ = leftText, newLeftText != (leftTextValue ?? "") {
+            leftTextValue = newLeftText.isEmpty ? nil : newLeftText
+            if let t = leftTextValue {
+                leftCircle.updateText(t, animated: animated)
+                leftWidthConstraint?.constant = 88
+            } else {
+                leftCircle.updateSymbol(leftIcon ?? leftIconName, animated: animated)
+                leftWidthConstraint?.constant = 48
+            }
+            if animated {
+                UIView.animate(withDuration: 0.22) { self.layoutIfNeeded() }
+            }
+        } else if let icon = leftIcon, icon != leftIconName, (leftTextValue ?? "").isEmpty {
             leftIconName = icon
             leftCircle.updateSymbol(icon, animated: animated)
+        }
+        if let showHome {
+            homeCircle.isHidden = !showHome
+            homeCircle.alpha = showHome ? 1.0 : 0.0
         }
         if let icon = rightIcon, icon != rightIconName {
             rightIconName = icon

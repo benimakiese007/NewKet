@@ -1251,7 +1251,7 @@ const ComponentLoader = {
 
         if (isLogin) {
             plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-            plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: 'Connexion' }).catch(() => {});
+            plugin.show({ showLeft: true, showRight: false, showHome: false, leftText: 'Accueil', title: 'Connexion' }).catch(() => {});
             return;
         }
 
@@ -1267,7 +1267,7 @@ const ComponentLoader = {
         if (isAchat || isPublishPath(path)) {
             // Pages achat & vendre (publish): vrai Liquid Glass natif iOS bouton retour (chevron.backward) uniquement
             plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
-            plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title }).catch(() => {});
+            plugin.show({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'chevron.backward', title }).catch(() => {});
             return;
         }
 
@@ -1277,7 +1277,7 @@ const ComponentLoader = {
 
         // Re-show buttons — pagehide/beforeunload had hidden them (force leftIcon explicitly so swipe-back from /publish or /achat never keeps chevron.backward)
         plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
-        plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal', rightIcon, title }).catch(() => {});
+        plugin.show({ showLeft: true, showRight: true, showHome: isDashboard, leftText: '', leftIcon: 'line.3.horizontal', rightIcon, title }).catch(() => {});
     },
 
     /**
@@ -1459,17 +1459,17 @@ const ComponentLoader = {
                 plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
             } else if (isLogin) {
                 plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-                plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: 'Connexion' })
+                plugin.show({ showLeft: true, showRight: false, showHome: false, leftText: 'Accueil', title: 'Connexion' })
                     .then(r => logGlass(`Header login show → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header login erreur : ${e?.message || e}`, 'warn'));
             } else if (isAchat || isPublishPath(path)) {
                 plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
-                plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: pageTitle })
+                plugin.show({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'chevron.backward', title: pageTitle })
                     .then(r => logGlass(`Header achat/publish show → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header achat/publish erreur : ${e?.message || e}`, 'warn'));
             } else if (!isMinimal) {
                 plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
-                plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal', rightIcon, title: pageTitle })
+                plugin.show({ showLeft: true, showRight: true, showHome: isDashboard, leftText: '', leftIcon: 'line.3.horizontal', rightIcon, title: pageTitle })
                     .then(r => logGlass(`Header show(${rightIcon}) → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header erreur : ${e?.message || e}`, 'warn'));
             }
@@ -1690,13 +1690,13 @@ const ComponentLoader = {
             const currentTitle = this.getNativeHeaderTitle(window.location.pathname);
             if (currentIsLogin) {
                 plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-                plugin.update({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: 'Connexion' }).catch(() => {});
+                plugin.update({ showLeft: true, showRight: false, showHome: false, leftText: 'Accueil', title: 'Connexion' }).catch(() => {});
             } else if (currentIsAchat || currentIsPublish) {
                 plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
-                plugin.update({ showLeft: true, showRight: false, leftIcon: 'chevron.backward', title: currentTitle }).catch(() => {});
+                plugin.update({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'chevron.backward', title: currentTitle }).catch(() => {});
             } else if (!isMinimal) {
                 plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
-                plugin.update({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal', rightIcon, title: currentTitle }).catch(() => {});
+                plugin.update({ showLeft: true, showRight: true, showHome: isDashboard, leftText: '', leftIcon: 'line.3.horizontal', rightIcon, title: currentTitle }).catch(() => {});
             }
             if (!isTabBarForbidden) {
                 window.Capacitor?.Plugins?.NativeTabBar?.show?.().catch(() => {});
@@ -1884,6 +1884,10 @@ const ComponentLoader = {
                 window.location.href = dest;
             }
         };
+        plugin.addListener('homeTap', () => {
+            const home = (typeof window.resolvePath === 'function') ? window.resolvePath('') : '/';
+            window.location.href = home || '/';
+        });
         plugin.addListener('backTap', handleBackAction);
 
         plugin.addListener('burgerTap', (data) => {
