@@ -1900,6 +1900,11 @@ const ComponentLoader = {
 
         plugin.addListener('burgerTap', (data) => {
             const currentPath = window.location.pathname;
+            if (data?.icon === 'house' || currentPath.includes('/login')) {
+                const home = (typeof window.resolvePath === 'function') ? window.resolvePath('') : '/';
+                window.location.href = home || '/';
+                return;
+            }
             const isAchat = currentPath.includes('/achat');
             if (isAchat || data?.icon?.includes('chevron') || data?.icon?.includes('arrow')) {
                 handleBackAction();
