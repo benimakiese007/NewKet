@@ -1833,6 +1833,17 @@ const ComponentLoader = {
             }
         }, 400);
 
+        if (isLogin && !this._loginTitleSyncBound) {
+            this._loginTitleSyncBound = true;
+            document.addEventListener('click', (e) => {
+                if (e.target.closest?.('#tabSignup, #goToSignupBtn')) {
+                    plugin.update({ title: 'Inscription' }).catch(() => {});
+                } else if (e.target.closest?.('#tabLogin, #backToLoginBtn')) {
+                    plugin.update({ title: 'Connexion' }).catch(() => {});
+                }
+            }, true);
+        }
+
         // -- Wire burger tap --> open mobile menu -------------------------
         const handleBackAction = () => {
             const currentPath = window.location.pathname;
