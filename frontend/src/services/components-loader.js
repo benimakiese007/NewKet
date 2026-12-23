@@ -1818,6 +1818,21 @@ const ComponentLoader = {
         // Disable Apple's status-bar-only topEdgeEffect on Team 1 so our full-height gradient blur is the single clean layer
         plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
 
+        // 🍏 Diagnostic rapide (haut de page + menus) pour repérer toute bande grise sur Équipe 1
+        setTimeout(() => {
+            try {
+                const bg = (sel) => {
+                    const el = document.querySelector(sel);
+                    if (!el) return 'none';
+                    const st = window.getComputedStyle(el);
+                    return `${st.backgroundColor} (h=${Math.round(el.getBoundingClientRect().height)} z=${st.zIndex} disp=${st.display})`;
+                };
+                logGlass(`TOP-DIAG path=${window.location.pathname} html=${bg('html')} body=${bg('body')} bodyAfter=${window.getComputedStyle(document.body, '::after').display} nav=${bg('.main-header')} topbar=${bg('.dashboard-topbar')} dashHdr=${bg('.newket-dashboard-header')} placeholder=${bg('#header-placeholder')}`);
+            } catch (e) {
+                logGlass(`TOP-DIAG err: ${e?.message || e}`, 'warn');
+            }
+        }, 400);
+
         // -- Wire burger tap --> open mobile menu -------------------------
         const handleBackAction = () => {
             const currentPath = window.location.pathname;
