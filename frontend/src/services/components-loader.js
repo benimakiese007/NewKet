@@ -882,22 +882,35 @@ const ComponentLoader = {
         // Guard against duplicate listeners when init runs multiple times
         if (!this._mobileSearchToggleBound) {
             this._mobileSearchToggleBound = true;
+            const setWebSearchOpen = (open) => {
+                const sc = document.getElementById('mobileSearchContainer');
+                if (!sc) return;
+                document.body.classList.toggle('web-search-open', open);
+                sc.classList.toggle('user-hidden-on-mobile', !open);
+                if (open) {
+                    setTimeout(() => document.getElementById('searchInput')?.focus(), 60);
+                } else {
+                    window.SearchManager?.closeSearchOverlay?.();
+                    const ss = document.getElementById('searchSuggestions');
+                    if (ss) { ss.classList.remove('active'); ss.innerHTML = ''; }
+                }
+            };
+
             document.addEventListener('click', (e) => {
+                // Close expanding search pill when tapping the left button (morphed to X) on Team 2
+                if (document.body.classList.contains('web-search-open') && e.target.closest?.('#mobileMenuBtn')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setWebSearchOpen(false);
+                    return;
+                }
                 const btn = e.target.closest?.('#mobileHeaderSearchBtn');
                 if (!btn) return;
                 e.preventDefault();
                 e.stopPropagation();
-                const sc = document.getElementById('mobileSearchContainer');
-                if (!sc) return;
-                const isNowHidden = sc.classList.toggle('user-hidden-on-mobile');
-                if (isNowHidden) {
-                    window.SearchManager?.closeSearchOverlay?.();
-                    const ss = document.getElementById('searchSuggestions');
-                    if (ss) { ss.classList.remove('active'); ss.innerHTML = ''; }
-                } else {
-                    setTimeout(() => document.getElementById('searchInput')?.focus(), 50);
-                }
-            });
+                const isOpen = document.body.classList.contains('web-search-open');
+                setWebSearchOpen(!isOpen);
+            }, true);
         }
 
         // Hides mobile search when clicking or touching outside (fixes iOS delegation bug)
@@ -915,6 +928,7 @@ const ComponentLoader = {
                     const clickedHeaderBtn = headerSearchBtn && headerSearchBtn.contains(e.target);
 
                     if (!clickedContainer && !clickedBottomBtn && !clickedHeaderBtn) {
+                        document.body.classList.remove('web-search-open');
                         searchContainer.classList.add('user-hidden-on-mobile');
                         window.SearchManager?.closeSearchOverlay?.();
                         const ss = document.getElementById('searchSuggestions');
