@@ -1787,7 +1787,7 @@ const ComponentLoader = {
             document.body.appendChild(blurEl);
             const syncScrollBlur = () => {
                 const y = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
-                blurEl.classList.toggle('is-scrolled', y > 2);
+                blurEl.classList.toggle('is-scrolled', y > 0);
             };
             syncScrollBlur();
             window.addEventListener('scroll', syncScrollBlur, { passive: true });
