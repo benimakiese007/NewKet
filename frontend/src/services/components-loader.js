@@ -1599,9 +1599,8 @@ const ComponentLoader = {
                     const btnRect = btn.getBoundingClientRect();
                     if (btnRect.width > 0 && btnRect.height > 0) {
                         const isLeftDrawer = info?.type === 'mobileMenu';
-                        payload.centerX = isLeftDrawer
-                            ? Math.round((btnRect.left - panelRect.left) + btnRect.width / 2)
-                            : Math.round(btnRect.left + btnRect.width / 2);
+                        const panelFinalLeft = isLeftDrawer ? 0 : Math.max(0, window.innerWidth - panelRect.width);
+                        payload.centerX = Math.round(panelFinalLeft + (btnRect.left - panelRect.left) + btnRect.width / 2);
                         payload.centerY = Math.round(btnRect.top + btnRect.height / 2);
                     }
                 } catch (_) {}
