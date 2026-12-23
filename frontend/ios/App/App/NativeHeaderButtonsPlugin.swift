@@ -26,6 +26,8 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "showClose", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hideClose", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setTopEdgeEffect", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "showSearch", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "hideSearch", returnType: CAPPluginReturnPromise),
     ]
 
     @objc func getVisualDiagnostics(_ call: CAPPluginCall) {
@@ -215,6 +217,11 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
             overlay.translatesAutoresizingMaskIntoConstraints = false
 
             overlay.onLeftTap = { [weak self] in
+                if overlay.isSearchActive {
+                    overlay.setSearchActive(false, animated: true)
+                    self?.notifyListeners("searchClose", data: [:])
+                    return
+                }
                 let icon = overlay.leftIconName
                 if icon.contains("chevron") || icon.contains("arrow") {
                     self?.notifyListeners("backTap", data: ["icon": icon])
@@ -224,6 +231,15 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             overlay.onRightTap = { [weak self] in
                 self?.notifyListeners("rightTap", data: [:])
+            }
+            overlay.onSearchChange = { [weak self] query in
+                self?.notifyListeners("searchChange", data: ["query": query])
+            }
+            overlay.onSearchSubmit = { [weak self] query in
+                self?.notifyListeners("searchSubmit", data: ["query": query])
+            }
+            overlay.onSearchClose = { [weak self] in
+                self?.notifyListeners("searchClose", data: [:])
             }
 
             root.addSubview(overlay)
@@ -390,6 +406,39 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
             self.applyConfig(updated, animated: true)
             call.resolve()
+        }
+    }
+
+    @objc func showSearch(_ call: CAPPluginCall) {
+        guard #available(iOS 26.0, *) else {
+            call.resolve(["shown": false])
+            return
+        }
+        let placeholder = call.getString("placeholder") ?? "Rechercher..."
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self,
+                  let overlay = self.overlayView as? NativeHeaderButtonsView else {
+                call.resolve(["shown": false])
+                return
+            }
+            overlay.setSearchActive(true, placeholder: placeholder, animated: true)
+            call.resolve(["shown": true])
+        }
+    }
+
+    @objc func hideSearch(_ call: CAPPluginCall) {
+        guard #available(iOS 26.0, *) else {
+            call.resolve(["hidden": true])
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self,
+                  let overlay = self.overlayView as? NativeHeaderButtonsView else {
+                call.resolve(["hidden": true])
+                return
+            }
+            overlay.setSearchActive(false, animated: true)
+            call.resolve(["hidden": true])
         }
     }
 
@@ -727,10 +776,13 @@ class GlassCircleButton: UIView {
 // MARK: - NativeHeaderButtonsView (iOS 26+)
 
 @available(iOS 16.0, *)
-class NativeHeaderButtonsView: UIView {
+class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
 
     var onLeftTap:  (() -> Void)?
     var onRightTap: (() -> Void)?
+    var onSearchChange: ((String) -> Void)?
+    var onSearchSubmit: ((String) -> Void)?
+    var onSearchClose: (() -> Void)?
 
     private let leftCircle:  GlassCircleButton
     private let rightCircle: GlassCircleButton
@@ -739,6 +791,13 @@ class NativeHeaderButtonsView: UIView {
     private let subtitleLabel: UILabel
     private let scrollBackdrop: UIVisualEffectView
     private let backdropMaskLayer = CAGradientLayer()
+
+    // Expanding Liquid Glass Search Pill (iOS 26+)
+    private let searchPill: UIVisualEffectView
+    private let searchIconView: UIImageView
+    private let searchTextField: UITextField
+    private var searchPillLeadingConstraint: NSLayoutConstraint?
+    private(set) var isSearchActive: Bool = false
 
     var leftIconName:  String
     var rightIconName: String
@@ -760,6 +819,19 @@ class NativeHeaderButtonsView: UIView {
         self.titleLabel    = UILabel()
         self.subtitleLabel = UILabel()
         self.scrollBackdrop = UIVisualEffectView(effect: UIBlurEffect(style: .systemChromeMaterial))
+
+        let pillEffect: UIVisualEffect
+        if #available(iOS 26.0, *) {
+            let glass = UIGlassEffect()
+            glass.isInteractive = true
+            pillEffect = glass
+        } else {
+            pillEffect = UIBlurEffect(style: .systemUltraThinMaterial)
+        }
+        self.searchPill = UIVisualEffectView(effect: pillEffect)
+        self.searchIconView = UIImageView(image: UIImage(systemName: "magnifyingglass", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)))
+        self.searchTextField = UITextField()
+
         super.init(frame: .zero)
         setupUI(showLeft: showLeft, showRight: showRight, title: title, subtitle: subtitle)
     }
@@ -852,6 +924,38 @@ class NativeHeaderButtonsView: UIView {
         titleStack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(titleStack)
 
+        // Expanding Liquid Glass search pill (hidden until loupe tapped)
+        searchPill.layer.cornerRadius = 24
+        searchPill.layer.cornerCurve = .continuous
+        searchPill.clipsToBounds = true
+        searchPill.layer.shadowColor = UIColor.black.cgColor
+        searchPill.layer.shadowOpacity = 0.16
+        searchPill.layer.shadowRadius = 6
+        searchPill.layer.shadowOffset = CGSize(width: 0, height: 2)
+        searchPill.alpha = 0
+        searchPill.isHidden = true
+        searchPill.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(searchPill)
+
+        searchIconView.tintColor = .secondaryLabel
+        searchIconView.contentMode = .scaleAspectFit
+        searchIconView.translatesAutoresizingMaskIntoConstraints = false
+        searchPill.contentView.addSubview(searchIconView)
+
+        searchTextField.placeholder = "Rechercher..."
+        searchTextField.font = UIFont.systemFont(ofSize: 16, weight: .regular)
+        searchTextField.textColor = .label
+        searchTextField.returnKeyType = .search
+        searchTextField.clearButtonMode = .whileEditing
+        searchTextField.autocorrectionType = .no
+        searchTextField.delegate = self
+        searchTextField.addTarget(self, action: #selector(handleSearchTextChanged), for: .editingChanged)
+        searchTextField.translatesAutoresizingMaskIntoConstraints = false
+        searchPill.contentView.addSubview(searchTextField)
+
+        let pillLeading = searchPill.leadingAnchor.constraint(equalTo: leftCircle.trailingAnchor, constant: 10)
+        searchPillLeadingConstraint = pillLeading
+
         NSLayoutConstraint.activate([
             scrollBackdrop.topAnchor.constraint(equalTo: topAnchor),
             scrollBackdrop.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -867,6 +971,21 @@ class NativeHeaderButtonsView: UIView {
             rightCircle.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
             rightCircle.widthAnchor.constraint(equalToConstant: 48),
             rightCircle.heightAnchor.constraint(equalToConstant: 48),
+
+            searchPill.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            searchPill.centerYAnchor.constraint(equalTo: leftCircle.centerYAnchor),
+            searchPill.heightAnchor.constraint(equalToConstant: 48),
+            pillLeading,
+
+            searchIconView.leadingAnchor.constraint(equalTo: searchPill.contentView.leadingAnchor, constant: 14),
+            searchIconView.centerYAnchor.constraint(equalTo: searchPill.contentView.centerYAnchor),
+            searchIconView.widthAnchor.constraint(equalToConstant: 20),
+            searchIconView.heightAnchor.constraint(equalToConstant: 20),
+
+            searchTextField.leadingAnchor.constraint(equalTo: searchIconView.trailingAnchor, constant: 8),
+            searchTextField.trailingAnchor.constraint(equalTo: searchPill.contentView.trailingAnchor, constant: -12),
+            searchTextField.centerYAnchor.constraint(equalTo: searchPill.contentView.centerYAnchor),
+            searchTextField.heightAnchor.constraint(equalToConstant: 36),
 
             titleStack.centerYAnchor.constraint(equalTo: leftCircle.centerYAnchor),
             titleStack.leadingAnchor.constraint(greaterThanOrEqualTo: leftCircle.trailingAnchor, constant: 12),
@@ -977,6 +1096,73 @@ class NativeHeaderButtonsView: UIView {
                 }
             }
         }
+    }
+
+    func setSearchActive(_ active: Bool, placeholder: String? = nil, animated: Bool = true) {
+        guard isSearchActive != active else { return }
+        isSearchActive = active
+        if let placeholder { searchTextField.placeholder = placeholder }
+
+        if active {
+            leftCircle.updateSymbol("xmark", animated: animated)
+            searchPill.isHidden = false
+            searchPill.alpha = 0
+            searchPill.transform = CGAffineTransform(translationX: 40, y: 0).scaledBy(x: 0.72, y: 0.92)
+            let animations = {
+                self.titleStack.alpha = 0
+                self.rightCircle.alpha = 0
+                self.rightCircle.transform = CGAffineTransform(scaleX: 0.75, y: 0.75)
+                self.searchPill.alpha = 1
+                self.searchPill.transform = .identity
+            }
+            let completion: (Bool) -> Void = { _ in
+                self.rightCircle.isHidden = true
+                self.rightCircle.transform = .identity
+                self.searchTextField.becomeFirstResponder()
+            }
+            if animated {
+                UIView.animate(withDuration: 0.34, delay: 0, usingSpringWithDamping: 0.78, initialSpringVelocity: 0.6, options: [.allowUserInteraction, .beginFromCurrentState], animations: animations, completion: completion)
+            } else {
+                animations()
+                completion(true)
+            }
+        } else {
+            searchTextField.resignFirstResponder()
+            searchTextField.text = ""
+            leftCircle.updateSymbol(leftIconName, animated: animated)
+            rightCircle.isHidden = false
+            rightCircle.alpha = 0
+            rightCircle.transform = CGAffineTransform(scaleX: 0.75, y: 0.75)
+            let hasTitle = !(titleLabel.text ?? "").isEmpty || !(subtitleLabel.text ?? "").isEmpty
+            let animations = {
+                self.searchPill.alpha = 0
+                self.searchPill.transform = CGAffineTransform(translationX: 40, y: 0).scaledBy(x: 0.72, y: 0.92)
+                self.rightCircle.alpha = 1
+                self.rightCircle.transform = .identity
+                self.titleStack.alpha = hasTitle ? 1 : 0
+            }
+            let completion: (Bool) -> Void = { _ in
+                self.searchPill.isHidden = true
+                self.searchPill.transform = .identity
+            }
+            if animated {
+                UIView.animate(withDuration: 0.28, delay: 0, usingSpringWithDamping: 0.84, initialSpringVelocity: 0.5, options: [.allowUserInteraction, .beginFromCurrentState], animations: animations, completion: completion)
+            } else {
+                animations()
+                completion(true)
+            }
+        }
+    }
+
+    @objc private func handleSearchTextChanged() {
+        onSearchChange?(searchTextField.text ?? "")
+    }
+
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        let query = (textField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        textField.resignFirstResponder()
+        onSearchSubmit?(query)
+        return true
     }
 
     @objc private func handleLeftTap()  { onLeftTap?()  }

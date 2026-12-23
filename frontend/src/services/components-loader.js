@@ -1883,6 +1883,24 @@ const ComponentLoader = {
             }
         });
 
+        // -- Wire native Liquid Glass expanding search events (iOS 26+)
+        plugin.addListener('searchSubmit', (data) => {
+            const q = String(data?.query || '').trim();
+            if (!q) return;
+            const dest = (typeof window.resolvePath === 'function') ? window.resolvePath('catalog') : '/catalog';
+            window.location.href = `${dest}?q=${encodeURIComponent(q)}`;
+        });
+        plugin.addListener('searchChange', (data) => {
+            const input = document.getElementById('searchInput');
+            if (input) {
+                input.value = String(data?.query || '');
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
+        plugin.addListener('searchClose', () => {
+            window.SearchManager?.closeSearchOverlay?.();
+        });
+
         // -- Wire right tap --> search or logout --------------------------
         plugin.addListener('rightTap', () => {
             if (isDashboard) {
@@ -1892,6 +1910,11 @@ const ComponentLoader = {
                 } else {
                     document.querySelector('[data-logout-safe], [data-action="logout"]')?.click();
                 }
+            } else if (typeof plugin.showSearch === 'function') {
+                plugin.showSearch({ placeholder: 'Rechercher sur NewKet...' }).catch(() => {
+                    const sc = document.getElementById('mobileSearchContainer');
+                    if (sc) sc.classList.remove('user-hidden-on-mobile');
+                });
             } else {
                 const sc = document.getElementById('mobileSearchContainer');
                 if (sc) {
