@@ -1742,6 +1742,26 @@ body.mobile-menu-open {
     margin: 0 !important;
   }
 
+  html:not(.is-liquid-glass) body.web-search-open #mobileSearchContainer .search-category-btn,
+  html:not(.is-liquid-glass) body.web-search-open #mobileSearchContainer .mobile-search-category-shell {
+    display: none !important;
+  }
+
+  html:not(.is-liquid-glass) body.web-search-open #mobileSearchContainer .search-input {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+    border-radius: 9999px !important;
+  }
+
+  html:not(.is-liquid-glass) body.web-search-open #searchSuggestions {
+    left: -3rem !important;
+    right: 0 !important;
+    width: auto !important;
+    margin-top: 10px !important;
+    border-radius: 18px !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18) !important;
+  }
+
   @keyframes webSearchPillExpand {
     from {
       opacity: 0;
