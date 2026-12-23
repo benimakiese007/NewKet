@@ -1572,9 +1572,8 @@ body.mobile-menu-open {
 }
 
 .mobile-menu-header {
-  background:
-    radial-gradient(circle at top left, rgba(34, 197, 94, 0.2), transparent 34%),
-    linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
+  background: #1f2937;
+  color: #ffffff;
 }
 
 .mobile-menu-brand {
