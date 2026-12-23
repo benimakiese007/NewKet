@@ -3040,7 +3040,13 @@ html.is-liquid-glass.has-native-menu-close #closeCartBtn,
 html.is-liquid-glass.has-native-menu-close #favoritesSlideOver button[aria-label*="Fermer" i],
 html.is-liquid-glass.has-native-menu-close #notificationsSlideOver button[aria-label*="Fermer" i],
 html.is-liquid-glass.has-native-menu-close #cartSlideOver button[aria-label*="Fermer" i],
-html.is-liquid-glass.has-native-menu-close #cartSlideOver button[onclick*="_hideSlideOver"] {
+html.is-liquid-glass.has-native-menu-close #cartSlideOver button[onclick*="_hideSlideOver"],
+html.is-liquid-glass.has-native-drawer-action #favoritesSlideOver button[onclick*="clearAll" i],
+html.is-liquid-glass.has-native-drawer-action #favoritesSlideOver button[title*="Vider" i],
+html.is-liquid-glass.has-native-drawer-action #favoritesSlideOver button[aria-label*="Vider" i],
+html.is-liquid-glass.has-native-drawer-action #notificationsSlideOver button[onclick*="markAll" i],
+html.is-liquid-glass.has-native-drawer-action #notificationsSlideOver button[title*="lu" i],
+html.is-liquid-glass.has-native-drawer-action #notificationsSlideOver button[aria-label*="lu" i] {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;

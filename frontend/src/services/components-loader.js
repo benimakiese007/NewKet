@@ -1583,7 +1583,7 @@ const ComponentLoader = {
         };
 
         const _hideCloseButton = () => {
-            document.documentElement.classList.remove('has-native-menu-close');
+            document.documentElement.classList.remove('has-native-menu-close', 'has-native-drawer-action');
             plugin.hideClose?.().catch?.(() => {});
         };
 
@@ -1592,7 +1592,14 @@ const ComponentLoader = {
             const panel = info?.panel || document.getElementById('mobileMenu');
             const btn = info?.closeBtn || document.getElementById('closeMobileMenu');
             const payload = { position: 'top-right', icon: 'xmark', size: 42 };
-            logGlass(`showClose drawer=${info?.type || 'none'} hasBtn=${!!btn} id=${btn?.id || ''}`);
+            if (info?.type === 'favorites') {
+                payload.actionIcon = 'trash';
+                payload.actionType = 'clearFavorites';
+            } else if (info?.type === 'notifications') {
+                payload.actionIcon = 'checkmark';
+                payload.actionType = 'markAllRead';
+            }
+            logGlass(`showClose drawer=${info?.type || 'none'} hasBtn=${!!btn} id=${btn?.id || ''} action=${payload.actionIcon || 'none'}`);
             if (panel && btn) {
                 try {
                     const panelRect = panel.getBoundingClientRect();
@@ -1609,12 +1616,13 @@ const ComponentLoader = {
                 ?.then?.((res) => {
                     if (res?.shown === true && getOpenNativeCloseDrawer()) {
                         document.documentElement.classList.add('has-native-menu-close');
+                        document.documentElement.classList.toggle('has-native-drawer-action', !!payload.actionIcon);
                     } else {
-                        document.documentElement.classList.remove('has-native-menu-close');
+                        document.documentElement.classList.remove('has-native-menu-close', 'has-native-drawer-action');
                     }
                 })
                 ?.catch?.(() => {
-                    document.documentElement.classList.remove('has-native-menu-close');
+                    document.documentElement.classList.remove('has-native-menu-close', 'has-native-drawer-action');
                 });
         };
 

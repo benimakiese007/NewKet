@@ -144,6 +144,8 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     private var overlayView: UIView?
     private var closeOverlayView: PassthroughOverlayView?
     private var closeButton: GlassCircleButton?
+    private var actionButton: GlassCircleButton?
+    private var currentActionType: String?
     private var currentConfig: HeaderButtonConfig?
     private var pendingConfig: HeaderButtonConfig?
     private var isSwipeInProgress: Bool = false
@@ -529,6 +531,8 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
 
         let icon = call.getString("icon") ?? "xmark"
+        let actionIcon = call.getString("actionIcon")
+        let actionType = call.getString("actionType")
         let centerX = call.getDouble("centerX").map { CGFloat($0) }
         let centerY = call.getDouble("centerY").map { CGFloat($0) }
         let size = CGFloat(call.getDouble("size") ?? 44)
@@ -543,21 +547,13 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
             // Masquer immédiatement l'overlay header (évite tout chevauchement de 2 boutons natifs)
             self.overlayView?.alpha = 0
-            if let existingOverlay = self.closeOverlayView,
-               let existingBtn = self.closeButton {
-                existingBtn.updateSymbol(icon, animated: true)
-                if let cx = centerX, let cy = centerY, cx > 0, cy > 0 {
-                    let pt: CGPoint
-                    if let webView = self.bridge?.webView {
-                        pt = webView.convert(CGPoint(x: cx, y: cy), to: root)
-                    } else {
-                        pt = CGPoint(x: cx, y: cy)
-                    }
-                    existingBtn.center = pt
-                }
-                root.bringSubviewToFront(existingOverlay)
-                call.resolve(["shown": true])
-                return
+            // Supprimer tout ancien closeOverlayView pour garantir qu'il n'y ait JAMAIS 2 boutons xmark empilés
+            if let oldOverlay = self.closeOverlayView {
+                self.closeOverlayView = nil
+                self.closeButton = nil
+                self.actionButton = nil
+                self.currentActionType = nil
+                oldOverlay.removeFromSuperview()
             }
 
             let overlay = PassthroughOverlayView(frame: root.bounds)
@@ -569,24 +565,29 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                 self?.notifyListeners("closeTap", data: [:])
             }
 
+            var closeCenter = CGPoint(x: root.bounds.width - 16 - size / 2, y: root.safeAreaInsets.top + 8 + size / 2)
             if let cx = centerX, let cy = centerY, cx > 0, cy > 0 {
-                let pt: CGPoint
                 if let webView = self.bridge?.webView {
-                    pt = webView.convert(CGPoint(x: cx, y: cy), to: root)
+                    closeCenter = webView.convert(CGPoint(x: cx, y: cy), to: root)
                 } else {
-                    pt = CGPoint(x: cx, y: cy)
+                    closeCenter = CGPoint(x: cx, y: cy)
                 }
-                btn.frame = CGRect(x: pt.x - size / 2, y: pt.y - size / 2, width: size, height: size)
-                overlay.addSubview(btn)
-            } else {
-                btn.translatesAutoresizingMaskIntoConstraints = false
-                overlay.addSubview(btn)
-                NSLayoutConstraint.activate([
-                    btn.topAnchor.constraint(equalTo: overlay.safeAreaLayoutGuide.topAnchor, constant: 8),
-                    btn.trailingAnchor.constraint(equalTo: overlay.trailingAnchor, constant: -16),
-                    btn.widthAnchor.constraint(equalToConstant: size),
-                    btn.heightAnchor.constraint(equalToConstant: size),
-                ])
+            }
+
+            btn.frame = CGRect(x: closeCenter.x - size / 2, y: closeCenter.y - size / 2, width: size, height: size)
+            overlay.addSubview(btn)
+
+            if let aIcon = actionIcon, !aIcon.isEmpty {
+                let aBtn = GlassCircleButton(sfSymbol: aIcon, size: size)
+                self.currentActionType = actionType
+                aBtn.onTap = { [weak self] in
+                    let act = self?.currentActionType ?? ""
+                    self?.notifyListeners("actionTap", data: ["action": act])
+                }
+                let actionCenterX = closeCenter.x - size - 10
+                aBtn.frame = CGRect(x: actionCenterX - size / 2, y: closeCenter.y - size / 2, width: size, height: size)
+                overlay.addSubview(aBtn)
+                self.actionButton = aBtn
             }
 
             root.addSubview(overlay)
@@ -595,9 +596,11 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
             overlay.alpha = 0
             btn.transform = CGAffineTransform(scaleX: 0.85, y: 0.85)
+            self.actionButton?.transform = CGAffineTransform(scaleX: 0.85, y: 0.85)
             UIView.animate(withDuration: 0.24, delay: 0.02, usingSpringWithDamping: 0.75, initialSpringVelocity: 0.5, options: [.allowUserInteraction, .beginFromCurrentState]) {
                 overlay.alpha = 1.0
                 btn.transform = .identity
+                self.actionButton?.transform = .identity
             }
 
             call.resolve(["shown": true])
@@ -619,6 +622,8 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
             self.closeOverlayView = nil
             self.closeButton = nil
+            self.actionButton = nil
+            self.currentActionType = nil
 
             UIView.animate(withDuration: 0.16, delay: 0, options: [.beginFromCurrentState]) {
                 overlay.alpha = 0
