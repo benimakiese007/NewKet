@@ -1785,12 +1785,26 @@ const ComponentLoader = {
             blurEl.id = 'nk-ios26-scroll-blur';
             blurEl.setAttribute('aria-hidden', 'true');
             document.body.appendChild(blurEl);
-            const syncScrollBlur = () => {
-                const y = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
-                blurEl.classList.toggle('is-scrolled', y > 0);
+            let lastLoggedScrolled = null;
+            const syncScrollBlur = (evt) => {
+                const targetTop = (evt && evt.target && typeof evt.target.scrollTop === 'number') ? evt.target.scrollTop : 0;
+                const y = Math.max(
+                    window.scrollY || 0,
+                    document.documentElement.scrollTop || 0,
+                    document.body.scrollTop || 0,
+                    targetTop
+                );
+                const isScrolled = y > 0;
+                blurEl.classList.toggle('is-scrolled', isScrolled);
+                if (isScrolled !== lastLoggedScrolled) {
+                    lastLoggedScrolled = isScrolled;
+                    logGlass(`scrollBlur y=${Math.round(y)} scrolled=${isScrolled} opacity=${window.getComputedStyle(blurEl).opacity} z=${window.getComputedStyle(blurEl).zIndex} h=${Math.round(blurEl.getBoundingClientRect().height)}`);
+                }
             };
             syncScrollBlur();
-            window.addEventListener('scroll', syncScrollBlur, { passive: true });
+            window.addEventListener('scroll', syncScrollBlur, { passive: true, capture: true });
+            document.addEventListener('scroll', syncScrollBlur, { passive: true, capture: true });
+            logGlass(`scrollBlur mounted (html.is-liquid-glass=${document.documentElement.classList.contains('is-liquid-glass')})`);
         }
 
         // Disable Apple's status-bar-only topEdgeEffect on Team 1 so our full-height gradient blur is the single clean layer
