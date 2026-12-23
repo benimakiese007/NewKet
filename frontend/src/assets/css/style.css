@@ -2943,7 +2943,8 @@ html.is-liquid-glass #cartSlideOver button[onclick*="_hideSlideOver"] {
 }
 
 html.is-liquid-glass #achatWebBackBtn,
-html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn {
+html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn,
+html.is-liquid-glass.has-native-menu-close #closeMobileMenu {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;

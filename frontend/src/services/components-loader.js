@@ -1475,6 +1475,51 @@ const ComponentLoader = {
             return { position: 'top-right' };
         };
 
+        const isMainMobileMenuOpen = () => {
+            const menu = document.getElementById('mobileMenu');
+            return !!(menu && (
+                menu.classList.contains('active') ||
+                document.body.classList.contains('mobile-menu-open') ||
+                document.documentElement.classList.contains('mobile-menu-open') ||
+                menu.getAttribute('aria-hidden') === 'false' ||
+                menu.style.visibility === 'visible' ||
+                menu.style.opacity === '1'
+            ));
+        };
+
+        const _hideCloseButton = () => {
+            document.documentElement.classList.remove('has-native-menu-close');
+            plugin.hideClose?.().catch?.(() => {});
+        };
+
+        const _showMainMenuNativeClose = () => {
+            const menu = document.getElementById('mobileMenu');
+            const btn = document.getElementById('closeMobileMenu');
+            const payload = { position: 'top-right', icon: 'xmark', size: 42 };
+            if (menu && btn) {
+                try {
+                    const menuRect = menu.getBoundingClientRect();
+                    const btnRect = btn.getBoundingClientRect();
+                    if (btnRect.width > 0 && btnRect.height > 0) {
+                        // Cancel horizontal translateX during slide-in animation so xmark lands on final open position
+                        payload.centerX = Math.round((btnRect.left - menuRect.left) + btnRect.width / 2);
+                        payload.centerY = Math.round(btnRect.top + btnRect.height / 2);
+                    }
+                } catch (_) {}
+            }
+            plugin.showClose?.(payload)
+                ?.then?.((res) => {
+                    if (res?.shown === true && isMainMobileMenuOpen()) {
+                        document.documentElement.classList.add('has-native-menu-close');
+                    } else {
+                        document.documentElement.classList.remove('has-native-menu-close');
+                    }
+                })
+                ?.catch?.(() => {
+                    document.documentElement.classList.remove('has-native-menu-close');
+                });
+        };
+
         const _hideButtons = () => {
             const isModal = isAnyWebModalOpen();
             const isSuccessOverlay = document.getElementById('orderSuccessOverlay') || document.getElementById('paymentSuccessOverlay');
@@ -1482,20 +1527,19 @@ const ComponentLoader = {
                                   (document.getElementById('dt-global-call-fullscreen') && !document.getElementById('dt-global-call-fullscreen').classList.contains('hidden'));
             const isToast = !!document.getElementById('dt-chat-toast-pill');
             const isDebugPanel = (document.getElementById('nk-debug-panel') && document.getElementById('nk-debug-panel').style.display !== 'none');
+            const mainMenuOpen = isMainMobileMenuOpen();
             if (isDashboard && window.SidebarManager?.state?.isDrawerOpen
                 && !isModal && !isSuccessOverlay && !isCallOverlay && !isToast && !isDebugPanel) {
                 _isOverlayActive = true;
                 _lastCloseConfigKey = 'dashboard_sidebar';
-                plugin.hideClose?.().catch?.(() => {});
+                _hideCloseButton();
                 plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal',
                     rightIcon: 'rectangle.portrait.and.arrow.right' }).catch(() => {});
                 return;
             }
-            // 🍏 Les modales web, plein écran d'appel et toasts masquent les boutons natifs Liquid Glass sans X natif parasite
-            const hasWebDrawer = Boolean(
+            // 🍏 Menu principal ouvert (iOS 26+) : afficher le vrai xmark Liquid Glass natif
+            const hasOtherDrawer = Boolean(
                 window.SidebarManager?.state?.isDrawerOpen ||
-                document.getElementById('mobileMenu')?.classList.contains('active') ||
-                document.body.classList.contains('mobile-menu-open') ||
                 ['cartSlideOver', 'favoritesSlideOver', 'notificationsSlideOver'].some(id => {
                     const drawer = document.getElementById(id);
                     return drawer && !drawer.classList.contains('translate-x-full');
@@ -1504,11 +1548,22 @@ const ComponentLoader = {
                     window.innerWidth < 1024 && document.getElementById(id)?.classList.contains('translate-x-0')
                 )
             );
+            if (mainMenuOpen && !isModal && !isSuccessOverlay && !isCallOverlay && !isToast && !isDebugPanel && !hasOtherDrawer) {
+                if (_isOverlayActive && _lastCloseConfigKey === 'mobile_menu_native_close') return;
+                _isOverlayActive = true;
+                _lastCloseConfigKey = 'mobile_menu_native_close';
+                plugin.update({ showLeft: false, showRight: false }).catch(() => {});
+                window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
+                _showMainMenuNativeClose();
+                return;
+            }
+            // 🍏 Les modales web, plein écran d'appel et toasts masquent les boutons natifs Liquid Glass sans X natif parasite
+            const hasWebDrawer = Boolean(mainMenuOpen || hasOtherDrawer);
             if (isModal || isSuccessOverlay || isCallOverlay || isToast || isDebugPanel || hasWebDrawer) {
                 _isOverlayActive = true;
                 _lastCloseConfigKey = 'modal_no_native_close';
                 plugin.update({ showLeft: false, showRight: false }).catch(() => {});
-                plugin.hideClose?.().catch?.(() => {});
+                _hideCloseButton();
                 window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
                 return;
             }
@@ -1519,7 +1574,7 @@ const ComponentLoader = {
             _lastCloseConfigKey = cfgKey;
             plugin.update({ showLeft: false, showRight: false }).catch(() => {});
             // Web panels keep their own close controls.
-            plugin.hideClose?.().catch?.(() => {});
+            _hideCloseButton();
             window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
         };
 
@@ -1530,7 +1585,7 @@ const ComponentLoader = {
             }
             _isOverlayActive = false;
             _lastCloseConfigKey = '';
-            plugin.hideClose?.()?.catch?.(() => {});
+            _hideCloseButton();
             const currentIsAchat = window.location.pathname.includes('/achat');
             if (currentIsAchat) {
                 plugin.update({ showLeft: true, showRight: false, leftIcon: 'chevron.backward' }).catch(() => {});
@@ -1545,10 +1600,19 @@ const ComponentLoader = {
 
         // 🍏 Fermer les overlays éventuels lors du déchargement (les boutons d'en-tête sont gérés par la page cible et le cycle de transition)
         window.addEventListener('beforeunload', () => {
-            plugin.hideClose?.().catch?.(() => {});
+            _hideCloseButton();
         });
         window.addEventListener('pagehide', () => {
-            plugin.hideClose?.().catch?.(() => {});
+            _hideCloseButton();
+        });
+
+        // -- Wire native Liquid Glass closeTap --> close main menu
+        plugin.addListener('closeTap', () => {
+            if (typeof window.closeMobileMenu === 'function') {
+                window.closeMobileMenu(true);
+            } else {
+                document.getElementById('closeMobileMenu')?.click();
+            }
         });
 
         // Global events that web layers dispatch when they open/close
