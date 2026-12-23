@@ -3353,10 +3353,15 @@ html.is-ios-capacitor.has-native-glass-header .newket-dashboard-header .header-b
   pointer-events: none !important;
 }
 
-/* iOS 26+ Liquid Glass : supprimer complètement la couleur anthracite du header sur Équipe 1 uniquement. */
+/* iOS 26+ Liquid Glass : supprimer complètement la couleur anthracite du header et du notch-cover strip sur Équipe 1 uniquement. */
 html.is-liquid-glass {
   --newket-header-bg: transparent;
   --header-height: calc(env(safe-area-inset-top, 0px) + 64px);
+  background-color: #ffffff !important;
+}
+
+html.is-liquid-glass body::after {
+  display: none !important;
 }
 
 html.is-liquid-glass #header-placeholder {
