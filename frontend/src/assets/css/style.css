@@ -27683,6 +27683,12 @@ html.is-native-app #notifDeviceCard {
   html.dashboard-drawer-open .newket-dashboard-header {
     z-index: 10001 !important;
   }
+  html.is-liquid-glass.dashboard-drawer-open .newket-dashboard-header,
+  html.is-liquid-glass.dashboard-drawer-open .dashboard-topbar {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+  }
   html.dashboard-drawer-open :is(#adminSidebar, #customerSidebar, #vendorSidebar) {
     top: calc(64px + env(safe-area-inset-top, 0px)) !important;
     height: calc(100dvh - 64px - env(safe-area-inset-top, 0px)) !important;
