@@ -3251,8 +3251,18 @@ html.is-ios-capacitor.has-native-glass-header .newket-dashboard-header .header-b
   pointer-events: none !important;
 }
 
+/* iOS 26+ Liquid Glass : supprimer complètement la couleur anthracite du header sur Équipe 1 uniquement. */
+html.is-liquid-glass {
+  --newket-header-bg: transparent;
+}
+
 /* iOS 26+ Liquid Glass : en-tête HTML sans fond opaque ni bordure — seuls les boutons natifs flottent au-dessus du contenu avec le scrollEdgeEffect (.soft).
    Web, Android et iOS < 26 conservent le header HTML complet intact. */
+html.is-liquid-glass nav.bg-newket-header:not(#checkout-progress),
+html.is-liquid-glass .main-header,
+html.is-liquid-glass .newket-header-shell,
+html.is-liquid-glass .dashboard-topbar,
+html.is-liquid-glass .newket-dashboard-header,
 html.is-ios-capacitor.has-native-glass-header nav.bg-newket-header:not(#checkout-progress),
 html.is-ios-capacitor.has-native-glass-header .main-header,
 html.is-ios-capacitor.has-native-glass-header .newket-header-shell,
