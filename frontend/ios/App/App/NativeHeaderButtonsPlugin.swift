@@ -436,6 +436,8 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
 
+            // Masquer immédiatement l'overlay header (évite tout chevauchement de 2 boutons natifs)
+            self.overlayView?.alpha = 0
             if let existingOverlay = self.closeOverlayView,
                let existingBtn = self.closeButton {
                 existingBtn.updateSymbol(icon, animated: true)

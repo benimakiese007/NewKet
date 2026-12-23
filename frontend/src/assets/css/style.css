@@ -3205,6 +3205,10 @@ html.is-liquid-glass #cartSlideOver button[onclick*="_hideSlideOver"]:active {
 html.is-liquid-glass #zoomModal button[onclick*="closeZoom"],
 html.is-liquid-glass #imageZoomModal button[onclick*="closeImageZoom"],
 html.is-liquid-glass button[onclick*="window.closeZoom"] {
+  position: absolute !important;
+  top: max(1.5rem, calc(env(safe-area-inset-top, 0px) + 0.75rem)) !important;
+  right: 1.5rem !important;
+  z-index: 10 !important;
   background: rgba(255, 255, 255, 0.20) !important;
   border: 1px solid rgba(255, 255, 255, 0.40) !important;
   box-shadow:
