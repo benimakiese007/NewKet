@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 
 <head>
@@ -187,8 +187,8 @@
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)) !important;
 }
 
-html.is-ios-capacitor #achatWebBackBtn,
-.is-ios-capacitor #achatWebBackBtn {
+html.is-liquid-glass #achatWebBackBtn,
+html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
@@ -327,7 +327,13 @@ html.is-ios-capacitor #achatWebBackBtn,
     <script>
         // Configuration native Apple Liquid Glass pour la page Achat
         (function enforceAchatHeaderLayout() {
+            const isLiquidGlass = () =>
+                window.__NEWKET_LIQUID_GLASS__ === true ||
+                document.documentElement.classList.contains('is-liquid-glass');
+            if (!isLiquidGlass()) return;
+
             const configureNativeAchatHeader = () => {
+                if (!isLiquidGlass()) return;
                 try {
                     window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
                     window.Capacitor?.Plugins?.NativeHeaderButtons?.show?.({

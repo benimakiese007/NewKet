@@ -438,10 +438,26 @@ const isAndroidCapacitor = () => {
     }
 };
 
+/**
+ * Single source of truth for Team 1 (Capacitor iOS 26+ Liquid Glass)
+ * vs Team 2 (iOS < 26, Android, PWA, Web).
+ * Set synchronously at document start by SceneDelegate.swift (WKUserScript).
+ */
+const isLiquidGlassIOS = () => {
+    try {
+        if (!isIOSCapacitor()) return false;
+        return window.__NEWKET_LIQUID_GLASS__ === true ||
+            document.documentElement.classList.contains('is-liquid-glass');
+    } catch (e) {
+        return false;
+    }
+};
+window.isLiquidGlassIOS = isLiquidGlassIOS;
+
 const getBottomNavHTML = (role, isGuest = false) => {
     const isSeller = role === 'seller' || role === 'supplier';
     const isAdmin  = role === 'admin';
-    const useLiquidGlass = isIOSCapacitor();
+    const useLiquidGlass = isLiquidGlassIOS();
 
     // ── Item 3 : Boutiques pour TOUS les comptes (clients, vendeurs, admins) ──
     const item3_lg = `<a href="{{ROOT}}shops" data-bottom-nav-item="shops" class="nav-item flex flex-1 flex-col items-center justify-center gap-1 transition-all active:scale-95" aria-label="Boutiques">
@@ -569,6 +585,10 @@ const ComponentLoader = {
 
         if (isIOSCapacitor()) {
             document.documentElement.classList.add('is-ios-capacitor');
+        }
+
+        if (isLiquidGlassIOS()) {
+            document.documentElement.classList.add('is-liquid-glass');
             document.getElementById('mobileBottomNav')?.remove();
             let earlyRole = 'buyer';
             try { earlyRole = localStorage.getItem('newketRole') || 'buyer'; } catch (e) {}
@@ -586,7 +606,7 @@ const ComponentLoader = {
                     role: ((typeof userRole !== 'undefined' ? userRole : (typeof earlyRole !== 'undefined' ? earlyRole : localStorage.getItem('newketRole'))) === 'seller' || (typeof userRole !== 'undefined' ? userRole : (typeof earlyRole !== 'undefined' ? earlyRole : localStorage.getItem('newketRole'))) === 'supplier' || (typeof userRole !== 'undefined' ? userRole : (typeof earlyRole !== 'undefined' ? earlyRole : localStorage.getItem('newketRole'))) === 'vendor') ? 'seller' : 'customer'
                 });
             } catch (_) {}
-            // Sur iOS Capacitor, les dashboards (client, vendeur, admin) n'ont pas de TabBar, comme sur Web et Android
+            // Sur iOS 26+ Capacitor, les dashboards (client, vendeur, admin) n'ont pas de TabBar, comme sur Web et Android
             if (isDashboardPage || isAdminPage || isAchatPage || isMinimalPage || isPublishPath()) {
                 try { window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {}); } catch (_) {}
             }
@@ -647,9 +667,9 @@ const ComponentLoader = {
             if (isPublishPath()) {
                 existingMobileNav?.remove();
                 document.getElementById('mobile-nav-placeholder')?.remove();
-            } else if (isIOSCapacitor()) {
-                // Sur iOS, la Tab Bar est 100% native SwiftUI (Liquid Glass iOS 26)
-                document.documentElement.classList.add('is-ios-capacitor');
+            } else if (isLiquidGlassIOS()) {
+                // Sur iOS 26+, la Tab Bar est 100% native SwiftUI (Liquid Glass)
+                document.documentElement.classList.add('is-liquid-glass');
                 if (existingMobileNav) existingMobileNav.remove();
                 try {
                     const isSeller_nt = (typeof userRole !== 'undefined' ? userRole : (typeof earlyRole !== 'undefined' ? earlyRole : localStorage.getItem('newketRole'))) === 'seller' || (typeof userRole !== 'undefined' ? userRole : (typeof earlyRole !== 'undefined' ? earlyRole : localStorage.getItem('newketRole'))) === 'supplier' || (typeof userRole !== 'undefined' ? userRole : (typeof earlyRole !== 'undefined' ? earlyRole : localStorage.getItem('newketRole'))) === 'vendor';
@@ -665,7 +685,7 @@ const ComponentLoader = {
                         role: ((typeof userRole !== 'undefined' ? userRole : (typeof earlyRole !== 'undefined' ? earlyRole : localStorage.getItem('newketRole'))) === 'seller' || (typeof userRole !== 'undefined' ? userRole : (typeof earlyRole !== 'undefined' ? earlyRole : localStorage.getItem('newketRole'))) === 'supplier' || (typeof userRole !== 'undefined' ? userRole : (typeof earlyRole !== 'undefined' ? earlyRole : localStorage.getItem('newketRole'))) === 'vendor') ? 'seller' : 'customer'
                     });
                 } catch (_) {}
-                // Inject native header buttons (burger + search/logout) on all pages
+                // Inject native header buttons (burger + search/logout) on all non-admin pages
                 this.initNativeHeaderButtons();
             } else if (existingMobileNav && isSellerOrAdmin) {
                 const navHTML = getBottomNavHTML(userRole, isGuest).replace(/\{\{ROOT\}\}/g, this.getAdjustedPath(''));
@@ -1131,6 +1151,7 @@ const ComponentLoader = {
      * (e.g. on bfcache pageshow after swipe-back).
      */
     syncNativeTabBarVisibility() {
+        if (!isLiquidGlassIOS()) return;
         const path = window.location.pathname;
         const isAdmin     = path.includes('/admin') || path.includes('/pages/admin');
         const isDashboard = path.includes('-dashboard') || path.includes('dashboard') || isAdmin;
@@ -1151,12 +1172,18 @@ const ComponentLoader = {
      * Safe to call multiple times.
      */
     syncNativeHeaderButtonsVisibility() {
+        if (!isLiquidGlassIOS()) return;
         const plugin = window.Capacitor?.Plugins?.NativeHeaderButtons;
         if (!plugin) return;
 
         const path = window.location.pathname;
         const isAdmin     = path.includes('/admin') || path.includes('/pages/admin');
-        const isDashboard = path.includes('-dashboard') || path.includes('dashboard') || isAdmin;
+        // Admin pages are managed exclusively by AdminNavbar (avoid double native overlays).
+        if (isAdmin) {
+            plugin.hide().catch(() => {});
+            return;
+        }
+        const isDashboard = path.includes('-dashboard') || path.includes('dashboard');
         const isAchat     = path.includes('/achat');
         const isMinimal   = path.includes('/login') || path.includes('/choose-role') || path.includes('/payment-success') || path.includes('/payment-cancel');
 
@@ -1288,13 +1315,20 @@ const ComponentLoader = {
         this._nativeHeaderButtonsInitialized = true;
 
         const plugin = window.Capacitor?.Plugins?.NativeHeaderButtons;
-        if (!plugin) {
-            logGlass('NativeHeaderButtons absent (mode Web/Android)');
+        if (!plugin || !isLiquidGlassIOS()) {
+            logGlass('NativeHeaderButtons désactivé (Équipe 2 : iOS < 26 / Android / Web / PWA)');
             return;
         }
         const path = window.location.pathname;
         const isAdmin     = path.includes('/admin') || path.includes('/pages/admin');
-        const isDashboard = path.includes('-dashboard') || path.includes('dashboard') || isAdmin;
+        // Les pages /admin utilisent exclusivement AdminNavbar (évite les 2 boutons natifs superposés).
+        if (isAdmin) {
+            logGlass('Page admin : gérée exclusivement par AdminNavbar → NativeHeaderButtons ignoré');
+            plugin.hide().catch(() => {});
+            plugin.hideClose?.().catch?.(() => {});
+            return;
+        }
+        const isDashboard = path.includes('-dashboard') || path.includes('dashboard');
         const isAchat     = path.includes('/achat');
         const isMinimal   = path.includes('/login') || path.includes('/choose-role') || path.includes('/payment-success') || path.includes('/payment-cancel');
 
@@ -1308,11 +1342,10 @@ const ComponentLoader = {
         } catch (err) {
             logGlass(`isGlassAvailable erreur : ${err?.message || err}`, 'warn');
         }
+        document.documentElement.classList.toggle('is-liquid-glass', glassAvailable);
         document.documentElement.classList.toggle('has-native-glass-header', glassAvailable);
         logGlass(`Classe html.has-native-glass-header → ${glassAvailable ? 'activée' : 'désactivée'}`);
-        if (isDashboard && !glassAvailable) {
-            // Keep the dashboard's web header on older iPhones.
-            logGlass('Dashboard sur iOS < 26 : conservation du header HTML');
+        if (!glassAvailable) {
             plugin.hide().catch(() => {});
             plugin.hideClose?.().catch?.(() => {});
             return;
@@ -1350,11 +1383,14 @@ const ComponentLoader = {
 
             const isOverlayOpen = isAnyWebOverlayOpen();
             logGlass(`revealNativeBars (overlayOpen=${isOverlayOpen}, tabBarForbidden=${isTabBarForbidden})`);
-            if (isAchat && !isOverlayOpen) {
+            if (isOverlayOpen) {
+                // Important : marquer l'overlay actif pour que _showButtons() réaffiche les boutons dès sa fermeture.
+                _isOverlayActive = true;
+            } else if (isAchat) {
                 plugin.show({ showLeft: true, showRight: false, leftIcon: 'chevron.backward' })
                     .then(r => logGlass(`Header achat show → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header achat erreur : ${e?.message || e}`, 'warn'));
-            } else if (!isMinimal && !isOverlayOpen) {
+            } else if (!isMinimal) {
                 plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal', rightIcon })
                     .then(r => logGlass(`Header show(${rightIcon}) → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header erreur : ${e?.message || e}`, 'warn'));

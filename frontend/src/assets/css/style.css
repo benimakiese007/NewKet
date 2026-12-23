@@ -2942,8 +2942,8 @@ html.is-ios-capacitor #cartSlideOver button[onclick*="_hideSlideOver"] {
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)) !important;
 }
 
-html.is-ios-capacitor #achatWebBackBtn,
-.is-ios-capacitor #achatWebBackBtn {
+html.is-liquid-glass #achatWebBackBtn,
+html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
@@ -3273,7 +3273,8 @@ html.is-ios-capacitor.has-native-glass-header #mobileSearchContainer:not(.user-h
   pointer-events: auto !important;
 }
 
-html.is-ios-capacitor .dashboard-topbar-inner {
+html.is-liquid-glass .dashboard-topbar-inner,
+html.is-ios-capacitor.has-native-glass-header .dashboard-topbar-inner {
   display: flex !important;
   justify-content: center !important;
   align-items: center !important;
@@ -11328,10 +11329,7 @@ script, style, template, head, link, meta {
   }
 
   /* Masquer complètement l'ancienne navbar HTML quand l'application native iOS Capacitor est active */
-  html.plt-ios #mobileBottomNav,
-  html.capacitor-ios #mobileBottomNav,
-  body.is-ios-capacitor #mobileBottomNav,
-  html.is-ios-capacitor #mobileBottomNav,
+  html.is-liquid-glass #mobileBottomNav,
   html.is-dashboard #mobileBottomNav,
   body.is-dashboard #mobileBottomNav,
   .customer-dashboard-main ~ #mobileBottomNav,
@@ -11339,7 +11337,7 @@ script, style, template, head, link, meta {
     display: none !important;
   }
 
-  /* Sur iOS Capacitor, les boutons headers et fermetures de tiroirs sont 100% natifs UIKit Liquid Glass */
+  /* Sur iOS 26+ Capacitor, les boutons headers et fermetures de tiroirs sont 100% natifs UIKit Liquid Glass */
   html.is-ios-capacitor.has-native-glass-header #mobileMenuBtn,
   html.is-ios-capacitor.has-native-glass-header #mobileHeaderSearchBtn,
   html.is-ios-capacitor.has-native-glass-header #customerMobileBtn,
@@ -11361,8 +11359,10 @@ script, style, template, head, link, meta {
     display: none !important;
   }
 
-  html.is-ios-capacitor .header-brand-row,
-  html.is-ios-capacitor .dashboard-topbar-inner {
+  html.is-liquid-glass .header-brand-row,
+  html.is-liquid-glass .dashboard-topbar-inner,
+  html.is-ios-capacitor.has-native-glass-header .header-brand-row,
+  html.is-ios-capacitor.has-native-glass-header .dashboard-topbar-inner {
     display: flex !important;
     justify-content: center !important;
   }
