@@ -531,7 +531,7 @@ class GlassCircleButton: UIView {
         let image = UIImage(systemName: sfSymbol, withConfiguration: symbolConfig)
 
         let isDestructive = sfSymbol.contains("arrow.right") || sfSymbol.contains("trash")
-        let targetColor: UIColor = isDestructive ? UIColor(red: 255/255, green: 10/255, blue: 10/255, alpha: 1.0) : .white
+        let targetColor: UIColor = isDestructive ? UIColor(red: 255/255, green: 10/255, blue: 10/255, alpha: 1.0) : .black
 
         let applyChanges = {
             var config = UIButton.Configuration.plain()

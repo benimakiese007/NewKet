@@ -513,6 +513,33 @@ public struct NativeTabRootView: View {
     public init(bridgeVC: NewKetBridgeViewController, coordinator: NativeTabCoordinator) {
         self.bridgeVC = bridgeVC
         self.coordinator = coordinator
+        Self.configureTabBarColors()
+    }
+
+    private static func makeTabBarAppearance(from base: UITabBarAppearance) -> UITabBarAppearance {
+        let appearance = base.copy()
+        let itemAppearances = [
+            appearance.stackedLayoutAppearance,
+            appearance.inlineLayoutAppearance,
+            appearance.compactInlineLayoutAppearance
+        ]
+        for item in itemAppearances {
+            item.normal.iconColor = .black
+            item.normal.titleTextAttributes = [.foregroundColor: UIColor.black]
+            item.selected.iconColor = .systemBlue
+            item.selected.titleTextAttributes = [.foregroundColor: UIColor.systemBlue]
+        }
+        return appearance
+    }
+
+    private static func configureTabBarColors() {
+        let tabBarAppearance = UITabBar.appearance()
+        tabBarAppearance.unselectedItemTintColor = .black
+        tabBarAppearance.tintColor = .systemBlue
+        let standard = makeTabBarAppearance(from: tabBarAppearance.standardAppearance)
+        let scrollEdge = makeTabBarAppearance(from: tabBarAppearance.scrollEdgeAppearance ?? tabBarAppearance.standardAppearance)
+        tabBarAppearance.standardAppearance = standard
+        tabBarAppearance.scrollEdgeAppearance = scrollEdge
     }
 
     @ViewBuilder
@@ -588,9 +615,16 @@ public struct NativeTabRootView: View {
                 }
             }
         }
+        .tint(.blue)
         .animation(.easeInOut(duration: 0.25), value: coordinator.isTabBarHidden)
         .onAppear {
             coordinator.bridgeVC = bridgeVC
+            if let tabBar = bridgeVC.tabBarController?.tabBar {
+                tabBar.unselectedItemTintColor = .black
+                tabBar.tintColor = .systemBlue
+                tabBar.standardAppearance = Self.makeTabBarAppearance(from: tabBar.standardAppearance)
+                tabBar.scrollEdgeAppearance = Self.makeTabBarAppearance(from: tabBar.scrollEdgeAppearance ?? tabBar.standardAppearance)
+            }
             if let plugin = bridgeVC.bridge?.plugin(withName: "NativeTabBarPlugin") as? NativeTabBarPlugin {
                 plugin.coordinator = coordinator
                 coordinator.plugin = plugin
