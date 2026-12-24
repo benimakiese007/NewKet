@@ -1619,6 +1619,7 @@ const ComponentLoader = {
             }
             plugin.showClose?.(payload)
                 ?.then?.((res) => {
+                    logGlass(`showClose resolved drawer=${info?.type || 'none'} res=${JSON.stringify(res)} pos=(${payload.centerX ?? 'def'},${payload.centerY ?? 'def'})`);
                     if (res?.shown === true && getOpenNativeCloseDrawer()) {
                         document.documentElement.classList.add('has-native-menu-close');
                         document.documentElement.classList.toggle('has-native-drawer-action', !!payload.actionIcon);
@@ -1626,7 +1627,8 @@ const ComponentLoader = {
                         document.documentElement.classList.remove('has-native-menu-close', 'has-native-drawer-action');
                     }
                 })
-                ?.catch?.(() => {
+                ?.catch?.((err) => {
+                    logGlass(`showClose ERR drawer=${info?.type || 'none'} err=${err?.message || err}`, 'warn');
                     document.documentElement.classList.remove('has-native-menu-close', 'has-native-drawer-action');
                 });
         };
