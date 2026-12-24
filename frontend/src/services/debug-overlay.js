@@ -308,11 +308,57 @@ function updatePanel() {
             } else if (s.isIos) {
                 platformSpecificDetails = `
                     <div style="margin-top:6px; padding-top:6px; border-top:1px dashed rgba(255,255,255,0.12); font-size:11px;">
-                        <div style="font-size:10px; font-weight:800; color:#38bdf8; letter-spacing:0.05em; margin-bottom:2px;">🍏 ARCHITECTURE APPLE NATIVE</div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <div style="font-size:10px; font-weight:800; color:#38bdf8; letter-spacing:0.05em;">🍏 ARCHITECTURE APPLE NATIVE</div>
+                            <button id="nk-dbg-test-lg-btn" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.35); border-radius:6px; padding:2px 8px; font-size:9px; font-weight:700; cursor:pointer;">🧪 Tester Liquid Glass</button>
+                        </div>
                         <div><b>PushKit & CallKit :</b> Intégrés dans NewKetPushKitHandler.swift</div>
                         <div><b>Live Activities :</b> Intégrées dans LiveActivityPlugin.swift</div>
+                        <div id="nk-dbg-lg-test-out" style="margin-top:4px; background:#020617; padding:6px; border-radius:8px; font-family:monospace; font-size:9.5px; color:#a7f3d0; white-space:pre-wrap; display:none; border:1px solid rgba(16,185,129,0.25);"></div>
                     </div>
                 `;
+                setTimeout(() => {
+                    const testBtn = document.getElementById('nk-dbg-test-lg-btn');
+                    if (testBtn && !testBtn._lgBound) {
+                        testBtn._lgBound = true;
+                        testBtn.addEventListener('click', async () => {
+                            const out = document.getElementById('nk-dbg-lg-test-out');
+                            if (out) { out.style.display = 'block'; out.textContent = 'Test en cours...'; }
+                            const lines = [];
+                            try {
+                                const htmlCls = document.documentElement.className;
+                                lines.push(`path=${window.location.pathname}`);
+                                lines.push(`__NEWKET_LIQUID_GLASS__=${window.__NEWKET_LIQUID_GLASS__} isLiquidGlassIOS()=${window.isLiquidGlassIOS?.()}`);
+                                lines.push(`html.classes=${htmlCls}`);
+                                const blur = document.getElementById('nk-ios26-scroll-blur');
+                                if (blur) {
+                                    const bs = window.getComputedStyle(blur);
+                                    lines.push(`scrollBlur: op=${bs.opacity} z=${bs.zIndex} h=${Math.round(blur.getBoundingClientRect().height)} scrolled=${blur.classList.contains('is-scrolled')}`);
+                                } else {
+                                    lines.push('scrollBlur: absent');
+                                }
+                                ['mobileMenu','favoritesSlideOver','notificationsSlideOver','cartSlideOver'].forEach((id) => {
+                                    const el = document.getElementById(id);
+                                    if (!el) { lines.push(`drawer ${id}: absent`); return; }
+                                    const isOpen = id === 'mobileMenu' ? el.classList.contains('active') : !el.classList.contains('translate-x-full');
+                                    lines.push(`drawer ${id}: open=${isOpen}`);
+                                });
+                                const p = window.Capacitor?.Plugins?.NativeHeaderButtons;
+                                if (p) {
+                                    try { lines.push(`isGlassAvailable=${JSON.stringify(await p.isGlassAvailable?.())}`); } catch (e) { lines.push(`isGlassAvailable ERR=${e?.message}`); }
+                                    try { lines.push(`diag=${JSON.stringify(await p.getVisualDiagnostics?.())}`); } catch (e) { lines.push(`diag ERR=${e?.message}`); }
+                                } else {
+                                    lines.push('NativeHeaderButtons: absent');
+                                }
+                            } catch (e) {
+                                lines.push(`ERR=${e?.message || e}`);
+                            }
+                            const txt = lines.join('\n');
+                            console.log('[LiquidGlass TEST]\n' + txt);
+                            if (out) out.textContent = txt;
+                        });
+                    }
+                }, 0);
             }
 
             infoEl.innerHTML = `
