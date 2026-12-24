@@ -1612,6 +1612,11 @@ const ComponentLoader = {
                     }
                 } catch (_) {}
             }
+            // Apply immediately on Team 1 to eliminate any flash of Web buttons before Swift replies
+            if (getOpenNativeCloseDrawer()) {
+                document.documentElement.classList.add('has-native-menu-close');
+                document.documentElement.classList.toggle('has-native-drawer-action', !!payload.actionIcon);
+            }
             plugin.showClose?.(payload)
                 ?.then?.((res) => {
                     if (res?.shown === true && getOpenNativeCloseDrawer()) {
