@@ -83,6 +83,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                 "headerVisible": overlayVisible,
                 "topEdgeStyle": topEdgeStyle,
                 "topEdgeHidden": topEdgeHidden,
+                "nativeScrollEdge": self.scrollEdgeInteraction != nil,
                 "titleText": self.currentConfig?.title ?? "",
                 "subtitleText": self.currentConfig?.subtitle ?? "",
                 "showLeft": self.currentConfig?.showLeft ?? false,
@@ -93,9 +94,9 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func isGlassAvailable(_ call: CAPPluginCall) {
         if #available(iOS 26.0, *) {
-            call.resolve(["available": true])
+            call.resolve(["available": true, "nativeScrollEdge": true])
         } else {
-            call.resolve(["available": false])
+            call.resolve(["available": false, "nativeScrollEdge": false])
         }
     }
 
@@ -151,6 +152,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     private var isSwipeInProgress: Bool = false
     private var scrollObservation: NSKeyValueObservation?
     private var topEdgeEffectHidden: Bool = false
+    private var scrollEdgeInteraction: AnyObject?
 
     // MARK: - Interactive Transition Lifecycle (Swipe-to-Back Apple Music / WhatsApp)
 
@@ -207,9 +209,21 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                             }
                             self.overlayView = nil
                         }
+                        if #available(iOS 26.0, *),
+                           let interaction = self.scrollEdgeInteraction as? UIScrollEdgeElementContainerInteraction,
+                           interaction.view === overlay {
+                            overlay.removeInteraction(interaction)
+                            self.scrollEdgeInteraction = nil
+                        }
                         overlay.removeFromSuperview()
                     }
                 } else {
+                    if #available(iOS 26.0, *),
+                       let interaction = self.scrollEdgeInteraction as? UIScrollEdgeElementContainerInteraction,
+                       interaction.view === overlay {
+                        overlay.removeInteraction(interaction)
+                        self.scrollEdgeInteraction = nil
+                    }
                     overlay.removeFromSuperview()
                     self.overlayView = nil
                 }
@@ -219,6 +233,9 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
         if let existing = self.overlayView as? NativeHeaderButtonsView {
             existing.alpha = 1.0
+            if #available(iOS 26.0, *) {
+                self.setupScrollEdgeEffectIfNeeded(on: existing)
+            }
             existing.update(
                 showLeft: config.showLeft,
                 showRight: config.showRight,
@@ -302,8 +319,34 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
             self.overlayView = overlay
             self.setupScrollObserverIfNeeded()
+            if #available(iOS 26.0, *) {
+                self.setupScrollEdgeEffectIfNeeded(on: overlay)
+            }
             self.updateScrollBackdropAlpha()
         }
+    }
+
+    @available(iOS 26.0, *)
+    private func setupScrollEdgeEffectIfNeeded(on overlay: NativeHeaderButtonsView) {
+        guard let scrollView = self.bridge?.webView?.scrollView else { return }
+        scrollView.topEdgeEffect.style = .soft
+        scrollView.topEdgeEffect.isHidden = self.topEdgeEffectHidden
+
+        if let existing = self.scrollEdgeInteraction as? UIScrollEdgeElementContainerInteraction {
+            if existing.view === overlay {
+                existing.scrollView = scrollView
+                existing.edge = .top
+                return
+            }
+            existing.view?.removeInteraction(existing)
+            self.scrollEdgeInteraction = nil
+        }
+
+        let interaction = UIScrollEdgeElementContainerInteraction()
+        interaction.scrollView = scrollView
+        interaction.edge = .top
+        overlay.addInteraction(interaction)
+        self.scrollEdgeInteraction = interaction
     }
 
     private func setupScrollObserverIfNeeded() {
@@ -318,7 +361,8 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     private func updateScrollBackdropAlpha() {
         guard #available(iOS 16.0, *),
               let headerView = self.overlayView as? NativeHeaderButtonsView else { return }
-        // Désactivé : le flou blanc dégradé CSS (#nk-ios26-scroll-blur) est l'unique calque sur Équipe 1.
+        // Désactivé : le Scroll Edge Effect natif iOS 26 (UIScrollEdgeElementContainerInteraction + .soft)
+        // remplace le flou custom scrollBackdrop (avec repli CSS #nk-ios26-scroll-blur si indisponible).
         headerView.setScrollBlurAlpha(0)
     }
 
@@ -517,8 +561,12 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["applied": false])
                 return
             }
+            scrollView.topEdgeEffect.style = .soft
             scrollView.topEdgeEffect.isHidden = hidden
-            call.resolve(["applied": true, "hidden": hidden])
+            if let overlay = self.overlayView as? NativeHeaderButtonsView {
+                self.setupScrollEdgeEffectIfNeeded(on: overlay)
+            }
+            call.resolve(["applied": true, "hidden": hidden, "style": "soft"])
         }
     }
 

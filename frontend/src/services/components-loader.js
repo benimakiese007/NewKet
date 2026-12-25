@@ -240,11 +240,11 @@ const HEADER_HTML = `
                     <iconify-icon icon="solar:add-circle-bold" width="20"></iconify-icon>
                     <span>Vendre</span>
                 </a>
-                <a href="{{ROOT}}favorites" onclick="if (!window.location.pathname.includes('/favorites')) { event.preventDefault(); window.SidebarManager?.close?.(); window.DrawersManager?.openFavorites(); }" class="mobile-menu-shortcut-card admin-hidden">
+                <a href="{{ROOT}}favorites" onclick="if (!window.location.pathname.includes('/favorites')) { event.preventDefault(); window.closeMobileMenu?.(true); window.SidebarManager?.close?.(); window.DrawersManager?.openFavorites(); }" class="mobile-menu-shortcut-card admin-hidden">
                     <iconify-icon icon="solar:heart-linear" width="20"></iconify-icon>
                     <span>Favoris</span>
                 </a>
-                <a id="mobileNotificationsShortcut" href="{{ROOT}}notifications" onclick="if (!window.location.pathname.includes('/notifications')) { event.preventDefault(); window.SidebarManager?.close?.(); window.DrawersManager?.openNotifications(); }" class="mobile-menu-shortcut-card" style="display:none">
+                <a id="mobileNotificationsShortcut" href="{{ROOT}}notifications" onclick="if (!window.location.pathname.includes('/notifications')) { event.preventDefault(); window.closeMobileMenu?.(true); window.SidebarManager?.close?.(); window.DrawersManager?.openNotifications(); }" class="mobile-menu-shortcut-card" style="display:none">
                     <iconify-icon icon="solar:bell-linear" width="20"></iconify-icon>
                     <span>Notifications</span>
                     <span class="notification-badge bg-gray-900 text-white text-[10px] px-1.5 py-0.5 rounded-full hidden absolute top-2 right-2">0</span>
@@ -1405,16 +1405,19 @@ const ComponentLoader = {
         logGlass(`Init sur ${path} (dashboard=${isDashboard}, admin=${isAdmin}, achat=${isAchat}, minimal=${isMinimal})`);
 
         let glassAvailable = false;
+        let hasNativeScrollEdge = false;
         try {
             const res = await plugin.isGlassAvailable?.();
             glassAvailable = res?.available === true;
-            logGlass(`isGlassAvailable → ${glassAvailable}`);
+            hasNativeScrollEdge = glassAvailable && res?.nativeScrollEdge === true;
+            logGlass(`isGlassAvailable → ${glassAvailable} (nativeScrollEdge=${hasNativeScrollEdge})`);
         } catch (err) {
             logGlass(`isGlassAvailable erreur : ${err?.message || err}`, 'warn');
         }
         document.documentElement.classList.toggle('is-liquid-glass', glassAvailable);
         document.documentElement.classList.toggle('has-native-glass-header', glassAvailable);
-        logGlass(`Classe html.has-native-glass-header → ${glassAvailable ? 'activée' : 'désactivée'}`);
+        document.documentElement.classList.toggle('has-native-scroll-edge', hasNativeScrollEdge);
+        logGlass(`Classes html.has-native-glass-header → ${glassAvailable ? 'activée' : 'désactivée'}, has-native-scroll-edge → ${hasNativeScrollEdge ? 'activée' : 'désactivée'}`);
         if (!glassAvailable) {
             plugin.hide().catch(() => {});
             plugin.hideClose?.().catch?.(() => {});
@@ -1463,12 +1466,12 @@ const ComponentLoader = {
                     .then(r => logGlass(`Header login show → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header login erreur : ${e?.message || e}`, 'warn'));
             } else if (isAchat || isPublishPath(path)) {
-                plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
+                plugin.setTopEdgeEffect?.({ hidden: !hasNativeScrollEdge || isAdmin }).catch?.(() => {});
                 plugin.show({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'chevron.backward', title: pageTitle })
                     .then(r => logGlass(`Header achat/publish show → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header achat/publish erreur : ${e?.message || e}`, 'warn'));
             } else if (!isMinimal) {
-                plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
+                plugin.setTopEdgeEffect?.({ hidden: !hasNativeScrollEdge || isAdmin }).catch?.(() => {});
                 plugin.show({ showLeft: true, showRight: true, showHome: isDashboard, leftText: '', leftIcon: 'line.3.horizontal', rightIcon, title: pageTitle })
                     .then(r => logGlass(`Header show(${rightIcon}) → ${JSON.stringify(r)}`))
                     .catch(e => logGlass(`Header erreur : ${e?.message || e}`, 'warn'));
@@ -1535,14 +1538,44 @@ const ComponentLoader = {
         let _lastCloseConfigKey = '';
         let _overlayDebounceTimer = null;
 
+        const _hasFavoritesItems = () => {
+            try {
+                return (window.FavoritesManager?.getFavorites?.() || []).length > 0;
+            } catch (_) {
+                return false;
+            }
+        };
+
+        const _hasUnreadNotifications = () => {
+            try {
+                const isLoggedIn = !!(
+                    window.AuthManager?.user?.id ||
+                    localStorage.getItem('newketUserId') ||
+                    localStorage.getItem('newketUserEmail')
+                );
+                if (!isLoggedIn) return false;
+                if (typeof window.NotificationManager?.getUnreadCount === 'function') {
+                    return window.NotificationManager.getUnreadCount() > 0;
+                }
+                const list = window.NotificationManager?.getNotifications?.() || [];
+                return Array.isArray(list) && list.some(n => !n.read);
+            } catch (_) {
+                return false;
+            }
+        };
+
         const _getOverlayCloseConfig = () => {
             const fav = document.getElementById('favoritesSlideOver');
             if (fav && !fav.classList.contains('translate-x-full')) {
-                return { position: 'top-right', actionIcon: 'trash', actionType: 'clearFavorites' };
+                return _hasFavoritesItems()
+                    ? { position: 'top-right', actionIcon: 'trash', actionType: 'clearFavorites' }
+                    : { position: 'top-right' };
             }
             const notif = document.getElementById('notificationsSlideOver');
             if (notif && !notif.classList.contains('translate-x-full')) {
-                return { position: 'top-right', actionIcon: 'checkmark', actionType: 'markAllRead' };
+                return _hasUnreadNotifications()
+                    ? { position: 'top-right', actionIcon: 'checkmark', actionType: 'markAllRead' }
+                    : { position: 'top-right' };
             }
             return { position: 'top-right' };
         };
@@ -1560,13 +1593,7 @@ const ComponentLoader = {
         };
 
         const getOpenNativeCloseDrawer = () => {
-            if (isMainMobileMenuOpen()) {
-                return {
-                    type: 'mobileMenu',
-                    panel: document.getElementById('mobileMenu'),
-                    closeBtn: document.getElementById('closeMobileMenu')
-                };
-            }
+            // Priorité aux tiroirs (Favoris, Notifications, Panier) sur #mobileMenu
             const drawers = [
                 { type: 'favorites', id: 'favoritesSlideOver', closeSel: '#favoritesCloseBtn, .drawer-close-btn, button[aria-label*="Fermer" i]' },
                 { type: 'notifications', id: 'notificationsSlideOver', closeSel: '#notificationsCloseBtn, .drawer-close-btn, button[aria-label*="Fermer" i]' },
@@ -1578,6 +1605,13 @@ const ComponentLoader = {
                     const closeBtn = panel.querySelector(d.closeSel);
                     return { type: d.type, panel, closeBtn };
                 }
+            }
+            if (isMainMobileMenuOpen()) {
+                return {
+                    type: 'mobileMenu',
+                    panel: document.getElementById('mobileMenu'),
+                    closeBtn: document.getElementById('closeMobileMenu')
+                };
             }
             return null;
         };
@@ -1592,10 +1626,10 @@ const ComponentLoader = {
             const panel = info?.panel || document.getElementById('mobileMenu');
             const btn = info?.closeBtn || document.getElementById('closeMobileMenu');
             const payload = { position: 'top-right', icon: 'xmark', size: 42 };
-            if (info?.type === 'favorites') {
+            if (info?.type === 'favorites' && _hasFavoritesItems()) {
                 payload.actionIcon = 'trash';
                 payload.actionType = 'clearFavorites';
-            } else if (info?.type === 'notifications') {
+            } else if (info?.type === 'notifications' && _hasUnreadNotifications()) {
                 payload.actionIcon = 'checkmark';
                 payload.actionType = 'markAllRead';
             }
@@ -1661,7 +1695,12 @@ const ComponentLoader = {
                 )
             );
             if (activeCloseDrawer && !isModal && !isSuccessOverlay && !isCallOverlay && !isToast && !isDebugPanel && !hasSidebarDrawer) {
-                const drawerKey = `drawer_native_close_${activeCloseDrawer.type}`;
+                const actionState = activeCloseDrawer.type === 'favorites'
+                    ? (_hasFavoritesItems() ? 'trash' : 'none')
+                    : (activeCloseDrawer.type === 'notifications'
+                        ? (_hasUnreadNotifications() ? 'checkmark' : 'none')
+                        : 'none');
+                const drawerKey = `drawer_native_close_${activeCloseDrawer.type}_${actionState}`;
                 if (_isOverlayActive && _lastCloseConfigKey === drawerKey) return;
                 _isOverlayActive = true;
                 _lastCloseConfigKey = drawerKey;
@@ -1707,10 +1746,10 @@ const ComponentLoader = {
                 plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
                 plugin.update({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'house', title: 'Connexion' }).catch(() => {});
             } else if (currentIsAchat || currentIsPublish) {
-                plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
+                plugin.setTopEdgeEffect?.({ hidden: !hasNativeScrollEdge || isAdmin }).catch?.(() => {});
                 plugin.update({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'chevron.backward', title: currentTitle }).catch(() => {});
             } else if (!isMinimal) {
-                plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
+                plugin.setTopEdgeEffect?.({ hidden: !hasNativeScrollEdge || isAdmin }).catch?.(() => {});
                 plugin.update({ showLeft: true, showRight: true, showHome: isDashboard, leftText: '', leftIcon: 'line.3.horizontal', rightIcon, title: currentTitle }).catch(() => {});
             }
             if (!isTabBarForbidden) {
@@ -1769,6 +1808,14 @@ const ComponentLoader = {
                 else _showButtons();
             }, 80);
         });
+        const _syncNativeDrawerActionOnDataChange = () => {
+            const active = getOpenNativeCloseDrawer();
+            if (active && (active.type === 'favorites' || active.type === 'notifications')) {
+                _hideButtons();
+            }
+        };
+        window.addEventListener('favoritesUpdated', _syncNativeDrawerActionOnDataChange);
+        window.addEventListener('notificationsUpdated', _syncNativeDrawerActionOnDataChange);
 
         // Debounced observer: only react when overlay state actually flips
         const bodyOverlayObserver = new MutationObserver(() => {
@@ -1802,8 +1849,8 @@ const ComponentLoader = {
         });
 
 
-        // 🍏 iOS 26+ Scroll-linked soft blur backdrop (covers down to bottom of native title on ALL Team 1 pages)
-        if (!document.getElementById('nk-ios26-scroll-blur') && !isLogin && !isMinimal && !isAdmin) {
+        // 🍏 iOS 26+ Scroll Edge Effect natif prioritaire, avec repli CSS (#nk-ios26-scroll-blur) si indisponible
+        if (!hasNativeScrollEdge && !document.getElementById('nk-ios26-scroll-blur') && !isLogin && !isMinimal && !isAdmin) {
             const blurEl = document.createElement('div');
             blurEl.id = 'nk-ios26-scroll-blur';
             blurEl.setAttribute('aria-hidden', 'true');
@@ -1827,11 +1874,14 @@ const ComponentLoader = {
             syncScrollBlur();
             window.addEventListener('scroll', syncScrollBlur, { passive: true, capture: true });
             document.addEventListener('scroll', syncScrollBlur, { passive: true, capture: true });
-            logGlass(`scrollBlur mounted (html.is-liquid-glass=${document.documentElement.classList.contains('is-liquid-glass')})`);
+            logGlass(`scrollBlur fallback mounted (html.is-liquid-glass=${document.documentElement.classList.contains('is-liquid-glass')})`);
+        } else if (hasNativeScrollEdge) {
+            document.getElementById('nk-ios26-scroll-blur')?.remove();
+            logGlass('scrollBlur fallback skipped (nativeScrollEdge actif)');
         }
 
-        // Disable Apple's status-bar-only topEdgeEffect on Team 1 so our full-height gradient blur is the single clean layer
-        plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
+        // Activer le Scroll Edge Effect natif uniquement si disponible (sinon repli CSS #nk-ios26-scroll-blur)
+        plugin.setTopEdgeEffect?.({ hidden: !hasNativeScrollEdge || isLogin || isMinimal || isAdmin || isAnyWebOverlayOpen() }).catch?.(() => {});
 
         // 🍏 Diagnostic rapide (haut de page + menus) pour repérer toute bande grise sur Équipe 1
         setTimeout(() => {

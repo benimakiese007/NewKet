@@ -225,11 +225,11 @@
                     <iconify-icon icon="solar:add-circle-bold" width="20"></iconify-icon>
                     <span>Vendre</span>
                 </a>
-                <a href="{{ROOT}}favorites" onclick="if (!window.location.pathname.includes('/favorites')) { event.preventDefault(); window.SidebarManager?.close?.(); window.FavoritesManager?.toggleUI ? window.FavoritesManager.toggleUI() : window.DrawersManager?.toggleFavorites(); }" class="mobile-menu-shortcut-card admin-hidden">
+                <a href="{{ROOT}}favorites" onclick="if (!window.location.pathname.includes('/favorites')) { event.preventDefault(); window.closeMobileMenu?.(true); window.SidebarManager?.close?.(); window.FavoritesManager?.toggleUI ? window.FavoritesManager.toggleUI() : window.DrawersManager?.toggleFavorites(); }" class="mobile-menu-shortcut-card admin-hidden">
                     <iconify-icon icon="solar:heart-linear" width="20"></iconify-icon>
                     <span>Favoris</span>
                 </a>
-                <a href="{{ROOT}}notifications" onclick="if (!window.location.pathname.includes('/notifications')) { event.preventDefault(); window.SidebarManager?.close?.(); window.NotificationManager?.toggleUI ? window.NotificationManager.toggleUI() : window.DrawersManager?.toggleNotifications(); }" class="mobile-menu-shortcut-card non-seller-ui-element">
+                <a href="{{ROOT}}notifications" onclick="if (!window.location.pathname.includes('/notifications')) { event.preventDefault(); window.closeMobileMenu?.(true); window.SidebarManager?.close?.(); window.NotificationManager?.toggleUI ? window.NotificationManager.toggleUI() : window.DrawersManager?.toggleNotifications(); }" class="mobile-menu-shortcut-card non-seller-ui-element">
                     <iconify-icon icon="solar:bell-linear" width="20"></iconify-icon>
                     <span>Notifications</span>
                     <span class="notification-badge bg-gray-900 text-white text-[10px] px-1.5 py-0.5 rounded-full hidden absolute top-2 right-2">0</span>

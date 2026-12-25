@@ -463,8 +463,9 @@ const NotificationManager = {
             const result = await window.ApiClient.delete('/notifications');
             if (result && result.success) {
                 this.notifications = [];
-                // Reset sync time to force fresh fetch on next init
+                // Reset sync time and cached list to avoid ghost notifications after clear
                 localStorage.removeItem('newket_notifications_sync_time');
+                localStorage.removeItem('newket_cached_notifications');
                 this.updateBadge();
                 window.dispatchEvent(new CustomEvent('notificationsUpdated'));
                 return true;

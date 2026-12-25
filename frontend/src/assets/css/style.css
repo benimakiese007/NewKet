@@ -3082,8 +3082,37 @@ html.is-liquid-glass #nk-ios26-scroll-blur.is-scrolled {
 
 html.is-liquid-glass.mobile-menu-open #nk-ios26-scroll-blur,
 html.is-liquid-glass.has-native-menu-close #nk-ios26-scroll-blur,
+html.has-native-scroll-edge #nk-ios26-scroll-blur,
+html.is-liquid-glass.has-native-scroll-edge #nk-ios26-scroll-blur,
 body.nk-modal-open #nk-ios26-scroll-blur {
+  display: none !important;
   opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Respecter .hidden / display: none sur les boutons d'action et de fermeture des tiroirs */
+html.is-liquid-glass #drawerClearFavBtn.hidden,
+html.is-liquid-glass #drawerClearFavBtn[style*="display: none"],
+html.is-liquid-glass #drawerClearFavBtn[style*="display:none"],
+html.is-liquid-glass #drawerMarkAllReadBtn.hidden,
+html.is-liquid-glass #drawerMarkAllReadBtn[style*="display: none"],
+html.is-liquid-glass #drawerMarkAllReadBtn[style*="display:none"],
+html.is-liquid-glass #drawerClearNotifBtn.hidden,
+html.is-liquid-glass #drawerClearNotifBtn[style*="display: none"],
+html.is-liquid-glass #drawerClearNotifBtn[style*="display:none"],
+html.is-liquid-glass .drawer-close-btn.hidden,
+html.is-liquid-glass .drawer-close-btn[style*="display: none"],
+html.is-liquid-glass .drawer-close-btn[style*="display:none"],
+html.is-liquid-glass #favoritesSlideOver button.hidden,
+html.is-liquid-glass #favoritesSlideOver button[style*="display: none"],
+html.is-liquid-glass #favoritesSlideOver button[style*="display:none"],
+html.is-liquid-glass #notificationsSlideOver button.hidden,
+html.is-liquid-glass #notificationsSlideOver button[style*="display: none"],
+html.is-liquid-glass #notificationsSlideOver button[style*="display:none"],
+html.is-liquid-glass #cartSlideOver button.hidden,
+html.is-liquid-glass #cartSlideOver button[style*="display: none"],
+html.is-liquid-glass #cartSlideOver button[style*="display:none"] {
+  display: none !important;
 }
 
 /* 2. Hit-target tactile Apple HIG : extension invisible de 44x44pt */

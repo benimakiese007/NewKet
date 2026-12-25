@@ -57,6 +57,26 @@ class DrawersManager {
        FAVORITES DRAWER
        ══════════════════════════════════════════════════════════════════════════ */
 
+    _closeMobileMenu() {
+        if (typeof window.closeMobileMenu === 'function') {
+            window.closeMobileMenu(true);
+        } else {
+            const menu = document.getElementById('mobileMenu');
+            const overlay = document.getElementById('mobileOverlay');
+            if (menu) {
+                menu.classList.remove('active');
+                menu.setAttribute('aria-hidden', 'true');
+            }
+            if (overlay) {
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+                overlay.setAttribute('aria-hidden', 'true');
+            }
+            document.body.classList.remove('mobile-menu-open');
+            document.documentElement.classList.remove('mobile-menu-open');
+        }
+        window.SidebarManager?.close?.();
+    }
+
     injectFavoritesUI() {
         if (document.getElementById('favoritesSlideOver')) return;
 
@@ -78,7 +98,7 @@ class DrawersManager {
                         </div>
                     </div>
                     <div class="flex items-center gap-1">
-                        <button id="drawerClearFavBtn" onclick="window.DrawersManager.clearAllFavorites()" class="p-2 text-white/80 hover:text-red-400 hover:bg-white/10 rounded-xl transition-colors btn-active-scale" title="Tout effacer" aria-label="Tout effacer">
+                        <button id="drawerClearFavBtn" onclick="window.DrawersManager.clearAllFavorites()" class="hidden p-2 text-white/80 hover:text-red-400 hover:bg-white/10 rounded-xl transition-colors btn-active-scale" style="display: none;" title="Tout effacer" aria-label="Tout effacer">
                             <iconify-icon icon="solar:trash-bin-trash-linear" width="20"></iconify-icon>
                         </button>
                         <button id="favoritesCloseBtn" onclick="window.DrawersManager.closeFavorites()" class="drawer-close-btn p-2 rounded-xl text-white hover:bg-white/10 transition-colors btn-active-scale" aria-label="Fermer" title="Fermer">
@@ -109,6 +129,7 @@ class DrawersManager {
         // If on favorites.html itself, do nothing to avoid redundancy
         if (window.location.pathname.includes('/favorites')) return;
 
+        this._closeMobileMenu();
         this.closeNotifications(false);
         if (window.CartManager && typeof window.CartManager._hideSlideOver === 'function') {
             window.CartManager._hideSlideOver();
@@ -130,8 +151,8 @@ class DrawersManager {
             el.classList.remove('translate-x-full');
             this._lockScroll();
             this.activeDrawer = 'favorites';
-            try { window.dispatchEvent(new CustomEvent('nativeOverlayOpen')); } catch (_) {}
             this.renderFavorites();
+            try { window.dispatchEvent(new CustomEvent('nativeOverlayOpen')); } catch (_) {}
         }, 10);
     }
 
@@ -173,6 +194,7 @@ class DrawersManager {
             countText.textContent = `${count} article${count > 1 ? 's' : ''} enregistré${count > 1 ? 's' : ''}`;
         }
         if (clearBtn) {
+            clearBtn.classList.toggle('hidden', count === 0);
             clearBtn.style.display = count > 0 ? 'inline-flex' : 'none';
         }
 
@@ -312,7 +334,7 @@ class DrawersManager {
                         </div>
                     </div>
                     <div class="flex items-center gap-1">
-                        <button onclick="window.DrawersManager.markAllNotificationsRead()" class="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-xl transition-colors btn-active-scale" title="Tout marquer comme lu" aria-label="Tout lire">
+                        <button id="drawerMarkAllReadBtn" onclick="window.DrawersManager.markAllNotificationsRead()" class="hidden p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-xl transition-colors btn-active-scale" style="display: none;" title="Tout marquer comme lu" aria-label="Tout lire">
                             <iconify-icon icon="solar:check-read-linear" width="20"></iconify-icon>
                         </button>
                         <button id="notificationsCloseBtn" onclick="window.DrawersManager.closeNotifications()" class="drawer-close-btn p-2 rounded-xl text-white hover:bg-white/10 transition-colors btn-active-scale" aria-label="Fermer" title="Fermer">
@@ -334,8 +356,8 @@ class DrawersManager {
                 </div>
 
                 <!-- Footer -->
-                <div class="drawer-footer bg-white border-t border-gray-100 p-4 shrink-0 flex items-center justify-center" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));">
-                    <button onclick="window.DrawersManager.clearAllNotifications()" class="text-xs font-bold text-red-500 hover:text-red-700 transition-colors inline-flex items-center gap-1.5 py-1 px-3 rounded-lg hover:bg-red-50">
+                <div id="drawerNotifFooter" class="drawer-footer bg-white border-t border-gray-100 p-4 shrink-0 flex items-center justify-center hidden" style="display: none; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));">
+                    <button id="drawerClearNotifBtn" onclick="window.DrawersManager.clearAllNotifications()" class="hidden text-xs font-bold text-red-500 hover:text-red-700 transition-colors inline-flex items-center gap-1.5 py-1 px-3 rounded-lg hover:bg-red-50" style="display: none;">
                         <iconify-icon icon="solar:trash-bin-trash-linear" width="15"></iconify-icon>
                         Effacer l'historique
                     </button>
@@ -389,6 +411,7 @@ class DrawersManager {
         // If on notifications.html itself, do nothing
         if (window.location.pathname.includes('/notifications')) return;
 
+        this._closeMobileMenu();
         this.closeFavorites(false);
         if (window.CartManager && typeof window.CartManager._hideSlideOver === 'function') {
             window.CartManager._hideSlideOver();
@@ -552,6 +575,24 @@ class DrawersManager {
         if (!isLoggedIn || !Array.isArray(notifs)) notifs = [];
 
         const unreadCount = notifs.filter(n => !n.read).length;
+        const markAllBtn = document.getElementById('drawerMarkAllReadBtn');
+        const clearNotifBtn = document.getElementById('drawerClearNotifBtn');
+        const notifFooter = document.getElementById('drawerNotifFooter');
+        if (markAllBtn) {
+            const showMarkAll = isLoggedIn && unreadCount > 0;
+            markAllBtn.classList.toggle('hidden', !showMarkAll);
+            markAllBtn.style.display = showMarkAll ? 'inline-flex' : 'none';
+        }
+        if (clearNotifBtn) {
+            const showClear = isLoggedIn && notifs.length > 0;
+            clearNotifBtn.classList.toggle('hidden', !showClear);
+            clearNotifBtn.style.display = showClear ? 'inline-flex' : 'none';
+        }
+        if (notifFooter) {
+            const showFooter = isLoggedIn && notifs.length > 0;
+            notifFooter.classList.toggle('hidden', !showFooter);
+            notifFooter.style.display = showFooter ? 'flex' : 'none';
+        }
         console.log(`[DrawersManager] renderNotifications: ${notifs.length} reçues, ${unreadCount} non lues, filtre="${this.notifFilter}", connecté=${isLoggedIn}`);
 
         if (countText) {
@@ -648,10 +689,10 @@ class DrawersManager {
         }
     }
 
-    clearAllNotifications() {
+    async clearAllNotifications() {
         if (!window.NotificationManager) return;
         if (confirm('Effacer toutes les notifications ?')) {
-            window.NotificationManager.clearAll();
+            await window.NotificationManager.clearAll();
             this.renderNotifications();
         }
     }
