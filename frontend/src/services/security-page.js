@@ -49,7 +49,8 @@ onReady(() => {
     }
   });
 
-  bindClick('[data-close-zoom]', () => {
+  bindClick('[data-close-zoom]', (event) => {
+    if (event.target !== event.currentTarget) return;
     if (typeof window.closeZoom === 'function') {
       window.closeZoom();
     }

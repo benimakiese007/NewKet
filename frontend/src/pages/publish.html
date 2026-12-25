@@ -1664,11 +1664,8 @@ document.addEventListener('DOMContentLoaded', () => {
 <!-- ═══════════════════════════════════════════════════════════════
      MODAL DE ZOOM IMAGE (LIGHTBOX)
      ═══════════════════════════════════════════════════════════════ -->
-<div id="imageZoomModal" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 backdrop-blur-md hidden transition-opacity duration-300 opacity-0" style="padding: 2rem;">
-    <button type="button" onclick="closeImageZoom()" class="absolute top-6 right-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all backdrop-blur-md">
-        <iconify-icon icon="solar:close-circle-bold" width="28"></iconify-icon>
-    </button>
-    <img id="imageZoomImg" src="" class="max-w-full max-h-full rounded-xl shadow-2xl object-contain transform scale-95 transition-transform duration-300" alt="Zoom">
+<div id="imageZoomModal" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 backdrop-blur-md hidden transition-opacity duration-300 opacity-0 cursor-pointer" style="padding: 2rem;" onclick="if (event.target === this) closeImageZoom()">
+    <img id="imageZoomImg" src="" class="max-w-full max-h-full rounded-xl shadow-2xl object-contain transform scale-95 transition-transform duration-300 cursor-default" alt="Zoom">
 </div>
 
 </body>

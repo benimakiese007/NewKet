@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 
 <head>
@@ -259,15 +259,12 @@
             <div id="recommendedGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-6"></div>
         </section>
     </main>
-    <div id="zoomModal" class="fixed inset-0 z-[200] invisible opacity-0 transition-all duration-300 bg-black/95 flex items-center justify-center p-4 backdrop-blur-2xl" data-close-zoom>
-        <button class="absolute top-8 right-8 text-white/50 hover:text-white transition-all rounded-xl" onclick="window.closeZoom()" aria-label="Fermer le zoom">
-            <iconify-icon icon="solar:close-circle-bold" width="40"></iconify-icon>
-        </button>
+    <div id="zoomModal" class="fixed inset-0 z-[200] invisible opacity-0 transition-all duration-300 bg-black/95 flex items-center justify-center p-4 backdrop-blur-2xl cursor-pointer" data-close-zoom>
         <!-- Spinner visible pendant le chargement -->
         <div id="zoomSpinner" class="absolute inset-0 flex items-center justify-center pointer-events-none">
             <div style="width:48px;height:48px;border:4px solid rgba(255,255,255,0.15);border-top-color:#fff;border-radius:50%;animation:nk-spin 0.7s linear infinite;"></div>
         </div>
-        <img id="zoomModalImg" src="" class="max-w-full max-h-[90vh] object-contain select-none opacity-0 transition-opacity duration-200" alt="Zoom">
+        <img id="zoomModalImg" src="" class="max-w-full max-h-[90vh] object-contain select-none opacity-0 transition-opacity duration-200 cursor-default" alt="Zoom">
     </div>
     <style>
         @keyframes nk-spin { to { transform: rotate(360deg); } }
@@ -1169,12 +1166,15 @@
             preloader.src = url;
         };
 
-        // Fermer zoom avec la touche Échap
+        // Fermer zoom avec la touche Échap ou en cliquant hors de la photo
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 const modal = document.getElementById('zoomModal');
                 if (modal && !modal.classList.contains('invisible')) window.closeZoom();
             }
+        });
+        document.getElementById('zoomModal')?.addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) window.closeZoom();
         });
 
         // Réinitialiser le cache préchargé quand l'image principale change
