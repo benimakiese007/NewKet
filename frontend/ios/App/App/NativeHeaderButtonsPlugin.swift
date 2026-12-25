@@ -609,6 +609,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
             overlay.backgroundColor = .clear
 
             let btn = GlassCircleButton(sfSymbol: icon, size: size)
+            btn.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: icon, isClose: true)
             btn.onTap = { [weak self] in
                 self?.notifyListeners("closeTap", data: [:])
             }
@@ -627,6 +628,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
             if let aIcon = actionIcon, !aIcon.isEmpty {
                 let aBtn = GlassCircleButton(sfSymbol: aIcon, size: size)
+                aBtn.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: aIcon, actionType: actionType)
                 self.currentActionType = actionType
                 aBtn.onTap = { [weak self] in
                     let act = self?.currentActionType ?? ""
@@ -684,6 +686,20 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    static func accessibilityLabel(forSymbol sfSymbol: String, actionType: String? = nil, isClose: Bool = false) -> String {
+        if actionType == "clearFavorites" { return "Vider les favoris" }
+        if actionType == "markAllRead" { return "Tout marquer comme lu" }
+        if isClose || sfSymbol == "xmark" { return "Fermer" }
+        if sfSymbol == "house" { return "Accueil" }
+        if sfSymbol == "magnifyingglass" { return "Rechercher" }
+        if sfSymbol.contains("chevron") || sfSymbol.contains("arrow.left") || sfSymbol.contains("arrow.backward") { return "Retour" }
+        if sfSymbol.contains("arrow.right") { return "Déconnexion" }
+        if sfSymbol.contains("trash") { return "Supprimer" }
+        if sfSymbol.contains("checkmark") { return "Valider" }
+        if sfSymbol.contains("line.3.horizontal") { return "Menu" }
+        return "Action"
+    }
+
 }
 
 // MARK: - GlassCircleButton (iOS 26+ Interactive Liquid Glass Sphere)
@@ -700,7 +716,7 @@ class GlassCircleButton: UIView {
     private var initialTouchPoint: CGPoint = .zero
     private var isDragging: Bool = false
 
-    init(sfSymbol: String, size: CGFloat = 48) {
+    init(sfSymbol: String, size: CGFloat = 44) {
         self.buttonSize = size
         let effect: UIVisualEffect
         if #available(iOS 26.0, *) {
@@ -758,10 +774,17 @@ class GlassCircleButton: UIView {
         ])
 
         isUserInteractionEnabled = true
+        isAccessibilityElement = true
+        accessibilityTraits = .button
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func accessibilityActivate() -> Bool {
+        onTap?()
+        return true
     }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
@@ -1032,17 +1055,20 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
             self?.handleLeftTap()
         }
         leftCircle.isHidden = !showLeft
+        leftCircle.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: leftIconName)
         leftCircle.translatesAutoresizingMaskIntoConstraints = false
         addSubview(leftCircle)
 
         if let text = leftTextValue, !text.isEmpty {
             leftCircle.updateText(text, animated: false)
+            leftCircle.accessibilityLabel = text
         }
 
         homeCircle.onTap = { [weak self] in
             self?.onHomeTap?()
         }
         homeCircle.isHidden = !showHome
+        homeCircle.accessibilityLabel = "Accueil"
         homeCircle.translatesAutoresizingMaskIntoConstraints = false
         addSubview(homeCircle)
 
@@ -1050,6 +1076,7 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
             self?.handleRightTap()
         }
         rightCircle.isHidden = !showRight
+        rightCircle.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: rightIconName)
         rightCircle.translatesAutoresizingMaskIntoConstraints = false
         addSubview(rightCircle)
 
@@ -1076,7 +1103,7 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
         addSubview(titleStack)
 
         // Expanding Liquid Glass search pill (hidden until loupe tapped)
-        searchPill.layer.cornerRadius = 24
+        searchPill.layer.cornerRadius = 22
         searchPill.layer.cornerCurve = .continuous
         searchPill.clipsToBounds = true
         searchPill.layer.shadowColor = UIColor.black.cgColor
@@ -1107,7 +1134,7 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
         let pillLeading = searchPill.leadingAnchor.constraint(equalTo: leftCircle.trailingAnchor, constant: 10)
         searchPillLeadingConstraint = pillLeading
 
-        let leftW = leftCircle.widthAnchor.constraint(equalToConstant: (leftTextValue?.isEmpty == false) ? 88 : 48)
+        let leftW = leftCircle.widthAnchor.constraint(equalToConstant: (leftTextValue?.isEmpty == false) ? 88 : 44)
         leftWidthConstraint = leftW
 
         NSLayoutConstraint.activate([
@@ -1119,21 +1146,21 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
             leftCircle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             leftCircle.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
             leftW,
-            leftCircle.heightAnchor.constraint(equalToConstant: 48),
+            leftCircle.heightAnchor.constraint(equalToConstant: 44),
 
             homeCircle.leadingAnchor.constraint(equalTo: leftCircle.trailingAnchor, constant: 8),
             homeCircle.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
-            homeCircle.widthAnchor.constraint(equalToConstant: 48),
-            homeCircle.heightAnchor.constraint(equalToConstant: 48),
+            homeCircle.widthAnchor.constraint(equalToConstant: 44),
+            homeCircle.heightAnchor.constraint(equalToConstant: 44),
 
             rightCircle.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             rightCircle.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
-            rightCircle.widthAnchor.constraint(equalToConstant: 48),
-            rightCircle.heightAnchor.constraint(equalToConstant: 48),
+            rightCircle.widthAnchor.constraint(equalToConstant: 44),
+            rightCircle.heightAnchor.constraint(equalToConstant: 44),
 
             searchPill.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             searchPill.centerYAnchor.constraint(equalTo: leftCircle.centerYAnchor),
-            searchPill.heightAnchor.constraint(equalToConstant: 48),
+            searchPill.heightAnchor.constraint(equalToConstant: 44),
             pillLeading,
 
             searchIconView.leadingAnchor.constraint(equalTo: searchPill.contentView.leadingAnchor, constant: 14),
@@ -1196,10 +1223,13 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
             leftTextValue = newLeftText.isEmpty ? nil : newLeftText
             if let t = leftTextValue {
                 leftCircle.updateText(t, animated: animated)
+                leftCircle.accessibilityLabel = t
                 leftWidthConstraint?.constant = 88
             } else {
-                leftCircle.updateSymbol(leftIcon ?? leftIconName, animated: animated)
-                leftWidthConstraint?.constant = 48
+                let symbol = leftIcon ?? leftIconName
+                leftCircle.updateSymbol(symbol, animated: animated)
+                leftCircle.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: symbol)
+                leftWidthConstraint?.constant = 44
             }
             if animated {
                 UIView.animate(withDuration: 0.22) { self.layoutIfNeeded() }
@@ -1207,6 +1237,7 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
         } else if let icon = leftIcon, icon != leftIconName, (leftTextValue ?? "").isEmpty {
             leftIconName = icon
             leftCircle.updateSymbol(icon, animated: animated)
+            leftCircle.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: icon)
         }
         if let showHome {
             homeCircle.isHidden = !showHome
@@ -1215,6 +1246,7 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
         if let icon = rightIcon, icon != rightIconName {
             rightIconName = icon
             rightCircle.updateSymbol(icon, animated: animated)
+            rightCircle.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: icon)
         }
 
         applyTitles(title: title, subtitle: subtitle, animated: animated)
@@ -1283,6 +1315,7 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
 
         if active {
             leftCircle.updateSymbol("xmark", animated: animated)
+            leftCircle.accessibilityLabel = "Fermer la recherche"
             titleStack.isHidden = true
             searchPill.isHidden = false
             searchPill.alpha = 0
@@ -1309,6 +1342,7 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
             searchTextField.resignFirstResponder()
             searchTextField.text = ""
             leftCircle.updateSymbol(leftIconName, animated: animated)
+            leftCircle.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: leftIconName)
             rightCircle.isHidden = false
             rightCircle.alpha = 0
             rightCircle.transform = CGAffineTransform(scaleX: 0.75, y: 0.75)

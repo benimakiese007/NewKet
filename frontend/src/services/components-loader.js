@@ -1625,7 +1625,7 @@ const ComponentLoader = {
             const info = drawerInfo || getOpenNativeCloseDrawer();
             const panel = info?.panel || document.getElementById('mobileMenu');
             const btn = info?.closeBtn || document.getElementById('closeMobileMenu');
-            const payload = { position: 'top-right', icon: 'xmark', size: 42 };
+            const payload = { position: 'top-right', icon: 'xmark', size: 44 };
             if (info?.type === 'favorites' && _hasFavoritesItems()) {
                 payload.actionIcon = 'trash';
                 payload.actionType = 'clearFavorites';
