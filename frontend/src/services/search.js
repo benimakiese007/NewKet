@@ -305,6 +305,23 @@ const SearchManager = {
         if (!searchSurface) return;
 
         const rect = searchSurface.getBoundingClientRect();
+        const isTeam2MobileSearch =
+            document.body.classList.contains('web-search-open') &&
+            window.innerWidth < 640 &&
+            !document.documentElement.classList.contains('is-liquid-glass');
+
+        if (isTeam2MobileSearch) {
+            const gutter = 16;
+            suggestions.style.setProperty('position', 'fixed', 'important');
+            suggestions.style.setProperty('z-index', '10025', 'important');
+            suggestions.style.setProperty('top', `${rect.bottom + 10}px`, 'important');
+            suggestions.style.setProperty('left', `${gutter}px`, 'important');
+            suggestions.style.setProperty('right', `${gutter}px`, 'important');
+            suggestions.style.setProperty('width', 'auto', 'important');
+            suggestions.style.setProperty('margin-top', '0', 'important');
+            return;
+        }
+
         const gutter = 8;
         const width = Math.min(rect.width, window.innerWidth - gutter * 2);
         const left = Math.min(Math.max(gutter, rect.left), window.innerWidth - width - gutter);
@@ -315,6 +332,7 @@ const SearchManager = {
         suggestions.style.setProperty('left', `${left}px`, 'important');
         suggestions.style.setProperty('right', 'auto', 'important');
         suggestions.style.setProperty('width', `${width}px`, 'important');
+        suggestions.style.removeProperty('margin-top');
     },
 
     openSearchOverlay() {
@@ -345,6 +363,9 @@ const SearchManager = {
         if (container) {
             container.classList.remove('active');
             container.innerHTML = '';
+            ['position', 'z-index', 'top', 'left', 'right', 'width', 'margin-top'].forEach((prop) => {
+                container.style.removeProperty(prop);
+            });
         }
     },
 

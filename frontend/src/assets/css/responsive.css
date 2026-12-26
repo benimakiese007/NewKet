@@ -1617,7 +1617,7 @@ html.is-capacitor #footer-placeholder {
 
 @media (max-width: 639px) {
     .search-suggestions {
-        width: calc(100vw - 1rem) !important;
+        width: calc(100vw - 2rem) !important;
         max-height: calc(100dvh - var(--header-height, 104px) - 76px - env(safe-area-inset-bottom, 0px)) !important;
     }
 

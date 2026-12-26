@@ -1686,6 +1686,11 @@ body.mobile-menu-open {
   }
 
   /* Équipe 2 (Web / PWA / Android / iOS < 26) : animation de recherche extensible type barre pill */
+  html:not(.is-liquid-glass) body.web-search-open .header-brand-row {
+    pointer-events: none !important;
+    z-index: 10020 !important;
+  }
+
   html:not(.is-liquid-glass) body.web-search-open .header-brand-row > div:nth-child(2),
   html:not(.is-liquid-glass) body.web-search-open .header-brand-row > div:last-child {
     opacity: 0 !important;
@@ -1694,10 +1699,28 @@ body.mobile-menu-open {
   }
 
   html:not(.is-liquid-glass) body.web-search-open #mobileMenuBtn {
-    position: relative !important;
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 0.875rem) !important;
+    left: 1rem !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    max-width: 44px !important;
+    max-height: 44px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
     border-radius: 9999px !important;
     background: rgba(255, 255, 255, 0.14) !important;
-    z-index: 20 !important;
+    box-shadow: none !important;
+    pointer-events: auto !important;
+    z-index: 10025 !important;
   }
 
   html:not(.is-liquid-glass) body.web-search-open #mobileMenuBtn > iconify-icon {
@@ -1721,15 +1744,19 @@ body.mobile-menu-open {
     visibility: visible !important;
     opacity: 1 !important;
     position: fixed !important;
-    top: calc(env(safe-area-inset-top, 0px) + 0.5rem) !important;
-    left: 4rem !important;
+    top: calc(env(safe-area-inset-top, 0px) + 0.875rem) !important;
+    left: calc(1rem + 44px + 0.625rem) !important;
     right: 1rem !important;
     width: auto !important;
     height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
     max-width: none !important;
     padding: 0 !important;
     margin: 0 !important;
-    z-index: 1050 !important;
+    box-sizing: border-box !important;
+    align-items: center !important;
+    z-index: 10020 !important;
     animation: webSearchPillExpand 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
   }
 
@@ -1737,12 +1764,16 @@ body.mobile-menu-open {
     width: 100% !important;
     height: 44px !important;
     min-height: 44px !important;
+    max-height: 44px !important;
+    box-sizing: border-box !important;
     border-radius: 9999px !important;
     margin: 0 !important;
   }
 
   html:not(.is-liquid-glass) body.web-search-open #mobileSearchContainer .search-category-btn,
-  html:not(.is-liquid-glass) body.web-search-open #mobileSearchContainer .mobile-search-category-shell {
+  html:not(.is-liquid-glass) body.web-search-open #mobileSearchContainer .mobile-search-category-shell,
+  html:not(.is-liquid-glass) body.web-search-open #mobileSearchContainer #searchCategoryBtn,
+  html:not(.is-liquid-glass) body.web-search-open #mobileSearchContainer #mobileSearchCategoryNativeShell {
     display: none !important;
   }
 
@@ -1752,13 +1783,20 @@ body.mobile-menu-open {
     border-radius: 9999px !important;
   }
 
-  html:not(.is-liquid-glass) body.web-search-open #searchSuggestions {
-    left: -3rem !important;
-    right: 0 !important;
+  html:not(.is-liquid-glass) body.web-search-open #searchSuggestions,
+  html:not(.is-liquid-glass) body.web-search-open #searchSuggestions[data-ported="1"] {
+    position: fixed !important;
+    position-anchor: none !important;
+    top: calc(env(safe-area-inset-top, 0px) + 0.875rem + 44px + 10px) !important;
+    left: 1rem !important;
+    right: 1rem !important;
     width: auto !important;
-    margin-top: 10px !important;
+    max-width: calc(100vw - 2rem) !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 0.875rem - 44px - 10px - 88px - env(safe-area-inset-bottom, 0px)) !important;
+    margin: 0 !important;
     border-radius: 18px !important;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18) !important;
+    z-index: 10025 !important;
   }
 
   @keyframes webSearchPillExpand {
