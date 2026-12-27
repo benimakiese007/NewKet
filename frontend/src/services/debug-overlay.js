@@ -308,9 +308,12 @@ function updatePanel() {
             } else if (s.isIos) {
                 platformSpecificDetails = `
                     <div style="margin-top:6px; padding-top:6px; border-top:1px dashed rgba(255,255,255,0.12); font-size:11px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px;">
                             <div style="font-size:10px; font-weight:800; color:#38bdf8; letter-spacing:0.05em;">🍏 ARCHITECTURE APPLE NATIVE</div>
-                            <button id="nk-dbg-test-lg-btn" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.35); border-radius:6px; padding:2px 8px; font-size:9px; font-weight:700; cursor:pointer;">🧪 Tester Liquid Glass</button>
+                            <div style="display:flex; gap:4px;">
+                                <button id="nk-dbg-test-lg-btn" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.35); border-radius:6px; padding:2px 8px; font-size:9px; font-weight:700; cursor:pointer;">🧪 Tester</button>
+                                <button id="nk-dbg-copy-lg-btn" style="background:rgba(56,189,248,0.2); color:#38bdf8; border:1px solid rgba(56,189,248,0.35); border-radius:6px; padding:2px 8px; font-size:9px; font-weight:700; cursor:pointer; display:none;">📋 Copier</button>
+                            </div>
                         </div>
                         <div><b>PushKit & CallKit :</b> Intégrés dans NewKetPushKitHandler.swift</div>
                         <div><b>Live Activities :</b> Intégrées dans LiveActivityPlugin.swift</div>
@@ -319,11 +322,34 @@ function updatePanel() {
                 `;
                 setTimeout(() => {
                     const testBtn = document.getElementById('nk-dbg-test-lg-btn');
+                    const copyBtn = document.getElementById('nk-dbg-copy-lg-btn');
+                    if (copyBtn && !copyBtn._lgBound) {
+                        copyBtn._lgBound = true;
+                        copyBtn.addEventListener('click', () => {
+                            const out = document.getElementById('nk-dbg-lg-test-out');
+                            const txt = out?.textContent || '';
+                            if (!txt) return;
+                            const done = () => {
+                                copyBtn.textContent = '✅ Copié';
+                                setTimeout(() => { copyBtn.textContent = '📋 Copier'; }, 1500);
+                            };
+                            if (navigator.clipboard?.writeText) {
+                                navigator.clipboard.writeText(txt).then(done).catch(() => {
+                                    window.copyTextToClipboard?.(txt);
+                                    done();
+                                });
+                            } else {
+                                window.copyTextToClipboard?.(txt);
+                                done();
+                            }
+                        });
+                    }
                     if (testBtn && !testBtn._lgBound) {
                         testBtn._lgBound = true;
                         testBtn.addEventListener('click', async () => {
                             const out = document.getElementById('nk-dbg-lg-test-out');
                             if (out) { out.style.display = 'block'; out.textContent = 'Test en cours...'; }
+                            if (copyBtn) copyBtn.style.display = 'none';
                             const lines = [];
                             try {
                                 const htmlCls = document.documentElement.className;
@@ -356,6 +382,7 @@ function updatePanel() {
                             const txt = lines.join('\n');
                             console.log('[LiquidGlass TEST]\n' + txt);
                             if (out) out.textContent = txt;
+                            if (copyBtn) copyBtn.style.display = 'inline-block';
                         });
                     }
                 }, 0);
