@@ -435,6 +435,15 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         let titleToApply: String? = (isLogin && self.currentConfig?.title == "Inscription") ? nil : computedTitle
 
         headerView.alpha = 1
+        headerView.isUserInteractionEnabled = true
+        self.currentConfig = HeaderButtonConfig(
+            showLeft: showLeft,
+            showRight: showRight,
+            leftIcon: leftIcon,
+            rightIcon: rightIcon,
+            title: titleToApply ?? self.currentConfig?.title,
+            subtitle: nil
+        )
         headerView.update(
             showLeft: showLeft,
             showRight: showRight,

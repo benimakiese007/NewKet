@@ -1234,58 +1234,9 @@ const ComponentLoader = {
     },
 
     syncNativeHeaderButtonsVisibility() {
-        if (!isLiquidGlassIOS()) return;
-        const plugin = window.Capacitor?.Plugins?.NativeHeaderButtons;
-        if (!plugin) return;
-
-        const path = window.location.pathname;
-        const isAdmin     = path.includes('/admin') || path.includes('/pages/admin');
-        // Admin pages are managed exclusively by AdminNavbar (avoid double native overlays).
-        if (isAdmin) {
-            plugin.hide().catch(() => {});
-            plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-            return;
-        }
-        const isDashboard = path.includes('-dashboard') || path.includes('dashboard');
-        const isAchat     = path.includes('/achat');
-        const isLogin     = path.includes('/login');
-        const isMinimal   = path.includes('/choose-role') || path.includes('/payment-success') || path.includes('/payment-cancel');
-
-        if (isDashboard && !document.documentElement.classList.contains('has-native-glass-header')) {
-            plugin.hide().catch(() => {});
-            return;
-        }
-
-        if (isLogin) {
-            plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-            plugin.show({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'house', title: 'Connexion' }).catch(() => {});
-            return;
-        }
-
-        if (isMinimal) {
-            // Minimal pages (choose-role, payment-success/cancel) don't have header buttons
-            plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-            plugin.hide().catch(() => {});
-            return;
-        }
-
-        const title = this.getNativeHeaderTitle(path);
-
-        if (isAchat || isPublishPath(path)) {
-            // Pages achat & vendre (publish): vrai Liquid Glass natif iOS bouton retour (chevron.backward) uniquement
-            plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
-            plugin.show({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'chevron.backward', title }).catch(() => {});
-            return;
-        }
-
-        const rightIcon = isDashboard
-            ? 'rectangle.portrait.and.arrow.right'
-            : 'magnifyingglass';
-
-        // Re-show buttons — pagehide/beforeunload had hidden them (force leftIcon explicitly so swipe-back from /publish or /achat never keeps chevron.backward)
-        logGlass(`syncHeader path=${path} isDash=${isDashboard} showHome=${isDashboard} left=line.3.horizontal right=${rightIcon} title="${title || ''}"`);
-        plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
-        plugin.show({ showLeft: true, showRight: true, showHome: isDashboard, leftText: '', leftIcon: 'line.3.horizontal', rightIcon, title }).catch(() => {});
+        // Route-based header visibility, icons, titles and topEdgeEffect are now owned by Swift (KVO webView.url in NativeHeaderButtonsPlugin.swift).
+        // Kept as a no-op to avoid JS/Swift race conditions during navigation and swipe-to-back.
+        return;
     },
 
     /**
