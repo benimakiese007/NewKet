@@ -370,6 +370,23 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    private static func nativeTitle(for path: String) -> String {
+        if path.contains("/login") { return "Connexion" }
+        if path.contains("/achat") { return "Achat" }
+        if path.contains("/publish") || path.contains("/vendre") { return "Vendre" }
+        if path.contains("/catalog") { return "Catalogue" }
+        if path.contains("/shops") { return "Boutiques" }
+        if path.contains("/promo") { return "Promotions" }
+        if path.contains("/favorites") { return "Favoris" }
+        if path.contains("/notifications") { return "Notifications" }
+        if path.contains("/settings") { return "Paramètres" }
+        if path.contains("/support") { return "Support" }
+        if path.contains("/faq") { return "FAQ" }
+        if path.contains("vendor-dashboard") { return "Espace Vendeur" }
+        if path.contains("customer-dashboard") { return "Mon Espace" }
+        return "NewKet"
+    }
+
     private func synchronizeHeader(for url: URL) {
         guard #available(iOS 26.0, *),
               let headerView = self.overlayView as? NativeHeaderButtonsView else { return }
@@ -390,6 +407,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         let showHome = isDashboard
         let leftIcon = isLogin ? "house" : ((isAchat || isPublish) ? "chevron.backward" : "line.3.horizontal")
         let rightIcon = isDashboard ? "rectangle.portrait.and.arrow.right" : "magnifyingglass"
+        let title = NativeHeaderButtonsPlugin.nativeTitle(for: path)
 
         headerView.alpha = 1
         headerView.update(
@@ -399,7 +417,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
             leftIcon: leftIcon,
             leftText: "",
             rightIcon: rightIcon,
-            title: nil,
+            title: title,
             subtitle: nil
         )
     }
