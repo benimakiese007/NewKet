@@ -1104,6 +1104,21 @@ body {
     min-width: 0;
 }
 
+#tab-dashboard .vendor-activity-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 0.75rem;
+    overflow-x: visible;
+    padding-bottom: 0;
+    min-height: 0;
+}
+
+#tab-dashboard .vendor-activity-grid .vendor-activity-card {
+    min-width: 0;
+    width: 100%;
+    padding: 0.875rem;
+}
+
 @media (max-width: 640px) {
     .vendor-stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1622,8 +1637,8 @@ html.admin-embedded-mode .stagger-5 {
     #tab-dashboard .admin-table-shell {
         scrollbar-width: thin;
         scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
-        padding-bottom: 24px;
-        min-height: 250px;
+        padding-bottom: 12px;
+        min-height: 0;
     }
 
     #tab-dashboard .admin-table-shell::-webkit-scrollbar {
@@ -1635,6 +1650,13 @@ html.admin-embedded-mode .stagger-5 {
         border-radius: 999px;
     }
 
+    #tab-dashboard .vendor-activity-panel .vendor-card-header {
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        margin-bottom: 1rem !important;
+    }
+
     #tab-dashboard #salesChart,
     #tab-analytics #audienceChart {
         width: 100% !important;
@@ -1644,7 +1666,12 @@ html.admin-embedded-mode .stagger-5 {
     }
 
     #tab-dashboard .vendor-activity-grid {
+        display: grid !important;
         grid-template-columns: 1fr !important;
+        gap: 0.75rem !important;
+        overflow-x: visible !important;
+        padding-bottom: 0 !important;
+        min-height: 0 !important;
     }
 
     #tab-settings .flex.items-center.gap-8 {
@@ -1780,9 +1807,152 @@ html.admin-embedded-mode .stagger-5 {
 }
 
 /* Augmente la zone tactile sous tous les tableaux pour faciliter le scroll mobile */
-.glass-panel .overflow-x-auto {
+.glass-panel .overflow-x-auto:not(.vendor-activity-grid):not(.vendor-orders-shell) {
     min-height: 250px;
     padding-bottom: 24px;
+}
+
+/* Mobile card layout for Vendor Dashboard "Dernières Commandes" (no horizontal scroll on phones) */
+@media (max-width: 767px) {
+    #tab-dashboard .vendor-orders-shell {
+        overflow-x: visible !important;
+        padding-bottom: 0 !important;
+        min-height: 0 !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: auto !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table colgroup,
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table thead {
+        display: none !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody {
+        display: flex !important;
+        flex-direction: column;
+        gap: 0.75rem;
+        width: 100% !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr {
+        border: 0 !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr:not(.vendor-orders-empty-row) {
+        display: grid !important;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "select id status"
+            "client client client"
+            "payment payment amount"
+            "contact contact actions";
+        align-items: center;
+        column-gap: 0;
+        row-gap: 0.625rem;
+        width: 100% !important;
+        padding: 0.875rem !important;
+        border: 1px solid #f1f5f9 !important;
+        border-radius: 1rem;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr.vendor-orders-empty-row {
+        display: block !important;
+        width: 100% !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr.vendor-orders-empty-row > td {
+        display: block !important;
+        width: 100% !important;
+        padding: 2rem 0.5rem !important;
+        text-align: center !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr:not(.vendor-orders-empty-row) > td {
+        display: block !important;
+        width: auto !important;
+        min-width: 0;
+        padding: 0 !important;
+        border: 0 !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr:not(.vendor-orders-empty-row) > td:nth-child(1) {
+        grid-area: select;
+        display: flex !important;
+        align-items: center;
+        padding-right: 0.625rem !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr:not(.vendor-orders-empty-row) > td:nth-child(2) {
+        grid-area: id;
+        text-align: left !important;
+        padding-right: 0.625rem !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr:not(.vendor-orders-empty-row) > td:nth-child(3) {
+        grid-area: client;
+        width: 100% !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr:not(.vendor-orders-empty-row) > td:nth-child(4) {
+        grid-area: contact;
+        text-align: left !important;
+        display: flex !important;
+        align-items: center;
+        padding-right: 0.625rem !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr:not(.vendor-orders-empty-row) > td:nth-child(5) {
+        grid-area: amount;
+        text-align: right !important;
+        white-space: nowrap;
+        padding-top: 0.625rem !important;
+        border-top: 1px solid #f1f5f9 !important;
+        align-self: stretch;
+        display: flex !important;
+        align-items: center;
+        justify-content: flex-end;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr:not(.vendor-orders-empty-row) > td:nth-child(6) {
+        grid-area: payment;
+        text-align: left !important;
+        padding-top: 0.625rem !important;
+        padding-right: 0.625rem !important;
+        border-top: 1px solid #f1f5f9 !important;
+        align-self: stretch;
+        display: flex !important;
+        align-items: center;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr:not(.vendor-orders-empty-row) > td:nth-child(6) > div {
+        align-items: flex-start !important;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr:not(.vendor-orders-empty-row) > td:nth-child(7) {
+        grid-area: status;
+        text-align: right !important;
+        display: flex !important;
+        align-items: center;
+        justify-content: flex-end;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr:not(.vendor-orders-empty-row) > td:nth-child(8) {
+        grid-area: actions;
+        display: flex !important;
+        align-items: center;
+        justify-content: flex-end;
+    }
+
+    #tab-dashboard .vendor-orders-shell .vendor-orders-table tbody > tr:not(.vendor-orders-empty-row) > td:nth-child(8) > div {
+        opacity: 1 !important;
+    }
 }
 
 /* Fix mobile scroll issue where admin pages get 80px padding-bottom meant for the consumer bottom nav */

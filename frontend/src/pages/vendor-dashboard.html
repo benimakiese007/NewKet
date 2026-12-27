@@ -399,7 +399,7 @@
                             </button>
                         </div>
                     </div>
-                    <div class="overflow-x-auto admin-table-shell">
+                    <div class="overflow-x-auto admin-table-shell vendor-orders-shell">
                         <table class="premium-table admin-data-table vendor-orders-table w-full text-left">
                             <colgroup>
                                 <col class="vendor-orders-table__col-select">
@@ -470,16 +470,16 @@
                 </div>
 
                 <!-- Recent Activity (New for Vendor) -->
-                <div class="glass-panel p-8 min-w-0 vendor-activity-panel">
+                <div class="glass-panel p-4 sm:p-8 min-w-0 vendor-activity-panel">
                     <div class="flex items-center justify-between mb-6 vendor-card-header">
                         <h3 class="font-bold text-gray-900">Activités Récentes de la Boutique</h3>
-                        <iconify-icon icon="solar:history-bold" width="20" class="text-gray-300"></iconify-icon>
+                        <iconify-icon icon="solar:history-bold" width="20" class="text-gray-300 shrink-0"></iconify-icon>
                     </div>
-                    <div id="vendor-activity-feed" class="flex overflow-x-auto gap-4 pb-4 snap-x vendor-activity-grid">
-                        <div class="glass-panel p-4 min-w-[280px] shrink-0 snap-start"><div class="skeleton skeleton-text" style="width: 70%; height: 14px; margin-bottom: 0.6rem;"></div><div class="skeleton skeleton-text" style="width: 35%; height: 12px; margin-bottom: 0;"></div></div>
-                        <div class="glass-panel p-4 min-w-[280px] shrink-0 snap-start"><div class="skeleton skeleton-text" style="width: 70%; height: 14px; margin-bottom: 0.6rem;"></div><div class="skeleton skeleton-text" style="width: 35%; height: 12px; margin-bottom: 0;"></div></div>
-                        <div class="glass-panel p-4 min-w-[280px] shrink-0 snap-start"><div class="skeleton skeleton-text" style="width: 70%; height: 14px; margin-bottom: 0.6rem;"></div><div class="skeleton skeleton-text" style="width: 35%; height: 12px; margin-bottom: 0;"></div></div>
-                        <div class="glass-panel p-4 min-w-[280px] shrink-0 snap-start"><div class="skeleton skeleton-text" style="width: 70%; height: 14px; margin-bottom: 0.6rem;"></div><div class="skeleton skeleton-text" style="width: 35%; height: 12px; margin-bottom: 0;"></div></div>
+                    <div id="vendor-activity-feed" class="vendor-activity-grid">
+                        <div class="glass-panel p-4 min-w-0"><div class="skeleton skeleton-text" style="width: 70%; height: 14px; margin-bottom: 0.6rem;"></div><div class="skeleton skeleton-text" style="width: 35%; height: 12px; margin-bottom: 0;"></div></div>
+                        <div class="glass-panel p-4 min-w-0"><div class="skeleton skeleton-text" style="width: 70%; height: 14px; margin-bottom: 0.6rem;"></div><div class="skeleton skeleton-text" style="width: 35%; height: 12px; margin-bottom: 0;"></div></div>
+                        <div class="glass-panel p-4 min-w-0"><div class="skeleton skeleton-text" style="width: 70%; height: 14px; margin-bottom: 0.6rem;"></div><div class="skeleton skeleton-text" style="width: 35%; height: 12px; margin-bottom: 0;"></div></div>
+                        <div class="glass-panel p-4 min-w-0"><div class="skeleton skeleton-text" style="width: 70%; height: 14px; margin-bottom: 0.6rem;"></div><div class="skeleton skeleton-text" style="width: 35%; height: 12px; margin-bottom: 0;"></div></div>
                     </div>
                 </div>
                 </div>
@@ -3038,7 +3038,7 @@
                     if (!ordersTable) return;
                     if (recentOrders.length === 0) {
                         ordersTable.innerHTML = `
-                            <tr>
+                            <tr class="vendor-orders-empty-row">
                                 <td colspan="8" class="py-16 text-center">
                                     <div class="flex flex-col items-center justify-center gap-3">
                                         <div class="w-16 h-16 rounded-full bg-gray-50 flex items-center justify-center text-gray-300 mb-2">
@@ -3187,16 +3187,16 @@
                         };
 
                         feed.innerHTML = activities.length ? activities.map(a => `
-                            <div class="flex items-start gap-3 p-3 border border-gray-50 rounded-2xl hover:bg-gray-50/60 transition-colors">
+                            <div class="vendor-activity-card flex items-start gap-3 p-3.5 border border-gray-100 rounded-2xl hover:bg-gray-50/60 transition-colors min-w-0 w-full">
                                 <div class="w-9 h-9 rounded-xl ${colorMap[a.type] || colorMap.system} flex items-center justify-center shrink-0">
                                     <iconify-icon icon="${iconMap[a.type] || iconMap.system}" width="18"></iconify-icon>
                                 </div>
-                                <div class="min-w-0">
-                                    <p class="text-sm font-bold text-gray-900 truncate">${escapeActivity(a.text)}</p>
-                                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-0.5">${escapeActivity(formatAgo(a.time))}</p>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-bold text-gray-900 leading-snug break-words">${escapeActivity(a.text)}</p>
+                                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-1">${escapeActivity(formatAgo(a.time))}</p>
                                 </div>
                             </div>
-                        `).join('') : '<p class="text-sm text-gray-400 py-6 text-center">Aucune activité récente.</p>';
+                        `).join('') : '<p class="text-sm text-gray-400 py-6 text-center col-span-full">Aucune activité récente.</p>';
                     }
                     // (moved out of render loop) status + orders listeners are bound once during init
                 }
