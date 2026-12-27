@@ -151,6 +151,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     private var pendingConfig: HeaderButtonConfig?
     private var isSwipeInProgress: Bool = false
     private var scrollObservation: NSKeyValueObservation?
+    private var urlObservation: NSKeyValueObservation?
     private var topEdgeEffectHidden: Bool = false
     private var scrollEdgeInteraction: AnyObject?
 
@@ -350,12 +351,57 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func setupScrollObserverIfNeeded() {
+        setupUrlObserverIfNeeded()
         guard scrollObservation == nil, let scrollView = self.bridge?.webView?.scrollView else { return }
         scrollObservation = scrollView.observe(\.contentOffset, options: [.new]) { [weak self] _, _ in
             DispatchQueue.main.async {
                 self?.updateScrollBackdropAlpha()
             }
         }
+    }
+
+    private func setupUrlObserverIfNeeded() {
+        guard urlObservation == nil, let webView = self.bridge?.webView else { return }
+        urlObservation = webView.observe(\.url, options: [.new]) { [weak self] webView, _ in
+            DispatchQueue.main.async {
+                guard let url = webView.url else { return }
+                self?.synchronizeHeader(for: url)
+            }
+        }
+    }
+
+    private func synchronizeHeader(for url: URL) {
+        guard #available(iOS 26.0, *),
+              let headerView = self.overlayView as? NativeHeaderButtonsView else { return }
+        let path = url.path.lowercased()
+        let isAdmin = path.contains("/admin") || path.contains("/pages/admin")
+        let isMinimal = path.contains("/choose-role") || path.contains("/payment-success") || path.contains("/payment-cancel")
+        if isAdmin || isMinimal {
+            headerView.alpha = 0
+            return
+        }
+        let isLogin = path.contains("/login")
+        let isAchat = path.contains("/achat")
+        let isPublish = path.contains("/publish") || path.contains("/vendre")
+        let isDashboard = path.contains("-dashboard") || path.contains("dashboard")
+
+        let showLeft = true
+        let showRight = !(isLogin || isAchat || isPublish)
+        let showHome = isDashboard
+        let leftIcon = isLogin ? "house" : ((isAchat || isPublish) ? "chevron.backward" : "line.3.horizontal")
+        let rightIcon = isDashboard ? "rectangle.portrait.and.arrow.right" : "magnifyingglass"
+
+        headerView.alpha = 1
+        headerView.update(
+            showLeft: showLeft,
+            showRight: showRight,
+            showHome: showHome,
+            leftIcon: leftIcon,
+            leftText: "",
+            rightIcon: rightIcon,
+            title: nil,
+            subtitle: nil
+        )
     }
 
     private func updateScrollBackdropAlpha() {

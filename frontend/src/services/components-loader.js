@@ -1860,11 +1860,10 @@ const ComponentLoader = {
         };
 
 
-        // 🍏 Fermer les overlays et masquer les boutons d'en-tête lors du déchargement (évite que les boutons LG de l'ancienne page restent affichés et incliquables pendant un back/swipe-back)
+        // 🍏 Fermer uniquement le bouton close overlay lors du déchargement (ne jamais masquer le header natif sur beforeunload/pagehide — Swift suit webView.url via KVO)
         const _clearNativeHeaderOnLeave = (evtName) => {
             logGlass(`${evtName} path=${window.location.pathname}`);
             _hideCloseButton();
-            plugin.update?.({ showLeft: false, showRight: false, showHome: false })?.catch?.(() => {});
         };
         window.addEventListener('beforeunload', () => _clearNativeHeaderOnLeave('beforeunload'));
         window.addEventListener('pagehide', () => _clearNativeHeaderOnLeave('pagehide'));
