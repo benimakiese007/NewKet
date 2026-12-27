@@ -368,20 +368,34 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                 self?.synchronizeHeader(for: url)
             }
         }
+        if let currentUrl = webView.url {
+            synchronizeHeader(for: currentUrl)
+        }
     }
 
     private static func nativeTitle(for path: String) -> String {
+        if path.isEmpty || path == "/" || path.hasSuffix("/index.html") { return "Accueil" }
         if path.contains("/login") { return "Connexion" }
+        if path.contains("/reset-password") { return "Mot de passe" }
         if path.contains("/achat") { return "Achat" }
         if path.contains("/publish") || path.contains("/vendre") { return "Vendre" }
         if path.contains("/catalog") { return "Catalogue" }
         if path.contains("/shops") { return "Boutiques" }
+        if path.contains("/shop") { return "Boutique" }
+        if path.contains("/product") { return "Produit" }
+        if path.contains("/seller") { return "Vendeur" }
         if path.contains("/promo") { return "Promotions" }
         if path.contains("/favorites") { return "Favoris" }
         if path.contains("/notifications") { return "Notifications" }
         if path.contains("/settings") { return "Paramètres" }
         if path.contains("/support") { return "Support" }
         if path.contains("/faq") { return "FAQ" }
+        if path.contains("/about") { return "À propos" }
+        if path.contains("/privacy") { return "Confidentialité" }
+        if path.contains("/terms") { return "Conditions" }
+        if path.contains("/mentions-legales") { return "Mentions légales" }
+        if path.contains("/invoice-verify") { return "Vérification" }
+        if path.contains("/lens") { return "Recherche visuelle" }
         if path.contains("vendor-dashboard") { return "Espace Vendeur" }
         if path.contains("customer-dashboard") { return "Mon Espace" }
         return ""
@@ -390,14 +404,22 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
     private func synchronizeHeader(for url: URL) {
         guard #available(iOS 26.0, *),
               let headerView = self.overlayView as? NativeHeaderButtonsView else { return }
+        // Ne jamais réafficher le header derrière un tiroir/modale ouvert
+        guard self.closeOverlayView == nil else { return }
+
         let path = url.path.lowercased()
         let isAdmin = path.contains("/admin") || path.contains("/pages/admin")
         let isMinimal = path.contains("/choose-role") || path.contains("/payment-success") || path.contains("/payment-cancel")
+        let isLogin = path.contains("/login")
+
+        let hideTopEdge = isAdmin || isMinimal || isLogin
+        self.topEdgeEffectHidden = hideTopEdge
+        self.bridge?.webView?.scrollView.topEdgeEffect.isHidden = hideTopEdge
+
         if isAdmin || isMinimal {
             headerView.alpha = 0
             return
         }
-        let isLogin = path.contains("/login")
         let isAchat = path.contains("/achat")
         let isPublish = path.contains("/publish") || path.contains("/vendre")
         let isDashboard = path.contains("-dashboard") || path.contains("dashboard")
@@ -407,7 +429,10 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         let showHome = isDashboard
         let leftIcon = isLogin ? "house" : ((isAchat || isPublish) ? "chevron.backward" : "line.3.horizontal")
         let rightIcon = isDashboard ? "rectangle.portrait.and.arrow.right" : "magnifyingglass"
-        let title = NativeHeaderButtonsPlugin.nativeTitle(for: path)
+
+        // Préserver "Inscription" tant que l'utilisateur est sur /login
+        let computedTitle = NativeHeaderButtonsPlugin.nativeTitle(for: path)
+        let titleToApply: String? = (isLogin && self.currentConfig?.title == "Inscription") ? nil : computedTitle
 
         headerView.alpha = 1
         headerView.update(
@@ -417,7 +442,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
             leftIcon: leftIcon,
             leftText: "",
             rightIcon: rightIcon,
-            title: title,
+            title: titleToApply,
             subtitle: nil
         )
     }
