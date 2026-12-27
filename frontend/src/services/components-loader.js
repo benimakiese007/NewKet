@@ -1491,7 +1491,8 @@ const ComponentLoader = {
         };
 
         // 🍏 iOS bfcache swipe-back: ALWAYS re-evaluate TabBar & header buttons on pageshow
-        window.addEventListener('pageshow', () => {
+        window.addEventListener('pageshow', (e) => {
+            logGlass(`pageshow path=${window.location.pathname} persisted=${!!e?.persisted}`);
             this.syncNativeTabBarVisibility();
             this.syncNativeHeaderButtonsVisibility();
         });
@@ -1785,13 +1786,14 @@ const ComponentLoader = {
         };
 
 
-        // 🍏 Fermer les overlays éventuels lors du déchargement (les boutons d'en-tête sont gérés par la page cible et le cycle de transition)
-        window.addEventListener('beforeunload', () => {
+        // 🍏 Fermer les overlays et masquer les boutons d'en-tête lors du déchargement (évite que les boutons LG de l'ancienne page restent affichés et incliquables pendant un back/swipe-back)
+        const _clearNativeHeaderOnLeave = (evtName) => {
+            logGlass(`${evtName} path=${window.location.pathname}`);
             _hideCloseButton();
-        });
-        window.addEventListener('pagehide', () => {
-            _hideCloseButton();
-        });
+            plugin.update?.({ showLeft: false, showRight: false, showHome: false })?.catch?.(() => {});
+        };
+        window.addEventListener('beforeunload', () => _clearNativeHeaderOnLeave('beforeunload'));
+        window.addEventListener('pagehide', () => _clearNativeHeaderOnLeave('pagehide'));
 
         // -- Wire native Liquid Glass closeTap --> close active drawer (main menu, favorites, notifications, cart)
         plugin.addListener('closeTap', () => {
