@@ -1283,6 +1283,7 @@ const ComponentLoader = {
             : 'magnifyingglass';
 
         // Re-show buttons — pagehide/beforeunload had hidden them (force leftIcon explicitly so swipe-back from /publish or /achat never keeps chevron.backward)
+        logGlass(`syncHeader path=${path} isDash=${isDashboard} showHome=${isDashboard} left=line.3.horizontal right=${rightIcon} title="${title || ''}"`);
         plugin.setTopEdgeEffect?.({ hidden: false }).catch?.(() => {});
         plugin.show({ showLeft: true, showRight: true, showHome: isDashboard, leftText: '', leftIcon: 'line.3.horizontal', rightIcon, title }).catch(() => {});
     },
@@ -1795,8 +1796,7 @@ const ComponentLoader = {
         window.addEventListener('beforeunload', () => _clearNativeHeaderOnLeave('beforeunload'));
         window.addEventListener('pagehide', () => _clearNativeHeaderOnLeave('pagehide'));
 
-        // -- Wire native Liquid Glass closeTap --> close active drawer (main menu, favorites, notifications, cart)
-        plugin.addListener('closeTap', () => {
+        const _closeActiveDrawer = () => {
             const active = getOpenNativeCloseDrawer();
             if (active?.type === 'favorites') {
                 if (typeof window.DrawersManager?.closeFavorites === 'function') {
@@ -1827,7 +1827,40 @@ const ComponentLoader = {
             } else {
                 document.getElementById('closeMobileMenu')?.click();
             }
-        });
+        };
+
+        // -- Wire native Liquid Glass closeTap --> close active drawer (main menu, favorites, notifications, cart)
+        plugin.addListener('closeTap', _closeActiveDrawer);
+
+        // -- Left-edge swipe-to-close for drawers (works even when WKWebView has no history on first launch)
+        if (!this._drawerEdgeSwipeBound) {
+            this._drawerEdgeSwipeBound = true;
+            let swipeStartX = 0;
+            let swipeStartY = 0;
+            let swipeActive = false;
+            document.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) return;
+                const t = e.touches[0];
+                if (t.clientX <= 28 && getOpenNativeCloseDrawer()) {
+                    swipeStartX = t.clientX;
+                    swipeStartY = t.clientY;
+                    swipeActive = true;
+                } else {
+                    swipeActive = false;
+                }
+            }, { passive: true });
+            document.addEventListener('touchend', (e) => {
+                if (!swipeActive || !e.changedTouches.length) return;
+                swipeActive = false;
+                const t = e.changedTouches[0];
+                const dx = t.clientX - swipeStartX;
+                const dy = Math.abs(t.clientY - swipeStartY);
+                if (dx > 60 && dy < 80 && getOpenNativeCloseDrawer()) {
+                    logGlass(`drawerEdgeSwipe close dx=${Math.round(dx)}`);
+                    _closeActiveDrawer();
+                }
+            }, { passive: true });
+        }
 
         // Global events that web layers dispatch when they open/close
         window.addEventListener('nativeOverlayOpen',  _hideButtons);
