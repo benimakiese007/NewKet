@@ -1786,11 +1786,12 @@ body.mobile-menu-open {
   html:not(.is-liquid-glass) body.web-search-open #searchSuggestions,
   html:not(.is-liquid-glass) body.web-search-open #searchSuggestions[data-ported="1"] {
     position: fixed !important;
-    position-anchor: none !important;
+    position-anchor: auto !important;
     top: calc(env(safe-area-inset-top, 0px) + 0.875rem + 44px + 10px) !important;
     left: 1rem !important;
     right: 1rem !important;
     width: auto !important;
+    min-width: calc(100vw - 2rem) !important;
     max-width: calc(100vw - 2rem) !important;
     max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 0.875rem - 44px - 10px - 88px - env(safe-area-inset-bottom, 0px)) !important;
     margin: 0 !important;
@@ -3127,6 +3128,13 @@ html.is-liquid-glass.has-native-scroll-edge #nk-ios26-scroll-blur,
 body.nk-modal-open #nk-ios26-scroll-blur {
   display: none !important;
   opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Notifications are kept as records/proof: hide the "Tout supprimer" button */
+#drawerClearNotifBtn {
+  display: none !important;
+  visibility: hidden !important;
   pointer-events: none !important;
 }
 

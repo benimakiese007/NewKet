@@ -313,12 +313,19 @@ const SearchManager = {
 
         if (isTeam2MobileSearch) {
             const gutter = 16;
+            if (suggestions.parentElement !== document.body) {
+                suggestions.dataset.ported = '1';
+                document.body.appendChild(suggestions);
+            }
             suggestions.style.setProperty('position', 'fixed', 'important');
+            suggestions.style.setProperty('position-anchor', 'auto', 'important');
             suggestions.style.setProperty('z-index', '10025', 'important');
             suggestions.style.setProperty('top', `${rect.bottom + 10}px`, 'important');
             suggestions.style.setProperty('left', `${gutter}px`, 'important');
             suggestions.style.setProperty('right', `${gutter}px`, 'important');
             suggestions.style.setProperty('width', 'auto', 'important');
+            suggestions.style.setProperty('min-width', `calc(100vw - ${gutter * 2}px)`, 'important');
+            suggestions.style.setProperty('max-width', `calc(100vw - ${gutter * 2}px)`, 'important');
             suggestions.style.setProperty('margin-top', '0', 'important');
             return;
         }
