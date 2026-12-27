@@ -1390,6 +1390,79 @@ const ComponentLoader = {
         if (this._nativeHeaderButtonsInitialized) return;
         this._nativeHeaderButtonsInitialized = true;
 
+        // -- Universal left-edge swipe-to-close for drawers (Équipe 1, Équipe 2, Android, PWA — works even with no WKWebView history)
+        if (!this._drawerEdgeSwipeBound) {
+            this._drawerEdgeSwipeBound = true;
+            const getOpenDrawerUniversal = () => {
+                const drawers = [
+                    { type: 'favorites', id: 'favoritesSlideOver', closeSel: '#favoritesCloseBtn, .drawer-close-btn, button[aria-label*="Fermer" i]' },
+                    { type: 'notifications', id: 'notificationsSlideOver', closeSel: '#notificationsCloseBtn, .drawer-close-btn, button[aria-label*="Fermer" i]' },
+                    { type: 'cart', id: 'cartSlideOver', closeSel: '#cartCloseBtn, #closeCartBtn, .cart-close-btn, button[onclick*="_hideSlideOver"], button[onclick*="toggleCartUI"], button[aria-label*="Fermer" i], button[aria-label*="close" i], button' },
+                ];
+                for (const d of drawers) {
+                    const panel = document.getElementById(d.id);
+                    if (panel && !panel.classList.contains('translate-x-full')) {
+                        return { type: d.type, panel, closeBtn: panel.querySelector(d.closeSel) };
+                    }
+                }
+                const menu = document.getElementById('mobileMenu');
+                if (menu && (
+                    menu.classList.contains('active') ||
+                    document.body.classList.contains('mobile-menu-open') ||
+                    document.documentElement.classList.contains('mobile-menu-open') ||
+                    menu.getAttribute('aria-hidden') === 'false' ||
+                    menu.style.visibility === 'visible' ||
+                    menu.style.opacity === '1'
+                )) {
+                    return { type: 'mobileMenu', panel: menu, closeBtn: document.getElementById('closeMobileMenu') };
+                }
+                return null;
+            };
+            const closeDrawerUniversal = (active) => {
+                if (!active) return;
+                if (active.type === 'favorites') {
+                    if (typeof window.DrawersManager?.closeFavorites === 'function') window.DrawersManager.closeFavorites();
+                    else active.closeBtn?.click();
+                } else if (active.type === 'notifications') {
+                    if (typeof window.DrawersManager?.closeNotifications === 'function') window.DrawersManager.closeNotifications();
+                    else active.closeBtn?.click();
+                } else if (active.type === 'cart') {
+                    if (typeof window.CartManager?.toggleCartUI === 'function') window.CartManager.toggleCartUI();
+                    else active.closeBtn?.click();
+                } else if (typeof window.closeMobileMenu === 'function') {
+                    window.closeMobileMenu(true);
+                } else {
+                    document.getElementById('closeMobileMenu')?.click();
+                }
+            };
+            let swipeStartX = 0;
+            let swipeStartY = 0;
+            let swipeActive = false;
+            document.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) return;
+                const t = e.touches[0];
+                if (t.clientX <= 28 && getOpenDrawerUniversal()) {
+                    swipeStartX = t.clientX;
+                    swipeStartY = t.clientY;
+                    swipeActive = true;
+                } else {
+                    swipeActive = false;
+                }
+            }, { passive: true });
+            document.addEventListener('touchend', (e) => {
+                if (!swipeActive || !e.changedTouches.length) return;
+                swipeActive = false;
+                const t = e.changedTouches[0];
+                const dx = t.clientX - swipeStartX;
+                const dy = Math.abs(t.clientY - swipeStartY);
+                const active = getOpenDrawerUniversal();
+                if (dx > 60 && dy < 80 && active) {
+                    console.log(`[DrawerSwipe] close type=${active.type} dx=${Math.round(dx)}`);
+                    closeDrawerUniversal(active);
+                }
+            }, { passive: true });
+        }
+
         const plugin = window.Capacitor?.Plugins?.NativeHeaderButtons;
         if (!plugin || !isLiquidGlassIOS()) {
             logGlass('NativeHeaderButtons désactivé (Équipe 2 : iOS < 26 / Android / Web / PWA)');
@@ -1831,36 +1904,6 @@ const ComponentLoader = {
 
         // -- Wire native Liquid Glass closeTap --> close active drawer (main menu, favorites, notifications, cart)
         plugin.addListener('closeTap', _closeActiveDrawer);
-
-        // -- Left-edge swipe-to-close for drawers (works even when WKWebView has no history on first launch)
-        if (!this._drawerEdgeSwipeBound) {
-            this._drawerEdgeSwipeBound = true;
-            let swipeStartX = 0;
-            let swipeStartY = 0;
-            let swipeActive = false;
-            document.addEventListener('touchstart', (e) => {
-                if (e.touches.length !== 1) return;
-                const t = e.touches[0];
-                if (t.clientX <= 28 && getOpenNativeCloseDrawer()) {
-                    swipeStartX = t.clientX;
-                    swipeStartY = t.clientY;
-                    swipeActive = true;
-                } else {
-                    swipeActive = false;
-                }
-            }, { passive: true });
-            document.addEventListener('touchend', (e) => {
-                if (!swipeActive || !e.changedTouches.length) return;
-                swipeActive = false;
-                const t = e.changedTouches[0];
-                const dx = t.clientX - swipeStartX;
-                const dy = Math.abs(t.clientY - swipeStartY);
-                if (dx > 60 && dy < 80 && getOpenNativeCloseDrawer()) {
-                    logGlass(`drawerEdgeSwipe close dx=${Math.round(dx)}`);
-                    _closeActiveDrawer();
-                }
-            }, { passive: true });
-        }
 
         // Global events that web layers dispatch when they open/close
         window.addEventListener('nativeOverlayOpen',  _hideButtons);
