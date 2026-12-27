@@ -595,7 +595,54 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
             // Masquer immédiatement l'overlay header (évite tout chevauchement de 2 boutons natifs)
             self.overlayView?.alpha = 0
-            // Supprimer tout ancien closeOverlayView pour garantir qu'il n'y ait JAMAIS 2 boutons xmark empilés
+
+            var closeCenter = CGPoint(x: root.bounds.width - 16 - size / 2, y: root.safeAreaInsets.top + 8 + size / 2)
+            if let cx = centerX, let cy = centerY, cx > 0, cy > 0 {
+                if let webView = self.bridge?.webView {
+                    closeCenter = webView.convert(CGPoint(x: cx, y: cy), to: root)
+                } else {
+                    closeCenter = CGPoint(x: cx, y: cy)
+                }
+            }
+
+            // Si l'overlay close est déjà affiché, le réutiliser sans flash (ne pas recréer le Xmark ni repasser alpha à 0)
+            if let existingOverlay = self.closeOverlayView,
+               existingOverlay.superview === root,
+               let existingClose = self.closeButton {
+                existingClose.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: icon, isClose: true)
+                existingClose.frame = CGRect(x: closeCenter.x - size / 2, y: closeCenter.y - size / 2, width: size, height: size)
+                existingOverlay.alpha = 1.0
+                existingClose.transform = .identity
+
+                if let aIcon = actionIcon, !aIcon.isEmpty {
+                    let actionCenterX = closeCenter.x - size - 10
+                    let targetFrame = CGRect(x: actionCenterX - size / 2, y: closeCenter.y - size / 2, width: size, height: size)
+                    self.currentActionType = actionType
+                    if let existingAction = self.actionButton {
+                        existingAction.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: aIcon, actionType: actionType)
+                        existingAction.frame = targetFrame
+                    } else {
+                        let aBtn = GlassCircleButton(sfSymbol: aIcon, size: size)
+                        aBtn.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: aIcon, actionType: actionType)
+                        aBtn.onTap = { [weak self] in
+                            let act = self?.currentActionType ?? ""
+                            self?.notifyListeners("actionTap", data: ["action": act])
+                        }
+                        aBtn.frame = targetFrame
+                        existingOverlay.addSubview(aBtn)
+                        self.actionButton = aBtn
+                    }
+                } else {
+                    self.actionButton?.removeFromSuperview()
+                    self.actionButton = nil
+                    self.currentActionType = nil
+                }
+
+                call.resolve(["shown": true])
+                return
+            }
+
+            // Supprimer tout ancien closeOverlayView détaché pour garantir qu'il n'y ait JAMAIS 2 boutons xmark empilés
             if let oldOverlay = self.closeOverlayView {
                 self.closeOverlayView = nil
                 self.closeButton = nil
@@ -612,15 +659,6 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
             btn.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: icon, isClose: true)
             btn.onTap = { [weak self] in
                 self?.notifyListeners("closeTap", data: [:])
-            }
-
-            var closeCenter = CGPoint(x: root.bounds.width - 16 - size / 2, y: root.safeAreaInsets.top + 8 + size / 2)
-            if let cx = centerX, let cy = centerY, cx > 0, cy > 0 {
-                if let webView = self.bridge?.webView {
-                    closeCenter = webView.convert(CGPoint(x: cx, y: cy), to: root)
-                } else {
-                    closeCenter = CGPoint(x: cx, y: cy)
-                }
             }
 
             btn.frame = CGRect(x: closeCenter.x - size / 2, y: closeCenter.y - size / 2, width: size, height: size)
