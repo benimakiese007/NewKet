@@ -1515,11 +1515,23 @@ const ComponentLoader = {
             }
         };
 
-        // 🍏 iOS bfcache swipe-back: ALWAYS re-evaluate TabBar & header buttons on pageshow
+        // 🍏 iOS bfcache swipe-back: ALWAYS re-evaluate TabBar & header buttons, and re-bind Capacitor listeners when restored from bfcache
         window.addEventListener('pageshow', (e) => {
             logGlass(`pageshow path=${window.location.pathname} persisted=${!!e?.persisted}`);
             this.syncNativeTabBarVisibility();
             this.syncNativeHeaderButtonsVisibility();
+            if (e?.persisted) {
+                const p = window.Capacitor?.Plugins?.NativeHeaderButtons;
+                const rebind = () => {
+                    this._nativeHeaderButtonsInitialized = false;
+                    this.initNativeHeaderButtons();
+                };
+                if (p && typeof p.removeAllListeners === 'function') {
+                    p.removeAllListeners().then(rebind).catch(rebind);
+                } else {
+                    rebind();
+                }
+            }
         });
 
         if (window.newketInitialized || window.componentsLoaded || document.readyState === 'complete') {
