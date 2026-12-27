@@ -1318,6 +1318,7 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
         rightIcon: String? = nil,
         title: String? = nil,
         subtitle: String? = nil,
+        clearTitle: Bool = false,
         animated: Bool = true
     ) {
         let newLeftText = (leftText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
@@ -1351,7 +1352,11 @@ class NativeHeaderButtonsView: UIView, UITextFieldDelegate {
             rightCircle.accessibilityLabel = NativeHeaderButtonsPlugin.accessibilityLabel(forSymbol: icon)
         }
 
-        applyTitles(title: title, subtitle: subtitle, animated: animated)
+        if clearTitle {
+            applyTitles(title: nil, subtitle: nil, animated: animated)
+        } else if title != nil || subtitle != nil {
+            applyTitles(title: title, subtitle: subtitle, animated: animated)
+        }
 
         if let showLeft {
             let shouldHide = !showLeft
