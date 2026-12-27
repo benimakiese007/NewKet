@@ -368,7 +368,21 @@ function updatePanel() {
                                     if (!el) { lines.push(`drawer ${id}: absent`); return; }
                                     const isOpen = id === 'mobileMenu' ? el.classList.contains('active') : !el.classList.contains('translate-x-full');
                                     lines.push(`drawer ${id}: open=${isOpen}`);
+                                    if (id === 'favoritesSlideOver' || id === 'notificationsSlideOver') {
+                                        const btns = Array.from(el.querySelectorAll('button')).slice(0, 6).map((b) => {
+                                            const st = window.getComputedStyle(b);
+                                            return `${b.id || '(no-id)'}[lbl=${b.getAttribute('aria-label') || ''},disp=${st.display},vis=${st.visibility},op=${st.opacity}]`;
+                                        });
+                                        lines.push(`  btns(${id}): ${btns.join(' | ') || 'none'}`);
+                                    }
                                 });
+                                try {
+                                    const favLen = window.FavoritesManager?.getFavorites?.()?.length ?? 'N/A';
+                                    const notifUnread = typeof window.NotificationManager?.getUnreadCount === 'function'
+                                        ? window.NotificationManager.getUnreadCount()
+                                        : 'N/A';
+                                    lines.push(`data: favCount=${favLen} notifUnread=${notifUnread}`);
+                                } catch (e) { lines.push(`data ERR=${e?.message}`); }
                                 const p = window.Capacitor?.Plugins?.NativeHeaderButtons;
                                 if (p) {
                                     try { lines.push(`isGlassAvailable=${JSON.stringify(await p.isGlassAvailable?.())}`); } catch (e) { lines.push(`isGlassAvailable ERR=${e?.message}`); }
