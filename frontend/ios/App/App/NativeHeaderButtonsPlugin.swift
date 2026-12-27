@@ -384,7 +384,7 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
         if path.contains("/faq") { return "FAQ" }
         if path.contains("vendor-dashboard") { return "Espace Vendeur" }
         if path.contains("customer-dashboard") { return "Mon Espace" }
-        return "NewKet"
+        return ""
     }
 
     private func synchronizeHeader(for url: URL) {
