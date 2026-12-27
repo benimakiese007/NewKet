@@ -1737,7 +1737,7 @@ const ComponentLoader = {
                 _isOverlayActive = true;
                 _lastCloseConfigKey = 'dashboard_sidebar';
                 _hideCloseButton();
-                plugin.show({ showLeft: true, showRight: true, leftIcon: 'line.3.horizontal',
+                plugin.show({ showLeft: true, showRight: true, showHome: true, leftIcon: 'line.3.horizontal',
                     rightIcon: 'rectangle.portrait.and.arrow.right', title: pageTitle }).catch(() => {});
                 return;
             }
@@ -1809,8 +1809,14 @@ const ComponentLoader = {
             if (!_isOverlayActive) return;
             _isOverlayActive = false;
             _lastCloseConfigKey = '';
-            // Closing the native close overlay restores the header overlay managed by Swift (no route-based plugin.update here).
+            // Closing the native close overlay restores the header overlay managed by Swift (re-enable left/right visibility without overriding route icons or title).
             _hideCloseButton();
+            const currentIsAchat = window.location.pathname.includes('/achat');
+            const currentIsPublish = isPublishPath(window.location.pathname);
+            const currentIsLogin = window.location.pathname.includes('/login');
+            if (!isMinimal) {
+                plugin.update({ showLeft: true, showRight: !(currentIsLogin || currentIsAchat || currentIsPublish) }).catch(() => {});
+            }
             if (!isTabBarForbidden) {
                 window.Capacitor?.Plugins?.NativeTabBar?.show?.().catch(() => {});
             }
