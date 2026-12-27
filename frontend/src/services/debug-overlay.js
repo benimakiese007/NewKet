@@ -323,6 +323,12 @@ function updatePanel() {
                 setTimeout(() => {
                     const testBtn = document.getElementById('nk-dbg-test-lg-btn');
                     const copyBtn = document.getElementById('nk-dbg-copy-lg-btn');
+                    const outEl = document.getElementById('nk-dbg-lg-test-out');
+                    if (window.__NK_LAST_LG_TEST_OUT__ && outEl) {
+                        outEl.style.display = 'block';
+                        outEl.textContent = window.__NK_LAST_LG_TEST_OUT__;
+                        if (copyBtn) copyBtn.style.display = 'inline-block';
+                    }
                     if (copyBtn && !copyBtn._lgBound) {
                         copyBtn._lgBound = true;
                         copyBtn.addEventListener('click', () => {
@@ -394,6 +400,7 @@ function updatePanel() {
                                 lines.push(`ERR=${e?.message || e}`);
                             }
                             const txt = lines.join('\n');
+                            window.__NK_LAST_LG_TEST_OUT__ = txt;
                             console.log('[LiquidGlass TEST]\n' + txt);
                             if (out) out.textContent = txt;
                             if (copyBtn) copyBtn.style.display = 'inline-block';
