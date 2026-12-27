@@ -1757,7 +1757,7 @@ body.mobile-menu-open {
     box-sizing: border-box !important;
     align-items: center !important;
     z-index: 10020 !important;
-    animation: webSearchPillExpand 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+    animation: webSearchPillExpand 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
   html:not(.is-liquid-glass) body.web-search-open #mobileSearchContainer .search-bar {
@@ -1807,7 +1807,7 @@ body.mobile-menu-open {
     }
     to {
       opacity: 1;
-      transform: translateX(0) scaleX(1);
+      transform: none;
       transform-origin: right center;
     }
   }
