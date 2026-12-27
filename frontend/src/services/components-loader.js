@@ -1806,27 +1806,11 @@ const ComponentLoader = {
         };
 
         const _showButtons = () => {
-            if (!_isOverlayActive) {
-                if (!isAnyWebOverlayOpen()) this.syncNativeHeaderButtonsVisibility();
-                return;
-            }
+            if (!_isOverlayActive) return;
             _isOverlayActive = false;
             _lastCloseConfigKey = '';
+            // Closing the native close overlay restores the header overlay managed by Swift (no route-based plugin.update here).
             _hideCloseButton();
-            const currentIsAchat = window.location.pathname.includes('/achat');
-            const currentIsPublish = isPublishPath(window.location.pathname);
-            const currentIsLogin = window.location.pathname.includes('/login');
-            const currentTitle = this.getNativeHeaderTitle(window.location.pathname);
-            if (currentIsLogin) {
-                plugin.setTopEdgeEffect?.({ hidden: true }).catch?.(() => {});
-                plugin.update({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'house', title: 'Connexion' }).catch(() => {});
-            } else if (currentIsAchat || currentIsPublish) {
-                plugin.setTopEdgeEffect?.({ hidden: !hasNativeScrollEdge || isAdmin }).catch?.(() => {});
-                plugin.update({ showLeft: true, showRight: false, showHome: false, leftText: '', leftIcon: 'chevron.backward', title: currentTitle }).catch(() => {});
-            } else if (!isMinimal) {
-                plugin.setTopEdgeEffect?.({ hidden: !hasNativeScrollEdge || isAdmin }).catch?.(() => {});
-                plugin.update({ showLeft: true, showRight: true, showHome: isDashboard, leftText: '', leftIcon: 'line.3.horizontal', rightIcon, title: currentTitle }).catch(() => {});
-            }
             if (!isTabBarForbidden) {
                 window.Capacitor?.Plugins?.NativeTabBar?.show?.().catch(() => {});
             }
