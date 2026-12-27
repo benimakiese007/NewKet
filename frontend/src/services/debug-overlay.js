@@ -1131,12 +1131,12 @@ function initDebugOverlay() {
         updatePanel();
     });
 
-    // ── Bouton Historique OTA ──────────────────────────────────────────────────
+    // ── Bouton OTA (Vérifier/MAJ + Historique) ────────────────────────────────
     panel.querySelector('#nk-dbg-ota-history').addEventListener('click', async () => {
         const btn = panel.querySelector('#nk-dbg-ota-history');
         const infoEl = panel.querySelector('#nk-debug-info');
         const origText = btn.textContent;
-        btn.textContent = '⏳ Chargement...';
+        btn.textContent = '⏳ OTA...';
         btn.disabled = true;
         try {
             const SUPA_URL = 'https://kuygjocnnlvjtoaquicq.supabase.co';
@@ -1145,8 +1145,23 @@ function initDebugOverlay() {
             const res = await fetch(url, { headers: { 'apikey': SUPA_KEY, 'Authorization': `Bearer ${SUPA_KEY}` } });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const rows = await res.json();
+            const latest = rows.find(r => r.is_active) || rows[0];
+            const localVer = String(window.__NEWKET_OTA_VERSION__ || window.__OTA_STATUS__?.localVersion || '').replace(/^v/i, '').trim();
+            const remoteVer = String(latest?.version || '').replace(/^v/i, '').trim();
+            let statusBanner = '';
+            if (remoteVer && localVer && remoteVer === localVer) {
+                statusBanner = `<div style="background:rgba(16,185,129,0.18); border:1px solid rgba(16,185,129,0.45); color:#6ee7b7; padding:7px 10px; border-radius:8px; font-size:11px; font-weight:800; margin-bottom:8px;">✅ Déjà à jour (v${localVer})</div>`;
+            } else if (remoteVer) {
+                statusBanner = `<div style="background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.45); color:#7dd3fc; padding:7px 10px; border-radius:8px; font-size:11px; font-weight:800; margin-bottom:8px;">⬇️ Mise à jour v${remoteVer} disponible${localVer ? ` (actuelle : v${localVer})` : ''} — vérification/téléchargement lancé…</div>`;
+                try {
+                    const updater = await import('./capgo-updater.js');
+                    if (typeof updater.checkForOtaUpdate === 'function') updater.checkForOtaUpdate({ force: true });
+                    else if (typeof updater.initCapgoUpdater === 'function') updater.initCapgoUpdater();
+                } catch (_) {}
+            }
             if (infoEl) {
                 infoEl.innerHTML = `
+                    ${statusBanner}
                     <div style="font-size:10px; font-weight:800; color:#c084fc; letter-spacing:0.05em; margin-bottom:8px;">📜 DERNIERS CODES OTA (${rows.length})</div>
                     <div style="max-height:200px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
                         ${rows.map(r => {
