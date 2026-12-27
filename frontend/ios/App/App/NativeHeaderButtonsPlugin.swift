@@ -436,6 +436,26 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
 
         headerView.alpha = 1
         headerView.isUserInteractionEnabled = true
+        headerView.superview?.bringSubviewToFront(headerView)
+        // Synchroniser l'onglet actif de la TabBar Liquid Glass sur la vraie URL (swipe-to-back inclus)
+        let tabId: String
+        if path.isEmpty || path == "/" || path.hasSuffix("/index.html") {
+            tabId = "home"
+        } else if path.contains("/catalog") || path.contains("/shops") || path.contains("/shop") {
+            tabId = "catalog"
+        } else if path.contains("/publish") || path.contains("/vendre") {
+            tabId = "sell"
+        } else if path.contains("/notifications") {
+            tabId = "notifications"
+        } else if path.contains("-dashboard") || path.contains("dashboard") || path.contains("/settings") || path.contains("/login") {
+            tabId = "account"
+        } else {
+            tabId = ""
+        }
+        if !tabId.isEmpty,
+           let tabBarPlugin = self.bridge?.plugin(withName: "NativeTabBar") as? NativeTabBarPlugin {
+            tabBarPlugin.coordinator?.selectTab(id: tabId)
+        }
         self.currentConfig = HeaderButtonConfig(
             showLeft: showLeft,
             showRight: showRight,
