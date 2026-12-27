@@ -431,14 +431,33 @@ const NotificationManager = {
     async markAllAsRead() {
         const unread = this.notifications.filter(n => !n.read);
         if (unread.length === 0) return;
-        
+
+        const ids = unread.map(n => n.id).filter(Boolean);
         // Optimistic update
-        unread.forEach(n => n.read = true);
+        unread.forEach(n => { n.read = true; });
+        try {
+            localStorage.setItem('newket_cached_notifications', JSON.stringify(this.notifications));
+        } catch (_) {}
         this.updateBadge();
         window.dispatchEvent(new CustomEvent('notificationsUpdated'));
 
-        await Promise.all(unread.map(n => 
-            window.ApiClient.put(`/notifications/${n.id}/read`).catch(e => console.error(e))
+        // Primary: direct batch update via Supabase (avoids 404s from legacy /notifications/:id/read API route)
+        if (window.supabaseClient && ids.length > 0) {
+            try {
+                const { error } = await window.supabaseClient
+                    .from('notifications')
+                    .update({ read: true })
+                    .in('id', ids);
+                if (!error) return;
+                console.warn('[NotificationManager] markAllAsRead Supabase error, falling back to ApiClient:', error.message || error);
+            } catch (e) {
+                console.warn('[NotificationManager] markAllAsRead Supabase exception, falling back to ApiClient:', e?.message || e);
+            }
+        }
+
+        // Fallback: legacy API route
+        await Promise.all(unread.map(n =>
+            window.ApiClient?.put?.(`/notifications/${n.id}/read`)?.catch(e => console.error(e))
         ));
     },
     getUnreadCount() { return this.notifications.filter(n => !n.read).length; },

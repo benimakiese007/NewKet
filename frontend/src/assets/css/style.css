@@ -3084,7 +3084,6 @@ html.is-liquid-glass.has-native-menu-close #favoritesSlideOver button[onclick*="
 html.is-liquid-glass.has-native-menu-close #favoritesSlideOver button[title*="Vider" i],
 html.is-liquid-glass.has-native-menu-close #favoritesSlideOver button[aria-label*="Vider" i],
 html.is-liquid-glass.has-native-menu-close #drawerMarkAllReadBtn,
-html.is-liquid-glass.has-native-menu-close #drawerClearNotifBtn,
 html.is-liquid-glass.has-native-menu-close #notificationsSlideOver button[onclick*="markAll" i],
 html.is-liquid-glass.has-native-menu-close #notificationsSlideOver button[title*="lu" i],
 html.is-liquid-glass.has-native-menu-close #notificationsSlideOver button[aria-label*="lu" i] {
