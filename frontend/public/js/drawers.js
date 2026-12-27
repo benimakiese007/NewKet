@@ -354,14 +354,6 @@ class DrawersManager {
                 <div id="drawerNotifItemsContainer" class="flex-1 overflow-y-auto p-4 overscroll-contain modal-scroll space-y-2.5">
                     <!-- Dynamic Notifications -->
                 </div>
-
-                <!-- Footer -->
-                <div id="drawerNotifFooter" class="drawer-footer bg-white border-t border-gray-100 p-4 shrink-0 flex items-center justify-center hidden" style="display: none; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));">
-                    <button id="drawerClearNotifBtn" onclick="window.DrawersManager.clearAllNotifications()" class="hidden text-xs font-bold text-red-500 hover:text-red-700 transition-colors inline-flex items-center gap-1.5 py-1 px-3 rounded-lg hover:bg-red-50" style="display: none;">
-                        <iconify-icon icon="solar:trash-bin-trash-linear" width="15"></iconify-icon>
-                        Effacer l'historique
-                    </button>
-                </div>
             </div>
         `;
 
@@ -576,22 +568,10 @@ class DrawersManager {
 
         const unreadCount = notifs.filter(n => !n.read).length;
         const markAllBtn = document.getElementById('drawerMarkAllReadBtn');
-        const clearNotifBtn = document.getElementById('drawerClearNotifBtn');
-        const notifFooter = document.getElementById('drawerNotifFooter');
         if (markAllBtn) {
             const showMarkAll = isLoggedIn && unreadCount > 0;
             markAllBtn.classList.toggle('hidden', !showMarkAll);
             markAllBtn.style.display = showMarkAll ? 'inline-flex' : 'none';
-        }
-        if (clearNotifBtn) {
-            const showClear = isLoggedIn && notifs.length > 0;
-            clearNotifBtn.classList.toggle('hidden', !showClear);
-            clearNotifBtn.style.display = showClear ? 'inline-flex' : 'none';
-        }
-        if (notifFooter) {
-            const showFooter = isLoggedIn && notifs.length > 0;
-            notifFooter.classList.toggle('hidden', !showFooter);
-            notifFooter.style.display = showFooter ? 'flex' : 'none';
         }
         console.log(`[DrawersManager] renderNotifications: ${notifs.length} reçues, ${unreadCount} non lues, filtre="${this.notifFilter}", connecté=${isLoggedIn}`);
 
