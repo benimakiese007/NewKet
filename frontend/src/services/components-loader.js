@@ -1441,14 +1441,14 @@ const ComponentLoader = {
             document.addEventListener('touchstart', (e) => {
                 if (e.touches.length !== 1) return;
                 const t = e.touches[0];
-                if (t.clientX <= 28 && getOpenDrawerUniversal()) {
+                if (t.clientX <= 40 && getOpenDrawerUniversal()) {
                     swipeStartX = t.clientX;
                     swipeStartY = t.clientY;
                     swipeActive = true;
                 } else {
                     swipeActive = false;
                 }
-            }, { passive: true });
+            }, { passive: true, capture: true });
             document.addEventListener('touchend', (e) => {
                 if (!swipeActive || !e.changedTouches.length) return;
                 swipeActive = false;
@@ -1460,7 +1460,7 @@ const ComponentLoader = {
                     console.log(`[DrawerSwipe] close type=${active.type} dx=${Math.round(dx)}`);
                     closeDrawerUniversal(active);
                 }
-            }, { passive: true });
+            }, { passive: true, capture: true });
         }
 
         const plugin = window.Capacitor?.Plugins?.NativeHeaderButtons;
