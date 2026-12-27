@@ -11011,7 +11011,7 @@ body.search-focused #searchCategoryMenu {
     margin-top: 6px !important;
   }
 
-  #searchSuggestions[data-ported="1"] {
+  body:not(.web-search-open) #searchSuggestions[data-ported="1"] {
     position: fixed !important;
     position-anchor: --global-search-surface;
     top: anchor(bottom) !important;

@@ -295,20 +295,21 @@ const SearchManager = {
         const suggestions = document.getElementById('searchSuggestions');
         if (!suggestions || !suggestions.classList.contains('active')) return;
 
+        const isTeam2MobileSearch =
+            document.body.classList.contains('web-search-open') &&
+            window.innerWidth < 640 &&
+            !document.documentElement.classList.contains('is-liquid-glass');
+
         const supportsAnchorPositioning =
             CSS.supports('anchor-name: --global-search-surface') &&
             CSS.supports('top: anchor(bottom)');
-        if (supportsAnchorPositioning) return;
+        if (supportsAnchorPositioning && !isTeam2MobileSearch) return;
 
         const input = document.getElementById('searchInput') || document.getElementById('mobileSearchInput');
         const searchSurface = input?.closest('.search-bar');
         if (!searchSurface) return;
 
         const rect = searchSurface.getBoundingClientRect();
-        const isTeam2MobileSearch =
-            document.body.classList.contains('web-search-open') &&
-            window.innerWidth < 640 &&
-            !document.documentElement.classList.contains('is-liquid-glass');
 
         if (isTeam2MobileSearch) {
             const gutter = 16;
