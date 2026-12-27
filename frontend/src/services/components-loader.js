@@ -702,8 +702,8 @@ const ComponentLoader = {
         // The home page ships a small static fallback for static/PWA-cache
         // failures. It is no longer needed once the real header is available.
         document.getElementById('header-fallback')?.remove();
-        await this.loadSearchCategories();
         this.bindGlobalActions();
+        this.loadSearchCategories().catch(() => {});
         this.applyConfiguredSocialLinks();
         window.addEventListener('configUpdated', () => this.applyConfiguredSocialLinks());
         this.attachCategoryNavToHeader();
