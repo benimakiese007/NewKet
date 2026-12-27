@@ -1783,6 +1783,10 @@ body.mobile-menu-open {
     border-radius: 9999px !important;
   }
 
+  html:not(.is-liquid-glass) body:not(.web-search-open) #searchSuggestions {
+    display: none !important;
+  }
+
   html:not(.is-liquid-glass) body.web-search-open #searchSuggestions,
   html:not(.is-liquid-glass) body.web-search-open #searchSuggestions[data-ported="1"] {
     position: fixed !important;
@@ -3071,20 +3075,20 @@ html.is-liquid-glass #cartSlideOver button[onclick*="_hideSlideOver"] {
 
 html.is-liquid-glass #achatWebBackBtn,
 html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn,
-html.is-liquid-glass.has-native-menu-close #closeMobileMenu,
-html.is-liquid-glass.has-native-menu-close #favoritesCloseBtn,
-html.is-liquid-glass.has-native-menu-close #notificationsCloseBtn,
+html.is-liquid-glass #closeMobileMenu,
+html.is-liquid-glass #favoritesCloseBtn,
+html.is-liquid-glass #notificationsCloseBtn,
+html.is-liquid-glass #drawerClearFavBtn,
+html.is-liquid-glass #drawerMarkAllReadBtn,
 html.is-liquid-glass.has-native-menu-close #cartCloseBtn,
 html.is-liquid-glass.has-native-menu-close #closeCartBtn,
 html.is-liquid-glass.has-native-menu-close #favoritesSlideOver button[aria-label*="Fermer" i],
 html.is-liquid-glass.has-native-menu-close #notificationsSlideOver button[aria-label*="Fermer" i],
 html.is-liquid-glass.has-native-menu-close #cartSlideOver button[aria-label*="Fermer" i],
 html.is-liquid-glass.has-native-menu-close #cartSlideOver button[onclick*="_hideSlideOver"],
-html.is-liquid-glass.has-native-menu-close #drawerClearFavBtn,
 html.is-liquid-glass.has-native-menu-close #favoritesSlideOver button[onclick*="clearAll" i],
 html.is-liquid-glass.has-native-menu-close #favoritesSlideOver button[title*="Vider" i],
 html.is-liquid-glass.has-native-menu-close #favoritesSlideOver button[aria-label*="Vider" i],
-html.is-liquid-glass.has-native-menu-close #drawerMarkAllReadBtn,
 html.is-liquid-glass.has-native-menu-close #notificationsSlideOver button[onclick*="markAll" i],
 html.is-liquid-glass.has-native-menu-close #notificationsSlideOver button[title*="lu" i],
 html.is-liquid-glass.has-native-menu-close #notificationsSlideOver button[aria-label*="lu" i] {
@@ -3131,8 +3135,9 @@ body.nk-modal-open #nk-ios26-scroll-blur {
   pointer-events: none !important;
 }
 
-/* Notifications are kept as records/proof: hide the "Tout supprimer" button */
-#drawerClearNotifBtn {
+/* Notifications are kept as records/proof: hide the "Tout supprimer" button and its footer bar */
+#drawerClearNotifBtn,
+#drawerNotifFooter {
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
