@@ -171,4 +171,13 @@ Le rate limiter actuel sur `/api/analytics/events` bride à 20 requêtes par 15 
     *   **Détection e-commerce :** Remplacer `yolov8n.pt` (COCO) par un modèle *open-vocabulary* (ex: **YOLO-World**) ou spécialisé mode/retail, et/ou ajouter un **cadre de recadrage manuel** façon Google Lens dans `frontend/src/pages/lens.html` en complément des points automatiques.
 
 ---
+## 18. Swipe-to-Close des Tiroirs sur `index` (Équipe 2 iOS / iPhone XR)
+**Objectif :** Garantir la fermeture par geste swipe depuis le bord gauche sur les tiroirs (**Panier**, **Favoris**, **Notifications**, **Menu**) depuis `index` sur Équipe 2 iOS (`iOS < 26`).
+*   **État actuel :**
+    *   Sur Équipe 1 (`iOS 26+`), le swipe-to-close des tiroirs fonctionne.
+    *   Sur Équipe 2 iOS (testé sur iPhone XR `414×896`), le swipe-to-close fonctionne sur les autres pages mais pas encore sur `index` (testé jusqu'à `1.0.83s`).
+    *   L'OTA `1.0.83t` passe les écouteurs `touchstart`/`touchend` en `capture: true` avec une zone bord gauche élargie à `40px` (`frontend/src/services/components-loader.js`).
+*   **À vérifier / finaliser :** Tester `1.0.83t` sur iPhone XR (et vérifier la présence du log `[DrawerSwipe] close type=...` sur `index`).
+
+---
 *Note technique : Conformément aux directives de sécurité et de simplification, NewKet ne gère pas de système de "Wallet" (portefeuille interne) stockant l'argent des utilisateurs sur la plateforme à long terme. Tous les flux passent directement par le système de paiement et le séquestre.*
