@@ -1707,6 +1707,26 @@ const ComponentLoader = {
                 plugin.update({ showLeft: false, showRight: false }).catch(() => {});
                 window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
                 _showMainMenuNativeClose(activeCloseDrawer);
+                // Re-sync once after drawer slide-in / async data load so trash/checkmark appear without requiring a tap
+                if (activeCloseDrawer.type === 'favorites' || activeCloseDrawer.type === 'notifications') {
+                    logGlass(`drawerOpen type=${activeCloseDrawer.type} initialAction=${actionState} key=${drawerKey}`);
+                    setTimeout(() => {
+                        const stillOpen = getOpenNativeCloseDrawer();
+                        if (!stillOpen || stillOpen.type !== activeCloseDrawer.type) {
+                            logGlass(`drawerResync skip type=${activeCloseDrawer.type} stillOpen=${stillOpen?.type || 'none'}`);
+                            return;
+                        }
+                        const nextActionState = stillOpen.type === 'favorites'
+                            ? (_hasFavoritesItems() ? 'trash' : 'none')
+                            : (_hasUnreadNotifications() ? 'checkmark' : 'none');
+                        const nextKey = `drawer_native_close_${stillOpen.type}_${nextActionState}`;
+                        logGlass(`drawerResync check type=${stillOpen.type} prev=${actionState} next=${nextActionState} changed=${nextKey !== _lastCloseConfigKey}`);
+                        if (nextKey !== _lastCloseConfigKey) {
+                            _lastCloseConfigKey = nextKey;
+                            _showMainMenuNativeClose(stillOpen);
+                        }
+                    }, 220);
+                }
                 return;
             }
             // 🍏 Les modales web, plein écran d'appel et toasts masquent les boutons natifs Liquid Glass sans X natif parasite
