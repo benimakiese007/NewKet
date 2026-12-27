@@ -1198,7 +1198,17 @@ const ComponentLoader = {
         if (isTabBarForbidden) {
             window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
         } else {
-            window.Capacitor?.Plugins?.NativeTabBar?.show?.().catch(() => {});
+            const p = String(path || '/').toLowerCase().replace(/\/+$/, '') || '/';
+            let tabId = '';
+            if (p === '/' || p === '/index' || p === '/index.html') tabId = 'home';
+            else if (p.includes('/catalog') || p.includes('/shops') || p.includes('/shop')) tabId = 'catalog';
+            else if (p.includes('/notifications')) tabId = 'notifications';
+            else if (p.includes('/settings')) tabId = 'account';
+            const tb = window.Capacitor?.Plugins?.NativeTabBar;
+            if (tabId && typeof tb?.setActiveTab === 'function') {
+                tb.setActiveTab({ tabId }).catch(() => {});
+            }
+            tb?.show?.().catch(() => {});
         }
     },
 
