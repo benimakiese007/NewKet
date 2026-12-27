@@ -362,6 +362,7 @@ const SearchManager = {
 
     closeSearchOverlay() {
         this.searchActive = false;
+        this._suggestionsSeq++;
         const overlay = document.getElementById('searchOverlay');
         if (overlay) {
             overlay.classList.remove('active');
@@ -371,7 +372,7 @@ const SearchManager = {
         if (container) {
             container.classList.remove('active');
             container.innerHTML = '';
-            ['position', 'z-index', 'top', 'left', 'right', 'width', 'margin-top'].forEach((prop) => {
+            ['position', 'position-anchor', 'z-index', 'top', 'left', 'right', 'width', 'min-width', 'max-width', 'margin-top', 'display'].forEach((prop) => {
                 container.style.removeProperty(prop);
             });
         }
@@ -405,6 +406,7 @@ const SearchManager = {
     },
 
     async showRecentAndPopular(container) {
+        const seq = ++this._suggestionsSeq;
         const recent = this.getRecentSearches();
 
         let html = '';
@@ -488,6 +490,9 @@ const SearchManager = {
         } catch (e) {
             console.error('[NewKet] Failed to fetch popular products:', e);
         }
+
+        // Abort rendering if the search overlay was closed while fetching
+        if (!this.searchActive || seq !== this._suggestionsSeq) return;
 
         container.innerHTML = html;
         container.classList.add('active');

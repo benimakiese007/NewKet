@@ -890,9 +890,14 @@ const ComponentLoader = {
                 if (open) {
                     setTimeout(() => document.getElementById('searchInput')?.focus(), 60);
                 } else {
+                    document.getElementById('searchInput')?.blur();
                     window.SearchManager?.closeSearchOverlay?.();
                     const ss = document.getElementById('searchSuggestions');
-                    if (ss) { ss.classList.remove('active'); ss.innerHTML = ''; }
+                    if (ss) {
+                        ss.classList.remove('active');
+                        ss.innerHTML = '';
+                        ss.style.display = '';
+                    }
                 }
             };
 
