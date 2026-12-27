@@ -921,18 +921,20 @@ const ComponentLoader = {
         // Hides mobile search when clicking or touching outside (fixes iOS delegation bug)
         const hideSearchIfOutside = (e) => {
             const searchContainer = document.getElementById('mobileSearchContainer');
+            const suggestionsEl = document.getElementById('searchSuggestions');
             const bottomSearchBtn = document.getElementById('bottomNavSearchBtn');
             const headerSearchBtn = document.getElementById('mobileHeaderSearchBtn');
             
             if (searchContainer && window.innerWidth <= 1023) {
                 // If it's currently visible
                 if (!searchContainer.classList.contains('user-hidden-on-mobile')) {
-                    // And the click/touch was outside the container and outside any search toggle buttons
-                    const clickedContainer = searchContainer.contains(e.target);
+                    // And the click/touch was outside the container, suggestions dropdown, and search toggle buttons
+                    const clickedContainer = searchContainer.contains(e.target) || !!e.target.closest?.('#mobileSearchContainer, .search-bar, #searchInput');
+                    const clickedSuggestions = suggestionsEl && suggestionsEl.contains(e.target);
                     const clickedBottomBtn = bottomSearchBtn && bottomSearchBtn.contains(e.target);
                     const clickedHeaderBtn = headerSearchBtn && headerSearchBtn.contains(e.target);
 
-                    if (!clickedContainer && !clickedBottomBtn && !clickedHeaderBtn) {
+                    if (!clickedContainer && !clickedSuggestions && !clickedBottomBtn && !clickedHeaderBtn) {
                         document.body.classList.remove('web-search-open');
                         searchContainer.classList.add('user-hidden-on-mobile');
                         window.SearchManager?.closeSearchOverlay?.();
