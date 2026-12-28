@@ -7,6 +7,8 @@
  *   - Sur Web/PWA : Mode dégradé sécurisé (no-op avec logs clairs)
  */
 
+import { BackgroundLocationHub } from './background-location-hub.js';
+
 const STORAGE_KEY_LOGS = 'newket_native_diag_logs';
 const MAX_LOCAL_LOGS = 40;
 
@@ -335,6 +337,14 @@ class LiveOrderTrackerService {
         const mapping = activeDict[rawStatus] || activeDict['PROCESSING'] || STEP_MAPPING[rawStatus] || STEP_MAPPING['PROCESSING'];
 
         const orderId = String(order.id);
+        const trackingRole = isVendorRole ? 'vendor' : 'customer';
+
+        // Synchroniser le hub GPS arrière-plan (indépendant de la modale)
+        if (rawStatus === 'IN_DELIVERY' || rawStatus === 'SHIPPED') {
+            BackgroundLocationHub.startOrder(orderId, trackingRole);
+        } else if (rawStatus === 'DELIVERED' || rawStatus === 'COMPLETED' || rawStatus === 'CANCELLED' || rawStatus === 'REFUNDED') {
+            BackgroundLocationHub.stopOrder(orderId);
+        }
         const orderNumber = isVendorRole 
             ? (order.order_number ? `Vente ${order.order_number}` : `#VENTE-${orderId.slice(0, 6).toUpperCase()}`)
             : (order.order_number || `#NK-${orderId.slice(0, 6).toUpperCase()}`);
@@ -447,6 +457,12 @@ class LiveOrderTrackerService {
      * @param {string} orderId
      */
     async stopTracking(orderId) {
+        if (orderId) {
+            BackgroundLocationHub.stopOrder(String(orderId));
+        } else {
+            BackgroundLocationHub.stopAll();
+        }
+
         await this.init();
 
         if (!this.isNative) {

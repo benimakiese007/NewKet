@@ -146,6 +146,16 @@
             this._buildUI();
             this._loadChatHistory();
             this._initMap(initialCustomerCoords);
+            if (this.channel && this._channelOrderId !== this.orderId) {
+                try {
+                    const client = window.supabaseClient || (window.Supabase && window.Supabase.client);
+                    if (client && typeof client.removeChannel === 'function') {
+                        client.removeChannel(this.channel);
+                    }
+                } catch (e) {}
+                this.channel = null;
+                this._channelOrderId = null;
+            }
             if (!this.channel) {
                 this._initRealtime();
             }
@@ -425,6 +435,7 @@
             }
 
             const channelName = `order-tracking:${this.orderId}`;
+            this._channelOrderId = this.orderId;
             this.channel = client.channel(channelName, {
                 config: { broadcast: { self: false } }
             });
@@ -2132,6 +2143,8 @@
             this.peerLocation = { lat: data.lat, lng: data.lng };
             this.lastPeerUpdate = Date.now();
 
+            if (!this.map || !window.L) return;
+
             const targetRole = this.role === 'vendor' ? 'customer' : 'vendor';
             const icon = targetRole === 'vendor' ? this.vendorIcon : this.customerIcon;
 
@@ -2386,6 +2399,7 @@
                     }
                 } catch (e) {}
                 this.channel = null;
+                this._channelOrderId = null;
             }
 
             if (this.wakeLock) {
@@ -2407,6 +2421,14 @@
                     this.map.remove();
                 } catch (e) {}
                 this.map = null;
+            }
+
+            this.markers = { vendor: null, customer: null };
+            this.myLocation = null;
+            this.peerLocation = null;
+            this.lastPeerUpdate = null;
+            if (this.renderedMessageKeys) {
+                this.renderedMessageKeys.clear();
             }
 
             if (this.dom.container) {

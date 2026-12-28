@@ -142,6 +142,7 @@
 		<string>remote-notification</string>
 		<string>audio</string>
 		<string>voip</string>
+		<string>location</string>
 	</array>
 </dict>
 </plist>

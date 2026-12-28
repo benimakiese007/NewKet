@@ -1,3 +1,5 @@
+import { getApiBaseUrl, isNativeCapacitor } from './api-client.js';
+
 const BehaviorTracking = {
     _initialized: false,
     _heartbeatTimer: null,
@@ -40,6 +42,7 @@ const BehaviorTracking = {
 
     async _maybeDisableInDevIfApiDown() {
         try {
+            if (isNativeCapacitor()) return;
             const isLocal = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '');
             if (isLocal) {
                 this._analyticsDisabled = true;
@@ -402,7 +405,7 @@ const BehaviorTracking = {
             if (this._queue.length === 0) return;
 
             const batch = this._queue.splice(0, 25);
-            const url = '/api/analytics/events/batch';
+            const url = `${getApiBaseUrl()}/analytics/events/batch`;
             const data = JSON.stringify({ events: batch });
 
             if (navigator.sendBeacon) {
