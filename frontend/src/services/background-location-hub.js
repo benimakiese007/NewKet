@@ -304,11 +304,22 @@ class BackgroundLocationHubService {
         this._mode = 'idle';
 
         if (this._nativeWatcherId != null) {
+            const idToRemove = this._nativeWatcherId;
+            this._nativeWatcherId = null;
             const nativeBg = this._getNativeBackgroundPlugin();
             if (nativeBg && typeof nativeBg.removeWatcher === 'function') {
-                nativeBg.removeWatcher({ id: this._nativeWatcherId }).catch(() => {});
+                console.info(`[TRACKING][Hub] Arrêt watcher natif id=${idToRemove}`);
+                try {
+                    const res = nativeBg.removeWatcher({ id: idToRemove });
+                    if (res && typeof res.catch === 'function') {
+                        res.catch((err) => {
+                            console.warn('[TRACKING][Hub] Erreur removeWatcher:', err?.message || err);
+                        });
+                    }
+                } catch (err) {
+                    console.warn('[TRACKING][Hub] Exception removeWatcher:', err?.message || err);
+                }
             }
-            this._nativeWatcherId = null;
         }
 
         if (this._watchId != null && 'geolocation' in navigator) {
