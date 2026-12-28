@@ -25,6 +25,8 @@ class BackgroundLocationHubService {
         this._nativeWatcherId = null;
         this._heartbeatTimer = null;
         this._isRunning = false;
+        this._mode = 'idle'; // 'idle' | 'native' | 'web'
+        this._lastError = null;
         this._listeners = new Set();
 
         this._restoreFromStorage();
@@ -144,6 +146,23 @@ class BackgroundLocationHubService {
     }
 
     /**
+     * Diagnostic rapide pour le panneau debug (mode actif, plugin dispo, dernière erreur).
+     */
+    getDiagnostics() {
+        const nativeBg = this._getNativeBackgroundPlugin();
+        return {
+            isRunning: this._isRunning,
+            mode: this._mode,
+            nativePluginPresent: Boolean(nativeBg && typeof nativeBg.addWatcher === 'function'),
+            nativeWatcherId: this._nativeWatcherId,
+            webWatchId: this._watchId,
+            activeOrderIds: this.getActiveOrderIds(),
+            hasLastLocation: Boolean(this.lastLocation),
+            lastError: this._lastError,
+        };
+    }
+
+    /**
      * Permet à la modale Leaflet de s'abonner aux mises à jour locales de position.
      * @param {(coords: {lat:number,lng:number,accuracy?:number,heading?:number}) => void} cb
      * @returns {() => void} unsubscribe
@@ -194,6 +213,7 @@ class BackgroundLocationHubService {
 
         const nativeBg = this._getNativeBackgroundPlugin();
         if (nativeBg && typeof nativeBg.addWatcher === 'function') {
+            console.info('[BackgroundLocationHub] Démarrage du watcher natif BackgroundGeolocation...');
             nativeBg.addWatcher(
                 {
                     backgroundMessage: 'Votre position est partagée pour la livraison en cours.',
@@ -203,7 +223,12 @@ class BackgroundLocationHubService {
                     distanceFilter: 5,
                 },
                 (location, error) => {
-                    if (error || !location) return;
+                    if (error) {
+                        this._lastError = error?.message || String(error);
+                        console.warn('[BackgroundLocationHub] Erreur watcher natif:', this._lastError);
+                        return;
+                    }
+                    if (!location) return;
                     this._handleLocation({
                         lat: location.latitude,
                         lng: location.longitude,
@@ -213,11 +238,17 @@ class BackgroundLocationHubService {
                 }
             ).then((watcherId) => {
                 this._nativeWatcherId = watcherId;
-            }).catch(() => {
-                // Fallback web si le plugin natif échoue
+                this._mode = 'native';
+                this._lastError = null;
+                console.info('[BackgroundLocationHub] Watcher natif actif (id=' + watcherId + ')');
+            }).catch((err) => {
+                this._lastError = err?.message || String(err);
+                console.warn('[BackgroundLocationHub] Échec addWatcher natif, fallback Web:', this._lastError);
                 this._startWebWatch();
             });
         } else {
+            this._lastError = 'Plugin natif BackgroundGeolocation introuvable';
+            console.info('[BackgroundLocationHub] Plugin natif absent → fallback Web watchPosition');
             this._startWebWatch();
         }
 
@@ -232,6 +263,7 @@ class BackgroundLocationHubService {
 
     _startWebWatch() {
         if (!('geolocation' in navigator) || this._watchId != null) return;
+        this._mode = 'web';
         this._watchId = navigator.geolocation.watchPosition(
             (pos) => {
                 this._handleLocation({
@@ -248,6 +280,7 @@ class BackgroundLocationHubService {
 
     _stopWatcher() {
         this._isRunning = false;
+        this._mode = 'idle';
 
         if (this._nativeWatcherId != null) {
             const nativeBg = this._getNativeBackgroundPlugin();
