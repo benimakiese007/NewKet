@@ -159,6 +159,9 @@
             if (!this.channel) {
                 this._initRealtime();
             }
+            if (window.BackgroundLocationHub && typeof window.BackgroundLocationHub.startOrder === 'function') {
+                window.BackgroundLocationHub.startOrder(this.orderId, this.role);
+            }
             this._startLocationWatch();
             this._requestWakeLock();
             this._startStaleCheck();

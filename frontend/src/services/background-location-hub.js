@@ -43,6 +43,7 @@ class BackgroundLocationHubService {
 
         if (this.activeOrders.has(id)) {
             const entry = this.activeOrders.get(id);
+            entry.role = role === 'customer' ? 'customer' : 'vendor';
             entry.paused = false;
             this._persistToStorage();
             this._ensureWatcherRunning();
