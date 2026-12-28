@@ -219,42 +219,57 @@ class BackgroundLocationHubService {
 
         const nativeBg = this._getNativeBackgroundPlugin();
         if (nativeBg && typeof nativeBg.addWatcher === 'function') {
-            console.info('[BackgroundLocationHub] Démarrage du watcher natif BackgroundGeolocation...');
-            nativeBg.addWatcher(
-                {
-                    backgroundMessage: 'Votre position est partagée pour la livraison en cours.',
-                    backgroundTitle: 'Livraison NewKet en direct',
-                    requestPermissions: true,
-                    stale: false,
-                    distanceFilter: 5,
-                },
-                (location, error) => {
-                    if (error) {
-                        this._lastError = error?.message || String(error);
-                        console.warn('[BackgroundLocationHub] Erreur watcher natif:', this._lastError);
-                        return;
+            console.info('[TRACKING][Hub] Démarrage du watcher natif BackgroundGeolocation...');
+            try {
+                const res = nativeBg.addWatcher(
+                    {
+                        backgroundMessage: 'Votre position est partagée pour la livraison en cours.',
+                        backgroundTitle: 'Livraison NewKet en direct',
+                        requestPermissions: true,
+                        stale: false,
+                        distanceFilter: 5,
+                    },
+                    (location, error) => {
+                        if (error) {
+                            this._lastError = error?.message || String(error);
+                            console.warn('[TRACKING][Hub] Erreur watcher natif:', this._lastError);
+                            return;
+                        }
+                        if (!location) return;
+                        this._handleLocation({
+                            lat: location.latitude,
+                            lng: location.longitude,
+                            accuracy: location.accuracy,
+                            heading: location.bearing,
+                        });
                     }
-                    if (!location) return;
-                    this._handleLocation({
-                        lat: location.latitude,
-                        lng: location.longitude,
-                        accuracy: location.accuracy,
-                        heading: location.bearing,
+                );
+                // Sur iOS Capacitor, addWatcher peut retourner une Promise OU un watcherId directement (ou undefined)
+                if (res && typeof res.then === 'function') {
+                    res.then((watcherId) => {
+                        this._nativeWatcherId = watcherId;
+                        this._mode = 'native';
+                        this._lastError = null;
+                        console.info('[TRACKING][Hub] Watcher natif actif (async id=' + watcherId + ')');
+                    }).catch((err) => {
+                        this._lastError = err?.message || String(err);
+                        console.warn('[TRACKING][Hub] Échec addWatcher natif, fallback Web:', this._lastError);
+                        this._startWebWatch();
                     });
+                } else {
+                    this._nativeWatcherId = res || 'native-active';
+                    this._mode = 'native';
+                    this._lastError = null;
+                    console.info('[TRACKING][Hub] Watcher natif actif (sync id=' + this._nativeWatcherId + ')');
                 }
-            ).then((watcherId) => {
-                this._nativeWatcherId = watcherId;
-                this._mode = 'native';
-                this._lastError = null;
-                console.info('[BackgroundLocationHub] Watcher natif actif (id=' + watcherId + ')');
-            }).catch((err) => {
+            } catch (err) {
                 this._lastError = err?.message || String(err);
-                console.warn('[BackgroundLocationHub] Échec addWatcher natif, fallback Web:', this._lastError);
+                console.warn('[TRACKING][Hub] Exception addWatcher natif, fallback Web:', this._lastError);
                 this._startWebWatch();
-            });
+            }
         } else {
             this._lastError = 'Plugin natif BackgroundGeolocation introuvable';
-            console.info('[BackgroundLocationHub] Plugin natif absent → fallback Web watchPosition');
+            console.info('[TRACKING][Hub] Plugin natif absent → fallback Web watchPosition');
             this._startWebWatch();
         }
 
