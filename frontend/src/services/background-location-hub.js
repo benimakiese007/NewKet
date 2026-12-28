@@ -45,17 +45,20 @@ class BackgroundLocationHubService {
             const entry = this.activeOrders.get(id);
             entry.role = role === 'customer' ? 'customer' : 'vendor';
             entry.paused = false;
+            console.info(`[TRACKING][Hub] startOrder (existante) id=${id} role=${entry.role} mode=${this._mode}`);
             this._persistToStorage();
             this._ensureWatcherRunning();
             return true;
         }
 
         const channel = this._createChannel(id);
+        const normalizedRole = role === 'customer' ? 'customer' : 'vendor';
         this.activeOrders.set(id, {
-            role: role === 'customer' ? 'customer' : 'vendor',
+            role: normalizedRole,
             channel,
             paused: false,
         });
+        console.info(`[TRACKING][Hub] startOrder (nouvelle) id=${id} role=${normalizedRole} total=${this.activeOrders.size}`);
 
         this._persistToStorage();
         this._ensureWatcherRunning();
@@ -195,7 +198,9 @@ class BackgroundLocationHubService {
         const channel = client.channel(`order-tracking:${orderId}`, {
             config: { broadcast: { self: false } },
         });
-        channel.subscribe();
+        channel.subscribe((status) => {
+            console.info(`[TRACKING][Hub] channel order-tracking:${orderId} status=${status}`);
+        });
         return channel;
     }
 
@@ -326,6 +331,7 @@ class BackgroundLocationHubService {
             // Si la modale a fermé/supprimé le canal partagé via removeChannel(), on le recrée automatiquement
             const state = entry.channel?.state;
             if (!entry.channel || state === 'closed' || state === 'errored') {
+                console.warn(`[TRACKING][Hub] recréation canal id=${orderId} (state=${state})`);
                 entry.channel = this._createChannel(orderId);
             }
             if (!entry.channel) continue;
@@ -341,7 +347,11 @@ class BackgroundLocationHubService {
                     session_token: sessionToken,
                     timestamp: Date.now(),
                 },
-            }).catch(() => {});
+            }).then((res) => {
+                console.info(`[TRACKING][Hub] broadcast id=${orderId} role=${entry.role} state=${entry.channel?.state} res=${res} lat=${coords.lat.toFixed(5)} lng=${coords.lng.toFixed(5)}`);
+            }).catch((err) => {
+                console.warn(`[TRACKING][Hub] broadcast ERREUR id=${orderId}:`, err?.message || err);
+            });
         }
     }
 

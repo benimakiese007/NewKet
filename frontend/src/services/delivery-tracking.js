@@ -162,6 +162,7 @@
             if (window.BackgroundLocationHub && typeof window.BackgroundLocationHub.startOrder === 'function') {
                 window.BackgroundLocationHub.startOrder(this.orderId, this.role);
             }
+            console.info(`[TRACKING][Modal] start id=${this.orderId} role=${this.role} channelState=${this.channel?.state}`);
             this._startLocationWatch();
             this._requestWakeLock();
             this._startStaleCheck();
@@ -2131,7 +2132,11 @@
          * Handle incoming location update from the other party.
          */
         _handlePeerUpdate(data) {
-            if (!data || data.role === this.role) return;
+            if (!data || data.role === this.role) {
+                console.info(`[TRACKING][Modal] peer IGNORÉ (role=${data?.role} vs myRole=${this.role})`);
+                return;
+            }
+            console.info(`[TRACKING][Modal] peer REÇU role=${data.role} lat=${Number(data.lat).toFixed(5)} lng=${Number(data.lng).toFixed(5)} hasMap=${Boolean(this.map)}`);
 
             // Filtrage session unique (ignorer un ancien appareil si un token plus récent est connu)
             if (data.session_token) {
@@ -2399,6 +2404,7 @@
                 this._channelOrderId &&
                 window.BackgroundLocationHub?.activeOrders?.has?.(String(this._channelOrderId))
             );
+            console.info(`[TRACKING][Modal] destroy id=${this._channelOrderId} bgActive=${bgActive} isCallActive=${isCallActive}`);
             if (this.channel && (!isCallActive || forceCallHangup) && !bgActive) {
                 try {
                     const client = window.supabaseClient || (window.Supabase && window.Supabase.client);
