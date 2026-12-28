@@ -319,8 +319,16 @@ class BackgroundLocationHubService {
             try { return sessionStorage.getItem('newket_session_token') || null; } catch (_) { return null; }
         })();
 
-        for (const [, entry] of this.activeOrders.entries()) {
-            if (entry.paused || !entry.channel) continue;
+        for (const [orderId, entry] of this.activeOrders.entries()) {
+            if (entry.paused) continue;
+
+            // Si la modale a fermé/supprimé le canal partagé via removeChannel(), on le recrée automatiquement
+            const state = entry.channel?.state;
+            if (!entry.channel || state === 'closed' || state === 'errored') {
+                entry.channel = this._createChannel(orderId);
+            }
+            if (!entry.channel) continue;
+
             entry.channel.send({
                 type: 'broadcast',
                 event: 'location-update',

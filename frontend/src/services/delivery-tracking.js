@@ -2391,13 +2391,21 @@
             }
 
             // Ne fermer le canal Realtime que si aucun appel n'est actif
-            if (this.channel && (!isCallActive || forceCallHangup)) {
+            // et que BackgroundLocationHub ne suit pas déjà cette commande.
+            const bgActive = Boolean(
+                this._channelOrderId &&
+                window.BackgroundLocationHub?.activeOrders?.has?.(String(this._channelOrderId))
+            );
+            if (this.channel && (!isCallActive || forceCallHangup) && !bgActive) {
                 try {
                     const client = window.supabaseClient || (window.Supabase && window.Supabase.client);
                     if (client && typeof client.removeChannel === 'function') {
                         client.removeChannel(this.channel);
                     }
                 } catch (e) {}
+                this.channel = null;
+                this._channelOrderId = null;
+            } else if (bgActive) {
                 this.channel = null;
                 this._channelOrderId = null;
             }
