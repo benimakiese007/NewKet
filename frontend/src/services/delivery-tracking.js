@@ -1529,9 +1529,16 @@
             try {
                 const sessionData = await window.supabaseClient?.auth?.getSession();
                 const token = sessionData?.data?.session?.access_token;
-                if (!token || !this.peerUserId) return;
+                if (!token) {
+                    console.warn('[DeliveryTracker] Push chat ignoré : aucun token de session.');
+                    return;
+                }
+                if (!this.peerUserId) {
+                    console.warn('[DeliveryTracker] Push chat ignoré : peerUserId manquant pour la commande', this.orderId);
+                    return;
+                }
 
-                fetch(_getApiUrl('/api/push/chat-message'), {
+                const res = await fetch(_getApiUrl('/api/push/chat-message'), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1546,8 +1553,16 @@
                         duration,
                         order_id: this.orderId
                     })
-                }).catch(() => {});
-            } catch (_) {}
+                });
+                const result = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    console.warn('[DeliveryTracker] Push chat HTTP error:', res.status, result);
+                } else {
+                    console.log('[DeliveryTracker] Push chat envoyé:', result);
+                }
+            } catch (err) {
+                console.warn('[DeliveryTracker] Push chat exception:', err?.message || err);
+            }
         }
 
 

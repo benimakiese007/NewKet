@@ -165,6 +165,13 @@ async function _revokeInvalidToken(token) {
  * @returns {{ success: boolean, token: string }}
  */
 async function _sendToToken(token, payload) {
+    // Garde-fou : détecter un token APNs brut (64 caractères hexadécimaux)
+    // envoyé par erreur à la place d'un token FCM sur iOS.
+    if (typeof token === 'string' && /^[a-f0-9]{64}$/i.test(token)) {
+        console.warn('[FCM] Token APNs brut détecté (64 hex) au lieu d\'un token FCM. FirebaseMessaging doit être configuré sur iOS (AppDelegate.swift + GoogleService-Info.plist).');
+        return { success: false, token };
+    }
+
     const messaging = getMessaging(firebaseApp);
 
     const isDataOnly = Boolean(payload.dataOnly);

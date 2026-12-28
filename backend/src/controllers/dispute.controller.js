@@ -1,5 +1,7 @@
 import { supabaseAdmin } from '../config/supabase.js';
 import EmailService from '../services/emailService.js';
+import FcmService from '../services/fcmService.js';
+import WebPushService from '../services/webPushService.js';
 import {
     DEFAULT_REFUND_NK_POLICY,
     computeDisputeRefundBreakdown,
@@ -640,6 +642,35 @@ export const createDispute = async (req, res, next) => {
             }
         }
 
+        // Push FCM & Web Push au vendeur (non bloquant)
+        if (order.vendor_id) {
+            const shortOrderId = String(order.id).substring(0, 8);
+            const title = '⚠️ Nouveau litige ouvert';
+            const body = `Un litige a été ouvert sur la commande #${shortOrderId} (${reason}).`;
+            const url = `/vendor-dashboard#disputes?order_id=${encodeURIComponent(order.id)}`;
+            const jobs = [];
+            if (FcmService.isConfigured()) {
+                jobs.push(FcmService.sendGeneral({
+                    targetUserId: order.vendor_id,
+                    title,
+                    body,
+                    url,
+                    type: 'dispute-opened'
+                }));
+            }
+            if (WebPushService.isConfigured()) {
+                jobs.push(WebPushService.sendForNotification({
+                    user_id: order.vendor_id,
+                    target_role: 'supplier',
+                    title,
+                    message: body,
+                    url,
+                    type: 'push-only:dispute-opened'
+                }));
+            }
+            await Promise.allSettled(jobs);
+        }
+
         const finalDispute = await getDisputeOrNull(dispute.id);
         return res.status(201).json({
             success: true,
@@ -1210,6 +1241,35 @@ export const rejectDispute = async (req, res, next) => {
             }
         } catch (emailError) {
             console.warn('[rejectDispute] Email notifications failed:', emailError.message);
+        }
+
+        // Push FCM & Web Push acheteur & vendeur (non bloquant)
+        if (FcmService.isConfigured() || WebPushService.isConfigured()) {
+            const shortOrderId = String(order.id).substring(0, 8);
+            const pushJobs = [];
+            if (dispute.customer_id) {
+                const title = 'Litige rejeté';
+                const body = `Votre litige sur la commande #${shortOrderId} a été rejeté.`;
+                const url = `/customer-dashboard#disputes?order_id=${encodeURIComponent(order.id)}`;
+                if (FcmService.isConfigured()) {
+                    pushJobs.push(FcmService.sendGeneral({ targetUserId: dispute.customer_id, title, body, url, type: 'dispute-rejected' }));
+                }
+                if (WebPushService.isConfigured()) {
+                    pushJobs.push(WebPushService.sendForNotification({ user_id: dispute.customer_id, target_role: 'customer', title, message: body, url, type: 'push-only:dispute-rejected' }));
+                }
+            }
+            if (dispute.vendor_id) {
+                const title = 'Litige rejeté — fonds libérés';
+                const body = `Le litige sur la commande #${shortOrderId} a été rejeté. Les fonds sont libérés.`;
+                const url = `/vendor-dashboard#disputes?order_id=${encodeURIComponent(order.id)}`;
+                if (FcmService.isConfigured()) {
+                    pushJobs.push(FcmService.sendGeneral({ targetUserId: dispute.vendor_id, title, body, url, type: 'dispute-rejected' }));
+                }
+                if (WebPushService.isConfigured()) {
+                    pushJobs.push(WebPushService.sendForNotification({ user_id: dispute.vendor_id, target_role: 'supplier', title, message: body, url, type: 'push-only:dispute-rejected' }));
+                }
+            }
+            await Promise.allSettled(pushJobs);
         }
 
         return res.status(200).json({
