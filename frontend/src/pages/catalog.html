@@ -986,8 +986,9 @@
                 products.sort((a, b) => a.price - b.price);
             } else if (sortBy === 'price-desc') {
                 products.sort((a, b) => b.price - a.price);
-            } else if (sortBy === 'newest') {
-                products.sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0));
+            } else {
+                // Aligner sur Supabase (created_at DESC) pour éviter que l'ordre ne saute après le fetch
+                products.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
             }
 
             return products;
@@ -1399,8 +1400,8 @@
                     allProducts.sort((a, b) => a.price - b.price);
                 } else if (sortBy === 'price-desc') {
                     allProducts.sort((a, b) => b.price - a.price);
-                } else if (sortBy === 'newest') {
-                    allProducts.sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0));
+                } else {
+                    allProducts.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
                 }
 
                 products = allProducts.slice(from, to + 1);
