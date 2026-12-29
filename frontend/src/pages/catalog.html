@@ -830,18 +830,6 @@
                 });
             }
 
-            document.querySelectorAll('.category-filter').forEach(cb => {
-                cb.addEventListener('change', () => renderCatalog());
-            });
-
-            document.querySelectorAll('.condition-filter').forEach(cb => {
-                cb.addEventListener('change', () => renderCatalog());
-            });
-
-            document.querySelectorAll('.rating-filter').forEach(rb => {
-                rb.addEventListener('change', () => renderCatalog());
-            });
-
             document.querySelectorAll('.promo-filter').forEach(cb => {
                 cb.addEventListener('change', () => renderCatalog());
             });
@@ -851,9 +839,16 @@
 
             initializePriceSlider();
 
-            // Re-render when currency changes or products update
+            // Re-render when currency changes
             window.addEventListener('currencyChanged', () => renderCatalog());
-            window.addEventListener('productsUpdated', () => renderCatalog());
+            // Éviter de relancer tout le cycle Catalogue (skeleton + re-fetch) à chaque
+            // événement productsUpdated émis par ProductManager pendant ou après le chargement.
+            window.addEventListener('productsUpdated', () => {
+                if (isVisualSearch || window._isFetchingCatalog || catalogPage > 0) return;
+                const grid = document.getElementById('catalog-grid');
+                if (grid && grid.querySelector('[data-product-id]')) return;
+                renderCatalog();
+            });
 
             // Instant filter on search input
             // ✅ Fix: debounce créé UNE SEULE FOIS (évite de le recréer à chaque frappe)
@@ -1179,28 +1174,31 @@
                 // ✅ Optimistic local-first: si on a un query texte et un cache local,
                 // on affiche les résultats locaux IMMÉDIATEMENT sans skeleton,
                 // Supabase remplace ensuite avec les vrais résultats en arrière-plan.
+                const hasRenderedCards = Boolean(grid && grid.querySelector('[data-product-id]'));
                 const localCache = getCachedCatalogProducts();
-                if (localCache.length > 0 && !isVisualSearch && activeCategories.length === 0 && !activePromo && activeRating === 0) {
-                    const localState = getCatalogQueryState();
-                    const localFiltered = filterCatalogProducts(localCache, localState);
-                    if (localFiltered.length > 0) {
-                        const localHTML = localFiltered.slice(0, CATALOG_PAGE_SIZE).map((p, idx) =>
-                            window.buildProductCardHTML(p, {
-                                animationClass: 'animate-fade-in',
-                                delay: `${idx * 0.02}s`,
-                                imageLoading: idx < 4 ? 'eager' : 'lazy',
-                            })
-                        ).join('');
-                        grid.innerHTML = localHTML;
-                        if (window.initLazyImages) window.initLazyImages(grid);
+                if (!hasRenderedCards) {
+                    if (localCache.length > 0 && !isVisualSearch && activeCategories.length === 0 && !activePromo && activeRating === 0) {
+                        const localState = getCatalogQueryState();
+                        const localFiltered = filterCatalogProducts(localCache, localState);
+                        if (localFiltered.length > 0) {
+                            const localHTML = localFiltered.slice(0, CATALOG_PAGE_SIZE).map((p, idx) =>
+                                window.buildProductCardHTML(p, {
+                                    animationClass: 'animate-fade-in',
+                                    delay: `${idx * 0.02}s`,
+                                    imageLoading: idx < 4 ? 'eager' : 'lazy',
+                                })
+                            ).join('');
+                            grid.innerHTML = localHTML;
+                            if (window.initLazyImages) window.initLazyImages(grid);
+                        } else {
+                            grid.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center py-20 text-slate-400">
+                                <iconify-icon icon="solar:magnifer-zoom-out-linear" width="48" class="mb-4 text-slate-200"></iconify-icon>
+                                <p class="text-sm font-bold">Aucun résultat pour "<span class="text-slate-700">${query}</span>"</p>
+                            </div>`;
+                        }
                     } else {
-                        grid.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center py-20 text-slate-400">
-                            <iconify-icon icon="solar:magnifer-zoom-out-linear" width="48" class="mb-4 text-slate-200"></iconify-icon>
-                            <p class="text-sm font-bold">Aucun résultat pour "<span class="text-slate-700">${query}</span>"</p>
-                        </div>`;
+                        grid.innerHTML = (typeof window.buildSkeletonCardHTML === 'function') ? window.buildSkeletonCardHTML(12) : '';
                     }
-                } else {
-                    grid.innerHTML = (typeof window.buildSkeletonCardHTML === 'function') ? window.buildSkeletonCardHTML(12) : '';
                 }
                 catalogPage = 0;
                 catalogHasMore = true;
