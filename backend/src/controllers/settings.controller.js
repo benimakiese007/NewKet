@@ -138,19 +138,23 @@ export const getSettings = async (req, res, next) => {
 
 export const saveSettings = async (req, res, next) => {
     try {
-        const unlockToken = req.headers['x-settings-unlock-token'] || req.body?.settings_unlock_token || '';
-        const tokenPayload = verifySettingsToken(String(unlockToken), 'settings_unlock');
-        const currentAdminId = String(req.user?.id || 'admin');
-        if (!tokenPayload || String(tokenPayload.adminId || '') !== currentAdminId) {
-            return res.status(403).json({
-                success: false,
-                code: 'SETTINGS_OTP_REQUIRED',
-                email: SETTINGS_OTP_RECIPIENT,
-                error: `Code de vérification requis (envoyé à ${SETTINGS_OTP_RECIPIENT}) avant toute modification.`
-            });
-        }
+        const config = req.body || {};
+        const bodyKeys = Object.keys(config).filter((k) => !['id', 'settings_unlock_token'].includes(k));
+        const isDebugModeOnly = bodyKeys.length > 0 && bodyKeys.every((k) => k === 'debugMode' || k === 'debug_mode');
 
-        const config = req.body;
+        if (!isDebugModeOnly) {
+            const unlockToken = req.headers['x-settings-unlock-token'] || config?.settings_unlock_token || '';
+            const tokenPayload = verifySettingsToken(String(unlockToken), 'settings_unlock');
+            const currentAdminId = String(req.user?.id || 'admin');
+            if (!tokenPayload || String(tokenPayload.adminId || '') !== currentAdminId) {
+                return res.status(403).json({
+                    success: false,
+                    code: 'SETTINGS_OTP_REQUIRED',
+                    email: SETTINGS_OTP_RECIPIENT,
+                    error: `Code de vérification requis (envoyé à ${SETTINGS_OTP_RECIPIENT}) avant toute modification.`
+                });
+            }
+        }
         
         const { data: existingRows, error: fetchError } = await supabaseAdmin
             .from('settings')
@@ -184,19 +188,33 @@ export const saveSettings = async (req, res, next) => {
         setIfColExists('currency_symbol', config.currencySymbol);
         setIfColExists('maintenanceMode', config.maintenanceMode);
         setIfColExists('maintenance_mode', config.maintenanceMode);
-        if (config.debugMode !== undefined) {
-            setIfColExists('debugMode', Boolean(config.debugMode));
-            setIfColExists('debug_mode', Boolean(config.debugMode));
+        const incomingDebugMode = config.debugMode !== undefined ? config.debugMode : config.debug_mode;
+        if (incomingDebugMode !== undefined) {
+            setIfColExists('debugMode', Boolean(incomingDebugMode));
+            setIfColExists('debug_mode', Boolean(incomingDebugMode));
         }
         setIfColExists('adminEmails', adminEmails);
         setIfColExists('admin_emails', adminEmails);
 
-        const socialLinks = getSocialLinks(config);
-        setIfColExists('socialLinks', socialLinks);
-        setIfColExists('instagram_link', socialLinks.instagram);
-        setIfColExists('facebook_link', socialLinks.facebook);
-        setIfColExists('twitter_link', socialLinks.x);
-        setIfColExists('linkedin_link', socialLinks.linkedin);
+        const hasSocialLinksInput = config.socialLinks !== undefined
+            || config.instagram_link !== undefined
+            || config.facebook_link !== undefined
+            || config.twitter_link !== undefined
+            || config.linkedin_link !== undefined
+            || config.instagram !== undefined
+            || config.facebook !== undefined
+            || config.twitter !== undefined
+            || config.x !== undefined
+            || config.linkedin !== undefined;
+
+        if (hasSocialLinksInput) {
+            const socialLinks = getSocialLinks(config);
+            setIfColExists('socialLinks', socialLinks);
+            setIfColExists('instagram_link', socialLinks.instagram);
+            setIfColExists('facebook_link', socialLinks.facebook);
+            setIfColExists('twitter_link', socialLinks.x);
+            setIfColExists('linkedin_link', socialLinks.linkedin);
+        }
 
         setIfColExists('shippingFee', config.shippingFee);
         setIfColExists('shipping_fee', config.shippingFee);

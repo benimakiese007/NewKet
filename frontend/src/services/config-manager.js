@@ -476,12 +476,16 @@ const ConfigManager = {
                     }
 
                     try {
-                        let unlockToken = options.unlockToken || '';
-                        if (!unlockToken) {
+                        const isPartial = Boolean(options.partial);
+                        const requestPayload = isPartial
+                            ? { id: payload.id, ...newConfig }
+                            : payload;
+                        let unlockToken = isPartial ? '' : (options.unlockToken || '');
+                        if (!isPartial && !unlockToken) {
                             try { unlockToken = sessionStorage.getItem('nk_settings_unlock_token') || ''; } catch (_) {}
                         }
                         await window.ApiClient.put('/settings', {
-                            ...payload,
+                            ...requestPayload,
                             ...(unlockToken ? { settings_unlock_token: unlockToken } : {})
                         }, {
                             suppressToast: true,
