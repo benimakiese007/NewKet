@@ -324,15 +324,18 @@ public final class NativeTabCoordinator: ObservableObject {
                 self.onTabSelected(id: "home")
 
             case "cart", "panier", "achat":
-                if self.tabs.contains(where: { $0.id == "cart" }) {
-                    self.selectedTabId = "cart"
-                    self.plugin?.notifyTabChanged(tabId: "cart")
-                }
                 let js = """
                 (function() {
-                    if (!window.location.pathname.includes('achat.html')) {
-                        window.location.href = '/src/pages/achat.html';
+                    function tryOpenCart(attempt) {
+                        if (window.CartManager && typeof window.CartManager.toggleCartUI === 'function') {
+                            window.CartManager.toggleCartUI();
+                        } else if (window.DrawersManager && typeof window.DrawersManager.openCart === 'function') {
+                            window.DrawersManager.openCart();
+                        } else if (attempt < 10) {
+                            setTimeout(function() { tryOpenCart(attempt + 1); }, 300);
+                        }
                     }
+                    tryOpenCart(0);
                 })();
                 """
                 self.bridgeVC?.bridge?.webView?.evaluateJavaScript(js, completionHandler: nil)
