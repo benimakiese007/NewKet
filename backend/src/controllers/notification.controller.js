@@ -270,3 +270,74 @@ export const clearNotifications = async (req, res, next) => {
         next(err);
     }
 };
+
+/**
+ * Retourne la liste des utilisateurs éligibles aux notifications push
+ * (Mobile FCM via users.fcm_token et Web/PWA via push_subscriptions actifs).
+ */
+export const getPushSubscribers = async (req, res, next) => {
+    try {
+        const [{ data: fcmUsers, error: fcmErr }, { data: webSubs, error: webErr }] = await Promise.all([
+            supabaseAdmin
+                .from('users')
+                .select('id, name, email, role, fcm_token')
+                .not('fcm_token', 'is', null),
+            supabaseAdmin
+                .from('push_subscriptions')
+                .select('user_id, user_email, user_role, endpoint')
+                .is('revoked_at', null)
+        ]);
+
+        if (fcmErr) throw fcmErr;
+        if (webErr) throw webErr;
+
+        const map = new Map();
+
+        const getKey = (id, email) => id ? `id:${id}` : `email:${String(email || '').toLowerCase()}`;
+
+        for (const u of (fcmUsers || [])) {
+            if (!u.fcm_token) continue;
+            const key = getKey(u.id, u.email);
+            const existing = map.get(key) || {
+                id: u.id || null,
+                name: u.name || 'Utilisateur',
+                email: u.email || '',
+                role: u.role || 'customer',
+                platforms: []
+            };
+            if (!existing.platforms.includes('fcm')) existing.platforms.push('fcm');
+            map.set(key, existing);
+        }
+
+        const uniqueWebEndpoints = new Set();
+        for (const s of (webSubs || [])) {
+            if (s.endpoint) uniqueWebEndpoints.add(s.endpoint);
+            const key = getKey(s.user_id, s.user_email);
+            const existing = map.get(key) || {
+                id: s.user_id || null,
+                name: 'Utilisateur Web',
+                email: s.user_email || '',
+                role: s.user_role || 'customer',
+                platforms: []
+            };
+            if (!existing.platforms.includes('web')) existing.platforms.push('web');
+            map.set(key, existing);
+        }
+
+        const subscribers = Array.from(map.values()).sort((a, b) =>
+            (a.name || a.email).localeCompare(b.name || b.email, 'fr')
+        );
+
+        res.json({
+            counts: {
+                total: subscribers.length,
+                fcm: (fcmUsers || []).filter((u) => Boolean(u.fcm_token)).length,
+                web: uniqueWebEndpoints.size
+            },
+            subscribers
+        });
+    } catch (err) {
+        console.error('Erreur getPushSubscribers:', err);
+        next(err);
+    }
+};

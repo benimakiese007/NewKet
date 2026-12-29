@@ -163,6 +163,30 @@
                 </div>
             </div>
 
+            <!-- Collapsible Push Subscribers -->
+            <div class="glass-panel overflow-hidden">
+                <button type="button" id="pushSubscribersToggle" onclick="togglePushSubscribers()"
+                    class="w-full px-6 py-4 flex items-center justify-between gap-4 hover:bg-gray-50 transition-colors text-left"
+                    aria-expanded="false" aria-controls="pushSubscribersBody">
+                    <div class="flex flex-wrap items-center gap-3 min-w-0">
+                        <span class="font-bold text-gray-900 flex items-center gap-2">
+                            <iconify-icon icon="solar:bell-bing-bold-duotone" width="20" class="text-emerald-500"></iconify-icon>
+                            Appareils éligibles aux push
+                        </span>
+                        <span id="pushCountTotal" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-gray-100 text-gray-700">—</span>
+                        <span id="pushCountFcm" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Mobile (FCM): —</span>
+                        <span id="pushCountWeb" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">Web / PWA: —</span>
+                    </div>
+                    <iconify-icon id="pushSubscribersChevron" icon="solar:alt-arrow-down-bold" width="18"
+                        class="text-gray-400 transition-transform duration-200 shrink-0"></iconify-icon>
+                </button>
+                <div id="pushSubscribersBody" class="hidden border-t border-gray-100 px-6 py-4">
+                    <div id="pushSubscribersList" class="space-y-2 max-h-80 overflow-y-auto">
+                        <p class="text-sm text-gray-400">Cliquez sur la flèche pour charger la liste.</p>
+                    </div>
+                </div>
+            </div>
+
             <!-- Compose Section -->
             <div class="glass-panel p-6">
                 <h2 class="font-bold text-gray-900 mb-6 flex items-center gap-2">
@@ -609,6 +633,70 @@
 
         function openNewNotifModal() {
             document.getElementById('notifTitle').focus();
+        }
+
+        let pushSubscribersLoaded = false;
+
+        async function loadPushSubscribers(force = false) {
+            if (pushSubscribersLoaded && !force) return;
+            const listEl = document.getElementById('pushSubscribersList');
+            const totalEl = document.getElementById('pushCountTotal');
+            const fcmEl = document.getElementById('pushCountFcm');
+            const webEl = document.getElementById('pushCountWeb');
+            if (listEl) listEl.innerHTML = '<p class="text-sm text-gray-400">Chargement...</p>';
+
+            try {
+                const sessionData = await window.supabaseClient?.auth?.getSession();
+                const token = sessionData?.data?.session?.access_token;
+                const headers = token ? { Authorization: `Bearer ${token}` } : {};
+                const base = window.API_URL || '';
+                const res = await fetch(`${base}/api/notifications/push-subscribers`, { headers });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+                const counts = data.counts || { total: 0, fcm: 0, web: 0 };
+                if (totalEl) totalEl.textContent = `${counts.total} utilisateur(s)`;
+                if (fcmEl) fcmEl.textContent = `Mobile (FCM): ${counts.fcm}`;
+                if (webEl) webEl.textContent = `Web / PWA: ${counts.web}`;
+
+                const subs = Array.isArray(data.subscribers) ? data.subscribers : [];
+                if (listEl) {
+                    if (subs.length === 0) {
+                        listEl.innerHTML = '<p class="text-sm text-gray-400">Aucun utilisateur éligible aux push pour le moment.</p>';
+                    } else {
+                        const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+                        listEl.innerHTML = subs.map((u) => {
+                            const badges = (u.platforms || []).map((p) =>
+                                p === 'fcm'
+                                    ? '<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Android / FCM</span>'
+                                    : '<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Web / PWA</span>'
+                            ).join(' ');
+                            return `<div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 border border-gray-100">
+                                <div class="min-w-0">
+                                    <div class="text-sm font-bold text-gray-900 truncate">${esc(u.name || 'Utilisateur')}</div>
+                                    <div class="text-xs text-gray-500 truncate">${esc(u.email || '—')} · ${esc(u.role || 'customer')}</div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">${badges}</div>
+                            </div>`;
+                        }).join('');
+                    }
+                }
+                pushSubscribersLoaded = true;
+            } catch (err) {
+                if (listEl) listEl.innerHTML = `<p class="text-sm text-red-500">Erreur de chargement : ${err.message || err}</p>`;
+            }
+        }
+
+        function togglePushSubscribers() {
+            const body = document.getElementById('pushSubscribersBody');
+            const chevron = document.getElementById('pushSubscribersChevron');
+            const btn = document.getElementById('pushSubscribersToggle');
+            if (!body) return;
+            const isHidden = body.classList.contains('hidden');
+            body.classList.toggle('hidden', !isHidden);
+            if (chevron) chevron.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+            if (btn) btn.setAttribute('aria-expanded', String(isHidden));
+            if (isHidden) loadPushSubscribers(false);
         }
 
         function initPage() {
