@@ -4,8 +4,8 @@
         android:shortcutId="shops"
         android:enabled="true"
         android:icon="@drawable/ic_widget_shop"
-        android:shortcutShortLabel="Boutiques"
-        android:shortcutLongLabel="Explorer les vendeurs">
+        android:shortcutShortLabel="@string/shortcut_shops_short"
+        android:shortcutLongLabel="@string/shortcut_shops_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:data="newket://shops"
@@ -17,8 +17,8 @@
         android:shortcutId="cart"
         android:enabled="true"
         android:icon="@drawable/ic_widget_cart"
-        android:shortcutShortLabel="Panier"
-        android:shortcutLongLabel="Finaliser mes achats">
+        android:shortcutShortLabel="@string/shortcut_cart_short"
+        android:shortcutLongLabel="@string/shortcut_cart_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:data="newket://achat"
@@ -30,8 +30,8 @@
         android:shortcutId="favorites"
         android:enabled="true"
         android:icon="@drawable/ic_widget_heart"
-        android:shortcutShortLabel="Favoris"
-        android:shortcutLongLabel="Mes coups de cœur">
+        android:shortcutShortLabel="@string/shortcut_favorites_short"
+        android:shortcutLongLabel="@string/shortcut_favorites_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:data="newket://favorites"
@@ -43,8 +43,8 @@
         android:shortcutId="account"
         android:enabled="true"
         android:icon="@drawable/ic_live_home"
-        android:shortcutShortLabel="Mon Compte"
-        android:shortcutLongLabel="Commandes &amp; profil">
+        android:shortcutShortLabel="@string/shortcut_account_short"
+        android:shortcutLongLabel="@string/shortcut_account_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:data="newket://account"

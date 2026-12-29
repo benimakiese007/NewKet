@@ -17,4 +17,14 @@
 
     <string name="widget_large_name">NewKet - Vitrine Produits (4x4)</string>
     <string name="widget_large_description">Vitrine des 4 produits sponsorisés avec photos, prix et barre de raccourcis (style iOS Large).</string>
+
+    <!-- App Shortcuts (Quick Actions identiques à iOS) -->
+    <string name="shortcut_shops_short">Boutiques</string>
+    <string name="shortcut_shops_long">Explorer les vendeurs</string>
+    <string name="shortcut_cart_short">Panier</string>
+    <string name="shortcut_cart_long">Finaliser mes achats</string>
+    <string name="shortcut_favorites_short">Favoris</string>
+    <string name="shortcut_favorites_long">Mes coups de cœur</string>
+    <string name="shortcut_account_short">Mon Compte</string>
+    <string name="shortcut_account_long">Commandes &amp; profil</string>
 </resources>
