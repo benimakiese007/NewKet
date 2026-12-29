@@ -7,6 +7,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
+import android.view.View;
+import android.widget.RemoteViews;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -36,8 +38,12 @@ public class LiveActivityPlugin extends Plugin {
     public static final String CHANNEL_NAME = "Suivi de commande en direct";
     public static final String CHANNEL_DESC = "Notifications persistantes de suivi de livraison en direct";
 
-    // Emerald brand color #0A4A2E
-    private static final int BRAND_COLOR = Color.rgb(10, 74, 46);
+    // Brand palette matching iOS NewKetOrderLiveActivity.swift
+    private static final int BRAND_COLOR = Color.rgb(10, 74, 46);      // #0A4A2E
+    private static final int ACCENT_MINT = Color.rgb(51, 212, 153);    // #33D499
+    private static final int TRACK_GRAY = Color.argb(46, 255, 255, 255); // white 18%
+    private static final int CANCELLED_RED = Color.rgb(239, 68, 68);   // #EF4444
+    private static final int ICON_MUTED = Color.argb(102, 255, 255, 255); // white 40%
 
     // Track active notifications per orderId
     private static final ConcurrentHashMap<String, Integer> activeOrders = new ConcurrentHashMap<>();
@@ -290,25 +296,116 @@ public class LiveActivityPlugin extends Plugin {
                 .setContentText(stepSummary)
                 .setSubText(shopName + " (" + orderNumber + ")")
                 .setContentIntent(pendingIntent)
-                .addAction(iconRes, "Ouvrir NewKet", pendingIntent)
                 .setOngoing(ongoing)
+                .setOnlyAlertOnce(true)
                 .setAutoCancel(!ongoing)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setCategory(NotificationCompat.CATEGORY_PROGRESS)
                 .setPriority(ongoing ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT);
 
-        // Progress bar (0 to 100)
-        if (ongoing && progress >= 0.0 && progress <= 1.0) {
-            int progressPercent = (int) Math.round(progress * 100);
-            builder.setProgress(100, progressPercent, false);
-        } else {
-            builder.setProgress(0, 0, false);
+        // Apply custom iOS-inspired dark RemoteViews (compact + expanded)
+        try {
+            String pkg = context.getPackageName();
+
+            RemoteViews compactView = new RemoteViews(pkg, R.layout.notification_live_activity_compact);
+            compactView.setTextViewText(R.id.live_compact_title, statusTitle);
+            compactView.setTextViewText(R.id.live_compact_subtitle, statusDescription);
+            compactView.setTextColor(R.id.live_compact_title, isCancelled ? CANCELLED_RED : Color.WHITE);
+            String compactEta = (etaText != null && !etaText.trim().isEmpty())
+                    ? etaText
+                    : shortStepTitle(currentStep);
+            compactView.setTextViewText(R.id.live_compact_eta, compactEta);
+
+            RemoteViews expandedView = new RemoteViews(pkg, R.layout.notification_live_activity_expanded);
+            expandedView.setTextViewText(R.id.live_shop_name, shopName);
+            expandedView.setTextViewText(R.id.live_order_number, orderNumber);
+            expandedView.setTextViewText(R.id.live_status_title, statusTitle);
+            expandedView.setTextColor(R.id.live_status_title, isCancelled ? CANCELLED_RED : Color.WHITE);
+            expandedView.setTextViewText(R.id.live_status_description, statusDescription);
+
+            if (etaText != null && !etaText.trim().isEmpty()) {
+                expandedView.setViewVisibility(R.id.live_eta_container, View.VISIBLE);
+                expandedView.setTextViewText(R.id.live_eta_text, etaText);
+            } else {
+                expandedView.setViewVisibility(R.id.live_eta_container, View.GONE);
+            }
+
+            // Update 4-step timeline stepper matching iOS OrderStepperView
+            int[] dotIds = {
+                    R.id.live_step_1_dot,
+                    R.id.live_step_2_dot,
+                    R.id.live_step_3_dot,
+                    R.id.live_step_4_dot
+            };
+            int[] iconIds = {
+                    R.id.live_step_1_icon,
+                    R.id.live_step_2_icon,
+                    R.id.live_step_3_icon,
+                    R.id.live_step_4_icon
+            };
+            int[] lineIds = {
+                    R.id.live_line_1,
+                    R.id.live_line_2,
+                    R.id.live_line_3
+            };
+
+            for (int i = 0; i < 4; i++) {
+                int stepNumber = i + 1;
+                boolean isPassed = stepNumber < currentStep;
+                boolean isCurrent = stepNumber == currentStep;
+
+                int dotBg;
+                int iconColor;
+                if (isCancelled) {
+                    dotBg = R.drawable.bg_live_dot_cancelled;
+                    iconColor = Color.WHITE;
+                } else if (isCurrent) {
+                    dotBg = R.drawable.bg_live_dot_current;
+                    iconColor = Color.BLACK;
+                } else if (isPassed) {
+                    dotBg = R.drawable.bg_live_dot_passed;
+                    iconColor = Color.WHITE;
+                } else {
+                    dotBg = R.drawable.bg_live_dot_pending;
+                    iconColor = ICON_MUTED;
+                }
+
+                expandedView.setInt(dotIds[i], "setBackgroundResource", dotBg);
+                expandedView.setInt(iconIds[i], "setColorFilter", iconColor);
+
+                if (i < 3) {
+                    int lineColor = (!isCancelled && stepNumber < currentStep) ? ACCENT_MINT : TRACK_GRAY;
+                    expandedView.setInt(lineIds[i], "setBackgroundColor", lineColor);
+                }
+            }
+
+            builder.setCustomContentView(compactView)
+                   .setCustomBigContentView(expandedView)
+                   .setCustomHeadsUpContentView(compactView);
+        } catch (Exception ignored) {
+            // Fallback to default progress bar if custom RemoteViews fail
+            if (ongoing && progress >= 0.0 && progress <= 1.0) {
+                int progressPercent = (int) Math.round(progress * 100);
+                builder.setProgress(100, progressPercent, false);
+            } else {
+                builder.setProgress(0, 0, false);
+            }
         }
 
         try {
             NotificationManagerCompat.from(context).notify(notifId, builder.build());
         } catch (SecurityException ignored) {
             // Android 13 POST_NOTIFICATIONS permission not granted
+        }
+    }
+
+    private String shortStepTitle(int step) {
+        switch (step) {
+            case 1: return "Validé";
+            case 2: return "Prêt";
+            case 3: return "En route";
+            case 4: return "Livré";
+            default: return "Suivi";
         }
     }
 }

@@ -24,7 +24,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="NewKet"
-            android:textColor="#FFFFFF"
+            android:textColor="#121A26"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -32,7 +32,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Market"
-            android:textColor="#A7F3D0"
+            android:textColor="#0A8C59"
             android:textSize="9sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -43,7 +43,7 @@
         android:layout_height="28dp"
         android:layout_gravity="center_vertical"
         android:layout_marginEnd="8dp"
-        android:background="#33FFFFFF" />
+        android:background="#14000000" />
 
     <!-- 4 Boutons d'accès rapide horizontaux (style iOS Medium) -->
     <LinearLayout
@@ -71,7 +71,8 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:contentDescription="Boutiques"
-                android:src="@drawable/ic_widget_shop" />
+                android:src="@drawable/ic_widget_shop"
+                android:tint="#0A8C59" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -80,7 +81,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Boutiques"
-                android:textColor="#FFFFFF"
+                android:textColor="#121A26"
                 android:textSize="9sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -103,7 +104,8 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:contentDescription="Notifications"
-                android:src="@drawable/ic_widget_bell" />
+                android:src="@drawable/ic_widget_bell"
+                android:tint="#0A8C59" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -112,7 +114,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Notifs"
-                android:textColor="#FFFFFF"
+                android:textColor="#121A26"
                 android:textSize="9sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -135,7 +137,8 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:contentDescription="Favoris"
-                android:src="@drawable/ic_widget_heart" />
+                android:src="@drawable/ic_widget_heart"
+                android:tint="#0A8C59" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -144,7 +147,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Favoris"
-                android:textColor="#FFFFFF"
+                android:textColor="#121A26"
                 android:textSize="9sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -166,7 +169,8 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:contentDescription="Panier"
-                android:src="@drawable/ic_widget_cart" />
+                android:src="@drawable/ic_widget_cart"
+                android:tint="#0A8C59" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -175,7 +179,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Panier"
-                android:textColor="#FFFFFF"
+                android:textColor="#121A26"
                 android:textSize="9sp"
                 android:textStyle="bold" />
         </LinearLayout>

@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_live_activity_card"
+    android:orientation="vertical"
+    android:paddingLeft="16dp"
+    android:paddingTop="14dp"
+    android:paddingRight="16dp"
+    android:paddingBottom="14dp">
+
+    <!-- Header Row: Badge + Shop/Order + ETA -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_live_badge_logo">
+
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/ic_live_bag"
+                android:tint="#FF33D499" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/live_shop_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/live_order_number"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#99FFFFFF"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/live_eta_container"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.05"
+                android:text="ARRIVÉE ESTIMÉE"
+                android:textColor="#80FFFFFF"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/live_eta_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#FF33D499"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Status Title & Description -->
+    <TextView
+        android:id="@+id/live_status_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="#FFFFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/live_status_description"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textColor="#BFFFFFFF"
+        android:textSize="12sp" />
+
+    <!-- 4-Step Timeline Stepper (Matches iOS OrderStepperView) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <!-- Step 1 -->
+        <FrameLayout
+            android:id="@+id/live_step_1_dot"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:background="@drawable/bg_live_dot_current">
+
+            <ImageView
+                android:id="@+id/live_step_1_icon"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:layout_gravity="center"
+                android:contentDescription="Étape 1"
+                android:src="@drawable/ic_live_check"
+                android:tint="#FF000000" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/live_line_1"
+            android:layout_width="0dp"
+            android:layout_height="3dp"
+            android:layout_weight="1"
+            android:background="#2EFFFFFF"
+            android:contentDescription="@null" />
+
+        <!-- Step 2 -->
+        <FrameLayout
+            android:id="@+id/live_step_2_dot"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:background="@drawable/bg_live_dot_pending">
+
+            <ImageView
+                android:id="@+id/live_step_2_icon"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:layout_gravity="center"
+                android:contentDescription="Étape 2"
+                android:src="@drawable/ic_live_box"
+                android:tint="#66FFFFFF" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/live_line_2"
+            android:layout_width="0dp"
+            android:layout_height="3dp"
+            android:layout_weight="1"
+            android:background="#2EFFFFFF"
+            android:contentDescription="@null" />
+
+        <!-- Step 3 -->
+        <FrameLayout
+            android:id="@+id/live_step_3_dot"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:background="@drawable/bg_live_dot_pending">
+
+            <ImageView
+                android:id="@+id/live_step_3_icon"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:layout_gravity="center"
+                android:contentDescription="Étape 3"
+                android:src="@drawable/ic_live_scooter"
+                android:tint="#66FFFFFF" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/live_line_3"
+            android:layout_width="0dp"
+            android:layout_height="3dp"
+            android:layout_weight="1"
+            android:background="#2EFFFFFF"
+            android:contentDescription="@null" />
+
+        <!-- Step 4 -->
+        <FrameLayout
+            android:id="@+id/live_step_4_dot"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:background="@drawable/bg_live_dot_pending">
+
+            <ImageView
+                android:id="@+id/live_step_4_icon"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:layout_gravity="center"
+                android:contentDescription="Étape 4"
+                android:src="@drawable/ic_live_home"
+                android:tint="#66FFFFFF" />
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

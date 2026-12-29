@@ -24,14 +24,14 @@
             <View
                 android:layout_width="7dp"
                 android:layout_height="7dp"
-                android:background="#34D399" />
+                android:background="#0A8C59" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="5dp"
                 android:text="NewKet"
-                android:textColor="#FFFFFF"
+                android:textColor="#121A26"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -46,7 +46,7 @@
             android:paddingEnd="5dp"
             android:paddingBottom="2dp"
             android:text="SPONSORISÉ"
-            android:textColor="#34D399"
+            android:textColor="#0A8C59"
             android:textSize="9sp"
             android:textStyle="bold" />
 
@@ -62,7 +62,7 @@
             android:clickable="true"
             android:focusable="true"
             android:text="Boutiques ›"
-            android:textColor="#A7F3D0"
+            android:textColor="#0A8C59"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -111,7 +111,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="Produit 1"
-                    android:textColor="#FFFFFF"
+                    android:textColor="#121A26"
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
@@ -122,7 +122,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="210 000 FC"
-                    android:textColor="#34D399"
+                    android:textColor="#0A8C59"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -156,7 +156,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="Produit 2"
-                    android:textColor="#FFFFFF"
+                    android:textColor="#121A26"
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
@@ -167,7 +167,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="950 000 FC"
-                    android:textColor="#34D399"
+                    android:textColor="#0A8C59"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -209,7 +209,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="Produit 3"
-                    android:textColor="#FFFFFF"
+                    android:textColor="#121A26"
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
@@ -220,7 +220,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="75 000 FC"
-                    android:textColor="#34D399"
+                    android:textColor="#0A8C59"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -254,7 +254,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="Produit 4"
-                    android:textColor="#FFFFFF"
+                    android:textColor="#121A26"
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
@@ -265,7 +265,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="2 500 000 FC"
-                    android:textColor="#34D399"
+                    android:textColor="#0A8C59"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -296,14 +296,15 @@
             <ImageView
                 android:layout_width="14dp"
                 android:layout_height="14dp"
-                android:src="@drawable/ic_widget_shop" />
+                android:src="@drawable/ic_widget_shop"
+                android:tint="#0A8C59" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:text="Boutique"
-                android:textColor="#FFFFFF"
+                android:textColor="#121A26"
                 android:textSize="9sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -324,14 +325,15 @@
             <ImageView
                 android:layout_width="14dp"
                 android:layout_height="14dp"
-                android:src="@drawable/ic_widget_bell" />
+                android:src="@drawable/ic_widget_bell"
+                android:tint="#0A8C59" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:text="Notifs"
-                android:textColor="#FFFFFF"
+                android:textColor="#121A26"
                 android:textSize="9sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -352,14 +354,15 @@
             <ImageView
                 android:layout_width="14dp"
                 android:layout_height="14dp"
-                android:src="@drawable/ic_widget_heart" />
+                android:src="@drawable/ic_widget_heart"
+                android:tint="#0A8C59" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:text="Favoris"
-                android:textColor="#FFFFFF"
+                android:textColor="#121A26"
                 android:textSize="9sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -379,14 +382,15 @@
             <ImageView
                 android:layout_width="14dp"
                 android:layout_height="14dp"
-                android:src="@drawable/ic_widget_cart" />
+                android:src="@drawable/ic_widget_cart"
+                android:tint="#0A8C59" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:text="Panier"
-                android:textColor="#FFFFFF"
+                android:textColor="#121A26"
                 android:textSize="9sp"
                 android:textStyle="bold" />
         </LinearLayout>

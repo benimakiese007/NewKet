@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shops"
+        android:enabled="true"
+        android:icon="@drawable/ic_widget_shop"
+        android:shortcutShortLabel="Boutiques"
+        android:shortcutLongLabel="Explorer les vendeurs">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="newket://shops"
+            android:targetPackage="cd.newket.app"
+            android:targetClass="cd.newket.app.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="cart"
+        android:enabled="true"
+        android:icon="@drawable/ic_widget_cart"
+        android:shortcutShortLabel="Panier"
+        android:shortcutLongLabel="Finaliser mes achats">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="newket://achat"
+            android:targetPackage="cd.newket.app"
+            android:targetClass="cd.newket.app.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="favorites"
+        android:enabled="true"
+        android:icon="@drawable/ic_widget_heart"
+        android:shortcutShortLabel="Favoris"
+        android:shortcutLongLabel="Mes coups de cœur">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="newket://favorites"
+            android:targetPackage="cd.newket.app"
+            android:targetClass="cd.newket.app.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="account"
+        android:enabled="true"
+        android:icon="@drawable/ic_live_home"
+        android:shortcutShortLabel="Mon Compte"
+        android:shortcutLongLabel="Commandes &amp; profil">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="newket://account"
+            android:targetPackage="cd.newket.app"
+            android:targetClass="cd.newket.app.MainActivity" />
+    </shortcut>
+</shortcuts>

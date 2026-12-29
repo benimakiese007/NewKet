@@ -1,22 +1,65 @@
 import { registerPlugin } from '@capacitor/core';
 
+export interface LiveActivityStartOptions {
+  orderId: string;
+  orderNumber?: string;
+  shopName?: string;
+  itemCount?: number;
+  status?: string;
+  statusTitle: string;
+  statusDescription: string;
+  progress: number;       // 0.0 to 1.0
+  currentStep?: number;   // 1 to 4
+  totalSteps?: number;    // default 4
+  etaText?: string;
+  isCancelled?: boolean;
+}
+
+export interface LiveActivityUpdateOptions {
+  orderId: string;
+  orderNumber?: string;
+  shopName?: string;
+  status?: string;
+  statusTitle: string;
+  statusDescription: string;
+  progress: number;       // 0.0 to 1.0
+  currentStep?: number;   // 1 to 4
+  totalSteps?: number;    // default 4
+  etaText?: string;
+  isCancelled?: boolean;
+}
+
+export interface LiveActivityEndOptions {
+  orderId?: string;
+  immediate?: boolean;
+}
+
 export interface LiveActivityPluginPlugin {
-  startActivity(options: { 
-    title: string;          // ex: "Achat NewKet", "Espace Vendeur", "Admin NewKet"
-    entityId: string;       // ex: "Commande N°123", "Devis N°45"
-    icon: string;           // ex: "📦", "📄", "🛠️"
-    statusTitle: string;    // ex: "Commande envoyée", "Devis reçu"
-    statusDescription: string; // ex: "En attente de validation", "Livraison estimée 14h"
-    progress: number;       // 0.0 to 1.0
-  }): Promise<{ success: boolean }>;
-  
-  updateActivity(options: { 
-    statusTitle: string; 
-    statusDescription: string;
-    progress: number; 
-  }): Promise<{ success: boolean }>;
-  
-  endActivity(): Promise<{ success: boolean }>;
+  isAvailable(): Promise<{
+    available: boolean;
+    enabled: boolean;
+    platform?: string;
+    sdkInt?: number;
+    iosVersion?: string;
+    frequentPushesEnabled?: boolean;
+  }>;
+
+  startActivity(options: LiveActivityStartOptions): Promise<{
+    success: boolean;
+    orderId?: string;
+    activityId?: string;
+    updated?: boolean;
+  }>;
+
+  updateActivity(options: LiveActivityUpdateOptions): Promise<{
+    success: boolean;
+    orderId?: string;
+    activityId?: string;
+  }>;
+
+  endActivity(options?: LiveActivityEndOptions): Promise<{ success: boolean }>;
+
+  getDiagnostics(): Promise<Record<string, unknown>>;
 }
 
 export const LiveActivityPlugin = registerPlugin<LiveActivityPluginPlugin>('LiveActivityPlugin');

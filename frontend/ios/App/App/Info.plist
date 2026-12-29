@@ -85,26 +85,6 @@
 	<array>
 		<dict>
 			<key>UIApplicationShortcutItemType</key>
-			<string>cd.newket.app.home</string>
-			<key>UIApplicationShortcutItemTitle</key>
-			<string>Accueil</string>
-			<key>UIApplicationShortcutItemSubtitle</key>
-			<string>Nouveautés &amp; promotions</string>
-			<key>UIApplicationShortcutItemIconSymbolName</key>
-			<string>house</string>
-		</dict>
-		<dict>
-			<key>UIApplicationShortcutItemType</key>
-			<string>cd.newket.app.search</string>
-			<key>UIApplicationShortcutItemTitle</key>
-			<string>Recherche</string>
-			<key>UIApplicationShortcutItemSubtitle</key>
-			<string>Trouver un produit</string>
-			<key>UIApplicationShortcutItemIconSymbolName</key>
-			<string>magnifyingglass</string>
-		</dict>
-		<dict>
-			<key>UIApplicationShortcutItemType</key>
 			<string>cd.newket.app.shops</string>
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>Boutiques</string>
@@ -112,6 +92,26 @@
 			<string>Explorer les vendeurs</string>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
 			<string>bag</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>cd.newket.app.cart</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Panier</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Finaliser mes achats</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>cart</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>cd.newket.app.favorites</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Favoris</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Mes coups de cœur</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>heart</string>
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemType</key>
