@@ -26,6 +26,7 @@
   "homepage": "https://github.com/benimakiese007/NOVA-V2#readme",
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
+    "@sentry/vite-plugin": "^11.30.0",
     "archiver": "^8.0.0",
     "autoprefixer": "^10.4.27",
     "postcss": "^8.5.8",

@@ -1,5 +1,6 @@
 import { VitePWA } from 'vite-plugin-pwa';
-import { defineConfig } from 'vite';
+import { sentryVitePlugin } from '@sentry/vite-plugin';
+import { defineConfig, loadEnv } from 'vite';
 import { resolve } from 'path';
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, copyFileSync, cpSync, mkdirSync } from 'fs';
 import { createHash } from 'crypto';
@@ -41,8 +42,20 @@ const deployTag = process.env.VERCEL_DEPLOYMENT_ID
   || Date.now();
 const buildVersion = `${currentPkgVer}-${deployTag}`;
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const sentryAuthToken = env.SENTRY_AUTH_TOKEN || process.env.SENTRY_AUTH_TOKEN;
+
+  return {
   plugins: [
+    ...(sentryAuthToken ? [sentryVitePlugin({
+      org: 'sityzen',
+      project: 'newket-frontend',
+      authToken: sentryAuthToken,
+      sourcemaps: {
+        filesToDeleteAfterUpload: ['./dist/**/*.map'],
+      },
+    })] : []),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
@@ -347,6 +360,7 @@ export default defineConfig({
   build: {
     outDir: './dist',
     emptyOutDir: true,
+    sourcemap: sentryAuthToken ? 'hidden' : false,
     rollupOptions: {
       input: {
         ...(process.env.NEWKET_APP_TARGET === 'admin' ? {} : { main: resolve(__dirname, 'index.html') }),
@@ -366,6 +380,7 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['@xenova/transformers', 'onnxruntime-web', 'onnxruntime-node']
   }
+  };
 });
 
 
