@@ -1811,9 +1811,13 @@ const ComponentLoader = {
             _lastCloseConfigKey = '';
             // Closing the native close overlay restores the header overlay managed by Swift (re-enable left/right visibility without overriding route icons or title).
             _hideCloseButton();
-            const currentIsAchat = window.location.pathname.includes('/achat');
-            const currentIsPublish = isPublishPath(window.location.pathname);
-            const currentIsLogin = window.location.pathname.includes('/login');
+            const currentPath = window.location.pathname;
+            const currentIsAchat = currentPath.includes('/achat');
+            const currentIsPublish = isPublishPath(currentPath);
+            const currentIsLogin = currentPath.includes('/login');
+            const currentIsAdmin = currentPath.includes('/admin') || currentPath.includes('/pages/admin');
+            const currentIsMinimal = currentPath.includes('/choose-role') || currentPath.includes('/payment-success') || currentPath.includes('/payment-cancel');
+            plugin.setTopEdgeEffect?.({ hidden: !hasNativeScrollEdge || currentIsLogin || currentIsAdmin || currentIsMinimal }).catch?.(() => {});
             if (!isMinimal) {
                 plugin.update({ showLeft: true, showRight: !(currentIsLogin || currentIsAchat || currentIsPublish) }).catch(() => {});
             }
