@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 
 <head><script type="module" src="/src/services/app.js"></script>
@@ -427,7 +427,7 @@
             else el.textContent = `${count} sur ${total} boutiques`;
         }
 
-        async function loadShops() {
+        async function loadShops(forceReload = false) {
             const grid = document.getElementById('shopsGrid');
             const noShops = document.getElementById('noShopsMsg');
             const searchInput = document.getElementById('shopSearchInput');
@@ -445,8 +445,8 @@
                     return;
                 }
 
-                // Initial load: Fetch sellers and their stats from the SQL view
-                if (allSellers.length === 0) {
+                // Initial load or manual pull-to-refresh: Fetch sellers and their stats from the SQL view
+                if (forceReload === true || allSellers.length === 0) {
                     let sellers = await window.SupabaseAdapter.fetchWithFilters('seller_stats', {
                         limit: 200,
                         order: ['sales_count', { ascending: false }]
@@ -576,6 +576,8 @@
                 window.addEventListener('newketInitialized', loadShops);
             }
         });
+
+        window.NewKetPageRefresh = async () => loadShops(true);
     </script>
   
 </body>

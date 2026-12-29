@@ -415,6 +415,7 @@ window.NewKetPageRefresh = async function () {
 
     UI.renderHomeGrid();
 };
+window.NewKetPageRefresh.__isDefaultHomeRefresh = true;
 
 /**
  * Global functions for home page filters

@@ -3,6 +3,37 @@ const PTR_TRIGGER_DISTANCE = 80;
 const PTR_MAX_PULL_DISTANCE = 110;
 const PTR_MAX_TRANSLATE = 60;
 
+// Pages where Pull-to-Refresh must never activate (static/legal, auth, forms, checkout, camera, errors, utilities).
+const PTR_DISABLED_PATHS = new Set([
+    'about.html',
+    'achat.html',
+    'choose-role.html',
+    'faq.html',
+    'favorites.html',
+    'invoice-verify.html',
+    'lens.html',
+    'login.html',
+    'mentions-legales.html',
+    'notifications.html',
+    'offline.html',
+    'payment-cancel.html',
+    'payment-success.html',
+    'privacy.html',
+    'publish.html',
+    'reset-password.html',
+    'seller-onboarding.html',
+    'settings.html',
+    'simulateur.html',
+    'simulateurv2.html',
+    'simulateurv3.html',
+    'simulateurv4.html',
+    'support.html',
+    'terms.html',
+    '404.html',
+    '500.html',
+    '504.html'
+]);
+
 const PullToRefresh = {
     state: {
         refreshing: false,
@@ -26,18 +57,49 @@ const PullToRefresh = {
         );
     },
 
+    isPageAllowed() {
+        const htmlOptOut = document.documentElement?.dataset?.ptr;
+        const bodyOptOut = document.body?.dataset?.ptr;
+        if (htmlOptOut === 'disabled' || htmlOptOut === 'false' || bodyOptOut === 'disabled' || bodyOptOut === 'false') {
+            return false;
+        }
+
+        const rawPath = (window.location?.pathname || '').toLowerCase();
+        const fileName = rawPath.split('/').filter(Boolean).pop() || 'index.html';
+        const withHtml = fileName.endsWith('.html') ? fileName : `${fileName}.html`;
+        if (PTR_DISABLED_PATHS.has(fileName) || PTR_DISABLED_PATHS.has(withHtml)) return false;
+
+        return true;
+    },
+
+    hasHomeGrids() {
+        return Boolean(
+            document.getElementById('pinnedProductGrid') ||
+            document.getElementById('recentProductGrid') ||
+            document.getElementById('allProductGrid')
+        );
+    },
+
+    canRefresh() {
+        if (!this.isPageAllowed()) return false;
+        if (typeof window.NewKetPageRefresh !== 'function') return false;
+        if (window.NewKetPageRefresh.__isDefaultHomeRefresh && !this.hasHomeGrids()) return false;
+        return true;
+    },
+
     init() {
         if (document.body?.dataset.ptrInitialized === '1') return;
         document.body.dataset.ptrInitialized = '1';
 
-        // Sur Capacitor natif (Android / iOS), désactiver le pull-to-refresh web simulé
-        // pour préserver à 100% la fluidité du thread de défilement natif.
-        if (this.isNativeApp()) return;
+        if (!this.isPageAllowed()) return;
+
+        document.documentElement.classList.add('nk-ptr-enabled');
+        document.body.classList.add('nk-ptr-enabled');
 
         this.injectStyles();
         this.createIndicator();
 
-        // All listeners are passive on web — only touchmove is non-passive to allow
+        // All listeners are passive — only touchmove is non-passive to allow
         // preventDefault when the user is clearly doing a pull-down gesture.
         document.addEventListener('touchstart', this.onTouchStart.bind(this), { passive: true });
         document.addEventListener('touchmove', this.onTouchMove.bind(this), { passive: false });
@@ -51,9 +113,9 @@ const PullToRefresh = {
         const style = document.createElement('style');
         style.id = 'nk-ptr-styles';
         style.textContent = `
-            /* Prevent the page itself from being pulled beyond its scroll bounds on PWA/desktop. */
-            html:not(.capacitor-native):not(.is-android-capacitor),
-            body:not(.capacitor-native):not(.is-android-capacitor) {
+            /* Prevent the page itself from being pulled beyond its scroll bounds where PTR is active. */
+            html.nk-ptr-enabled,
+            body.nk-ptr-enabled {
                 overscroll-behavior-y: none;
             }
 
@@ -181,8 +243,7 @@ const PullToRefresh = {
     },
 
     isEligibleTouch(event) {
-        if (this.isNativeApp()) return false;
-        if (typeof window.NewKetPageRefresh !== 'function' || this.state.refreshing) return false;
+        if (!this.canRefresh() || this.state.refreshing) return false;
         if (window.innerWidth > PTR_MIN_TOUCH_WIDTH) return false;
         if (!event.touches || event.touches.length !== 1) return false;
         if (this.isBlockedTarget(event.target)) return false;
