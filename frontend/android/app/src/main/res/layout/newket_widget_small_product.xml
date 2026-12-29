@@ -15,10 +15,11 @@
         android:src="@drawable/splash" />
 
     <!-- Gradient sombre pour la lisibilité du texte en bas -->
-    <View
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/widget_gradient_scrim" />
+        android:background="@drawable/widget_gradient_scrim"
+        android:contentDescription="@null" />
 
     <!-- Badge NewKet en haut à gauche (style iOS) -->
     <LinearLayout
@@ -34,10 +35,11 @@
         android:paddingEnd="8dp"
         android:paddingBottom="4dp">
 
-        <View
-            android:layout_width="6dp"
-            android:layout_height="6dp"
-            android:background="#34D399" />
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:contentDescription="@string/app_name"
+            android:src="@mipmap/ic_launcher" />
 
         <TextView
             android:layout_width="wrap_content"

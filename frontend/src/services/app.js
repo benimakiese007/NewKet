@@ -198,12 +198,11 @@ const handleDeepLinkRoute = (rawUrl) => {
     if (!rawUrl.startsWith('newket://')) return;
     console.info('[NewKet] Deep link reçu :', rawUrl);
 
-    // On iOS/Android native (Capacitor), the Swift/Kotlin coordinator handles
-    // deep link navigation directly via handleDeepLink(url:). The JS handler
-    // would create a race condition (JS fires → overwrites native tab selection).
-    // We keep the JS handler active only for web/PWA fallback.
-    const isNativeCapacitor = window.Capacitor?.isNativePlatform?.() ?? false;
-    if (isNativeCapacitor) {
+    // On iOS native, SceneDelegate + Swift coordinator handle deep link
+    // navigation directly via handleDeepLink(url:). On Android and web/PWA,
+    // handle routing here in JS to avoid dropping intents.
+    const isNativeIOS = window.Capacitor?.getPlatform?.() === 'ios';
+    if (isNativeIOS) {
         console.info('[NewKet] Deep link géré nativement par Swift — JS ignoré.');
         return;
     }
@@ -219,6 +218,8 @@ const handleDeepLinkRoute = (rawUrl) => {
         else if (window.FavoritesManager?.openUI) window.FavoritesManager.openUI();
     } else if (route === 'achat' || route === 'cart' || route === 'panier') {
         window.location.href = '/src/pages/achat.html';
+    } else if (route === 'account' || route === 'compte' || route === 'profile') {
+        window.location.href = '/src/pages/account.html';
     } else if (route === 'product' || route === 'produit') {
         try {
             const parsedUrl = new URL(rawUrl.replace('newket://', 'http://localhost/'));

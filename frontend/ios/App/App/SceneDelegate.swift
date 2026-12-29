@@ -232,14 +232,18 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     private func handleShortcutItem(_ item: UIApplicationShortcutItem) {
         switch item.type {
+        case "cd.newket.app.shops":
+            coordinator?.handleDeepLink(url: URL(string: "newket://shops")!)
+        case "cd.newket.app.cart":
+            coordinator?.handleDeepLink(url: URL(string: "newket://achat")!)
+        case "cd.newket.app.favorites":
+            coordinator?.handleDeepLink(url: URL(string: "newket://favorites")!)
+        case "cd.newket.app.account":
+            coordinator?.handleDeepLink(url: URL(string: "newket://account")!)
         case "cd.newket.app.home":
             coordinator?.handleDeepLink(url: URL(string: "newket://home")!)
         case "cd.newket.app.search":
             coordinator?.handleDeepLink(url: URL(string: "newket://search")!)
-        case "cd.newket.app.shops":
-            coordinator?.handleDeepLink(url: URL(string: "newket://shops")!)
-        case "cd.newket.app.account":
-            coordinator?.handleDeepLink(url: URL(string: "newket://account")!)
         default:
             break
         }

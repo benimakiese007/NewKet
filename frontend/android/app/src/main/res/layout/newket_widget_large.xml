@@ -21,10 +21,11 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <View
-                android:layout_width="7dp"
-                android:layout_height="7dp"
-                android:background="#0A8C59" />
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@string/app_name"
+                android:src="@mipmap/ic_launcher" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -50,10 +51,11 @@
             android:textSize="9sp"
             android:textStyle="bold" />
 
-        <View
+        <ImageView
             android:layout_width="0dp"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1"
+            android:contentDescription="@null" />
 
         <TextView
             android:id="@+id/widget_large_link_shops"

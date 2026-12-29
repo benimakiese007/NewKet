@@ -38,12 +38,13 @@
     </LinearLayout>
 
     <!-- Séparateur vertical fin -->
-    <View
+    <ImageView
         android:layout_width="1dp"
         android:layout_height="28dp"
         android:layout_gravity="center_vertical"
         android:layout_marginEnd="8dp"
-        android:background="#14000000" />
+        android:background="#14000000"
+        android:contentDescription="@null" />
 
     <!-- 4 Boutons d'accès rapide horizontaux (style iOS Medium) -->
     <LinearLayout
