@@ -248,6 +248,20 @@ echo.
 echo   [FICHIERS MODIFIES]
 git diff --stat HEAD..origin/main
 echo.
+REM Detecter un chevauchement entre fichiers locaux modifies et commits distants
+for /f "usebackq delims=" %%C in (`powershell -NoProfile -Command "$local = @(git diff --name-only; git diff --cached --name-only) | Sort-Object -Unique; $remote = @(git diff --name-only HEAD..origin/main) | Sort-Object -Unique; $common = @($local | Where-Object { $remote -contains $_ }); if ($common.Count -gt 0) { 'CONFLIT:' + ($common -join ', ') } else { 'SAFE' }"`) do set "overlap_check=%%C"
+
+if "%overlap_check%"=="SAFE" (
+    echo   [VERIF] Aucun chevauchement avec tes modifications locales. Pull sur !
+) else (
+    echo ==================================================
+    echo   [!] ATTENTION : RISQUE DE CONFLIT DETECTE !
+    echo   Tu as modifie ces memes fichiers en local :
+    echo   %overlap_check:CONFLIT:=%
+    echo   Conseil : utilise l'Option 7 [PAUSE] ^(git stash^) avant de pull.
+    echo ==================================================
+)
+echo.
 set /p integrer="   Veux-tu integrer ces changements dans ta branche '%branche_courante%' ? (O/N) : "
 if /i not "%integrer%"=="O" goto PULL_ANNULE
 
