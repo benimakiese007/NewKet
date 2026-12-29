@@ -324,7 +324,18 @@ public final class NativeTabCoordinator: ObservableObject {
                 self.onTabSelected(id: "home")
 
             case "cart", "panier", "achat":
-                self.onTabSelected(id: "cart")
+                if self.tabs.contains(where: { $0.id == "cart" }) {
+                    self.selectedTabId = "cart"
+                    self.plugin?.notifyTabChanged(tabId: "cart")
+                }
+                let js = """
+                (function() {
+                    if (!window.location.pathname.includes('achat.html')) {
+                        window.location.href = '/src/pages/achat.html';
+                    }
+                })();
+                """
+                self.bridgeVC?.bridge?.webView?.evaluateJavaScript(js, completionHandler: nil)
 
             case "notifications", "notif", "notifs":
                 let js = """
@@ -341,11 +352,18 @@ public final class NativeTabCoordinator: ObservableObject {
             case "favorites", "fav", "favoris":
                 let js = """
                 (function() {
-                    if (window.DrawersManager && typeof window.DrawersManager.openFavorites === 'function') {
-                        window.DrawersManager.openFavorites();
-                    } else if (window.FavoritesManager && typeof window.FavoritesManager.openUI === 'function') {
-                        window.FavoritesManager.openUI();
+                    function tryOpenFav(attempt) {
+                        if (window.DrawersManager && typeof window.DrawersManager.openFavorites === 'function') {
+                            window.DrawersManager.openFavorites();
+                        } else if (window.FavoritesManager && typeof window.FavoritesManager.openUI === 'function') {
+                            window.FavoritesManager.openUI();
+                        } else if (attempt < 10) {
+                            setTimeout(function() { tryOpenFav(attempt + 1); }, 300);
+                        } else if (!window.location.pathname.includes('favorites.html')) {
+                            window.location.href = '/src/pages/favorites.html';
+                        }
                     }
+                    tryOpenFav(0);
                 })();
                 """
                 self.bridgeVC?.bridge?.webView?.evaluateJavaScript(js, completionHandler: nil)
