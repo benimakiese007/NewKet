@@ -204,7 +204,9 @@ const ProfileManager = {
 
     async syncWithSupabase() {
         if (!window.SupabaseAdapter) return;
-        
+        if (this._syncInFlight) return this._syncInFlight;
+
+        const run = async () => {
         const user = await this._getCurrentUser();
         if (!user || !user.id) return;
 
@@ -259,6 +261,12 @@ const ProfileManager = {
         } catch (error) {
             console.error('[ProfileManager] Sync error:', error);
         }
+        };
+
+        this._syncInFlight = run().finally(() => {
+            this._syncInFlight = null;
+        });
+        return this._syncInFlight;
     },
 
     async _pushHomeLocationToSupabase(userId, homeLocation) {
