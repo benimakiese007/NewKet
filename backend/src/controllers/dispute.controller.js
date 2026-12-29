@@ -102,6 +102,59 @@ async function addDisputeEventMessage(disputeId, senderId, type, payload) {
         .single();
 
     if (error) throw error;
+
+    // Push FCM & Web Push aux autres participants du litige (non bloquant)
+    if (senderId && (FcmService.isConfigured() || WebPushService.isConfigured())) {
+        try {
+            const { data: d } = await supabaseAdmin
+                .from('disputes')
+                .select('order_id, customer_id, vendor_id')
+                .eq('id', disputeId)
+                .maybeSingle();
+
+            if (d) {
+                const rawText = (typeof payload?.text === 'string' && payload.text.trim())
+                    || (typeof payload?.message === 'string' && payload.message.trim())
+                    || 'Nouveau message dans le litige.';
+                const preview = rawText.length > 120 ? `${rawText.slice(0, 117)}...` : rawText;
+                const shortOrderId = String(d.order_id || '').substring(0, 8);
+                const title = `💬 Litige #${shortOrderId}`;
+                const recipients = [
+                    { userId: d.customer_id, role: 'customer', url: `/customer-dashboard#disputes?order_id=${encodeURIComponent(d.order_id || '')}` },
+                    { userId: d.vendor_id, role: 'supplier', url: `/vendor-dashboard#disputes?order_id=${encodeURIComponent(d.order_id || '')}` }
+                ].filter((r) => r.userId && r.userId !== senderId);
+
+                const pushJobs = [];
+                for (const r of recipients) {
+                    if (FcmService.isConfigured()) {
+                        pushJobs.push(FcmService.sendGeneral({
+                            targetUserId: r.userId,
+                            title,
+                            body: preview,
+                            url: r.url,
+                            type: 'dispute-message'
+                        }));
+                    }
+                    if (WebPushService.isConfigured()) {
+                        pushJobs.push(WebPushService.sendForNotification({
+                            user_id: r.userId,
+                            target_role: r.role,
+                            title,
+                            message: preview,
+                            url: r.url,
+                            type: 'push-only:dispute-message'
+                        }));
+                    }
+                }
+                if (pushJobs.length > 0) {
+                    await Promise.allSettled(pushJobs);
+                }
+            }
+        } catch (pushErr) {
+            console.warn('[addDisputeEventMessage] Push notification failed:', pushErr.message);
+        }
+    }
+
     return data;
 }
 

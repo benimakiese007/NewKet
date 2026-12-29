@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '../config/supabase.js';
 import { enqueuePushNotification } from '../services/push-queue.service.js';
 import { resolveStaffAccessByUser } from '../services/admin-security.service.js';
+import FcmService from '../services/fcmService.js';
 
 async function isAdminActor(user, userEmail) {
     if (user?.app_metadata?.role === 'admin') return true;
@@ -95,6 +96,24 @@ export const addNotification = async (req, res, next) => {
             console.log(`[Notifications] Web push queued: ${pushJob?.id || 'unknown'}`);
         } catch (pushError) {
             console.error('Erreur web push notification:', pushError);
+        }
+
+        // Push FCM (Android) pour les annonces admin (non bloquant)
+        if (FcmService.isConfigured() && String(data.target_role || 'all') === 'all') {
+            try {
+                await FcmService.sendToAllUsers({
+                    title: data.title,
+                    body: data.message,
+                    channelId: 'alerts',
+                    tag: `admin-notif-${data.id}`,
+                    data: {
+                        type: data.type || 'info',
+                        url: '/notifications'
+                    }
+                });
+            } catch (fcmError) {
+                console.error('Erreur FCM push notification:', fcmError);
+            }
         }
         res.json(data);
     } catch (err) {
