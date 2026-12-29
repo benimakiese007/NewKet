@@ -758,13 +758,9 @@ function initDebugOverlay() {
 
             <!-- Contenu défilable interne -->
             <div id="nk-debug-card-scroll" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:0 16px calc(24px + env(safe-area-inset-bottom, 20px)); display:flex; flex-direction:column;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px; gap:4px; position:sticky; top:0; background:#0f172a; z-index:10;">
-                    <h3 style="margin:0; font-size:13px; font-weight:800; color:#38bdf8; white-space:nowrap;">🛠️ Diag</h3>
-                    <div style="display:flex; gap:4px; flex-wrap:nowrap; align-items:center;">
-                        <button id="nk-dbg-check-apk" style="background:#10b981; color:#0f172a; border:none; border-radius:6px; padding:4px 7px; font-size:10px; font-weight:800; cursor:pointer; white-space:nowrap;">🚀 MàJ APK</button>
-                        <button id="nk-dbg-copy-all" style="background:#059669; color:#fff; border:none; border-radius:6px; padding:4px 7px; font-size:10px; font-weight:bold; cursor:pointer; white-space:nowrap;" title="Copier tout (état, Liquid Glass, rapport visuel et logs)">📋 Tout</button>
-                        <button id="nk-dbg-force-fetch" style="background:#2563eb; color:#fff; border:none; border-radius:6px; padding:4px 7px; font-size:10px; font-weight:bold; cursor:pointer; white-space:nowrap;">Forcer</button>
-                        <button id="nk-dbg-ota-history" style="background:#7c3aed; color:#fff; border:none; border-radius:6px; padding:4px 6px; font-size:10px; font-weight:bold; cursor:pointer; white-space:nowrap;">📜 OTA</button>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px; gap:8px; position:sticky; top:0; background:#0f172a; z-index:10;">
+                    <h3 style="margin:0; font-size:14px; font-weight:800; color:#38bdf8; white-space:nowrap;">🛠️ Diagnostic</h3>
+                    <div style="display:flex; gap:6px; align-items:center;">
                         <button id="nk-dbg-lock" style="background:rgba(255,255,255,0.08); color:#94a3b8; border:1px solid rgba(255,255,255,0.15); border-radius:8px; width:30px; height:28px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; flex-shrink:0; font-size:14px;" title="Épingler la hauteur">🔓</button>
                         <button id="nk-dbg-close" style="background:rgba(239,68,68,0.22); color:#fca5a5; border:1px solid rgba(239,68,68,0.4); border-radius:8px; width:30px; height:28px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; flex-shrink:0;" title="Fermer">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
@@ -774,6 +770,13 @@ function initDebugOverlay() {
                         </button>
                     </div>
                 </div>
+                <!-- Actions rapides descendues sous le header -->
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                    <button id="nk-dbg-check-apk" style="flex:1; min-width:74px; background:#10b981; color:#0f172a; border:none; border-radius:8px; padding:7px 8px; font-size:10.5px; font-weight:800; cursor:pointer; white-space:nowrap;">🚀 MàJ APK</button>
+                    <button id="nk-dbg-copy-all" style="flex:1; min-width:70px; background:#059669; color:#fff; border:none; border-radius:8px; padding:7px 8px; font-size:10.5px; font-weight:bold; cursor:pointer; white-space:nowrap;" title="Copier tout (état, Liquid Glass, rapport visuel et logs)">📋 Tout</button>
+                    <button id="nk-dbg-force-fetch" style="flex:1; min-width:64px; background:#2563eb; color:#fff; border:none; border-radius:8px; padding:7px 8px; font-size:10.5px; font-weight:bold; cursor:pointer; white-space:nowrap;">Forcer</button>
+                    <button id="nk-dbg-ota-history" style="flex:1; min-width:64px; background:#7c3aed; color:#fff; border:none; border-radius:8px; padding:7px 8px; font-size:10.5px; font-weight:bold; cursor:pointer; white-space:nowrap;">📜 OTA</button>
+                </div>
                 <!-- Onglets de bascule : État & Mouchard VS Console Logs -->
                 <div style="display:flex; gap:6px; margin-bottom:10px; background:rgba(255,255,255,0.06); padding:3px; border-radius:10px;">
                     <button id="nk-dbg-tab-btn-info" style="flex:1; padding:7px; font-size:11px; font-weight:800; border-radius:8px; border:none; cursor:pointer; background:#0284c7; color:#fff; transition:all 0.15s ease;">📊 État & Mouchard</button>
@@ -782,14 +785,17 @@ function initDebugOverlay() {
 
                 <!-- Onglet 1 : Diagnostic & Mouchard -->
                 <div id="nk-debug-info-wrap">
-                    <section style="margin-bottom:10px;padding:10px;border:1px solid #334155;border-radius:12px;">
-                        <strong style="color:#38bdf8;font-size:12px;">Diagnostic interface</strong>
-                        <button id="nk-dbg-visual-copy" style="margin:8px 0;padding:7px 12px;background:#0369a1;color:white;border:0;border-radius:8px;">Copier le rapport de toutes les pages visitées</button>
-                        <pre id="nk-dbg-visual-report" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:11px;color:#cbd5e1;">Le rapport sera préparé et copié en un clic.</pre>
-                    </section>
                     <button id="nk-dbg-request-all-perms" style="width:100%; margin-bottom:8px; background:linear-gradient(135deg, #6366f1, #a855f7); color:#fff; border:none; border-radius:12px; padding:10px 14px; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(168,85,247,0.3); display:flex; align-items:center; justify-content:center; gap:8px;">
                         <span>🛡️ Déclencher toutes les autorisations</span>
                     </button>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+                        <button id="nk-dbg-hard-refresh" style="background:#0369a1; color:#fff; border:1px solid #38bdf8; border-radius:10px; padding:9px 8px; font-size:10.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px;" title="Désenregistrer le Service Worker, vider Cache Storage et recharger sans cache">
+                            <span>🔄 MàJ & Hard Refresh</span>
+                        </button>
+                        <button id="nk-dbg-clear-all-cache" style="background:rgba(239,68,68,0.18); color:#fca5a5; border:1px solid rgba(239,68,68,0.45); border-radius:10px; padding:9px 8px; font-size:10.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px;" title="Vider les caches produits, IndexedDB, Service Worker et sessionStorage (garde la connexion)">
+                            <span>🧹 Vider cache & résidus</span>
+                        </button>
+                    </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; margin-bottom:10px;">
                         <button id="nk-dbg-test-call-ui" style="background:#0f766e; color:#fff; border:1px solid #14b8a6; border-radius:8px; padding:8px 4px; font-size:10px; font-weight:700; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;" title="Tester l'interface appel in-app">
                             <span>📞 Test In-App</span>
@@ -801,11 +807,16 @@ function initDebugOverlay() {
                             <span>🔔 Push (3s)</span>
                         </button>
                     </div>
-                    <div id="nk-debug-info" style="font-size:11px; line-height:1.6; margin-bottom:10px; background:rgba(255,255,255,0.05); padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,0.05);"></div>
+                    <div id="nk-debug-info" style="font-size:11px; line-height:1.6; margin-bottom:10px; background:rgba(255,255,255,0.05); padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,0.05); max-width:100%; box-sizing:border-box; overflow-x:hidden; overflow-wrap:anywhere; word-break:break-word;"></div>
                 </div>
 
                 <!-- Onglet 2 : Console Logs Noir Dédié -->
                 <div id="nk-debug-logs-wrap" style="display:none; flex-direction:column;">
+                    <section style="margin-bottom:10px;padding:10px;border:1px solid #334155;border-radius:12px;max-width:100%;box-sizing:border-box;overflow-x:hidden;">
+                        <strong style="color:#38bdf8;font-size:12px;">Diagnostic interface</strong>
+                        <button id="nk-dbg-visual-copy" style="margin:8px 0;padding:7px 12px;background:#0369a1;color:white;border:0;border-radius:8px;">Copier le rapport de toutes les pages visitées</button>
+                        <pre id="nk-dbg-visual-report" style="white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:220px;overflow:auto;font-size:11px;color:#cbd5e1;">Le rapport sera préparé et copié en un clic.</pre>
+                    </section>
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                         <div style="display:flex; align-items:center; gap:6px;">
                             <span style="font-size:11px; font-weight:800; color:#38bdf8; letter-spacing:0.04em;">LOGS CONSOLE EN DIRECT</span>
@@ -816,7 +827,7 @@ function initDebugOverlay() {
                             <button id="nk-dbg-clear-logs" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:4px 8px; font-size:10px; font-weight:700; cursor:pointer;" title="Vider les logs">🗑️</button>
                         </div>
                     </div>
-                    <div id="nk-debug-logs" style="background:#020617; padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); height:55vh; max-height:60vh; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
+                    <div id="nk-debug-logs" style="background:#020617; padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); height:55vh; max-height:60vh; overflow-y:auto; overflow-x:hidden; max-width:100%; box-sizing:border-box; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; -webkit-overflow-scrolling:touch;"></div>
                 </div>
             </div>
         </div>
@@ -1136,6 +1147,103 @@ function initDebugOverlay() {
             console.error('[Debug] ProductManager is undefined!');
         }
         updatePanel();
+    });
+
+    // ── Helper : Nettoyer SW + Cache Storage + Hard Reload ────────────────────
+    async function clearSwAndBrowserCaches() {
+        try {
+            if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map(r => r.unregister().catch(() => false)));
+            }
+        } catch (e) {
+            console.warn('[Debug] SW unregister error:', e?.message || e);
+        }
+        try {
+            if (window.caches && typeof window.caches.keys === 'function') {
+                const keys = await window.caches.keys();
+                await Promise.all(keys.map(k => window.caches.delete(k).catch(() => false)));
+            }
+        } catch (e) {
+            console.warn('[Debug] CacheStorage clear error:', e?.message || e);
+        }
+    }
+
+    function hardReloadWithCacheBust() {
+        try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('_nk_cb', String(Date.now()));
+            window.location.replace(url.toString());
+        } catch (_) {
+            window.location.reload();
+        }
+    }
+
+    // ── Bouton MàJ & Hard Refresh (Mobile + Web) ──────────────────────────────
+    panel.querySelector('#nk-dbg-hard-refresh')?.addEventListener('click', async () => {
+        const btn = panel.querySelector('#nk-dbg-hard-refresh');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '⏳ Mise à jour...';
+        }
+        try {
+            // Vérification OTA silencieuse si en natif Capacitor
+            if (window.Capacitor?.isNativePlatform?.() || window.location.protocol === 'capacitor:') {
+                try {
+                    const updater = await import('./capgo-updater.js');
+                    if (typeof updater.initCapgoUpdater === 'function') {
+                        await Promise.race([
+                            updater.initCapgoUpdater(),
+                            new Promise(resolve => setTimeout(resolve, 4000))
+                        ]);
+                    }
+                } catch (_) {}
+            }
+            await clearSwAndBrowserCaches();
+        } finally {
+            hardReloadWithCacheBust();
+        }
+    });
+
+    // ── Bouton Vider cache & résidus (garde la session Supabase + nk_debug) ───
+    panel.querySelector('#nk-dbg-clear-all-cache')?.addEventListener('click', async () => {
+        const btn = panel.querySelector('#nk-dbg-clear-all-cache');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '⏳ Nettoyage...';
+        }
+        try {
+            // 1. Nettoyer localStorage en préservant la session auth et le mode debug
+            const keepKeys = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (!k) continue;
+                const isAuth = k.startsWith('sb-') || k === 'supabase.auth.token' || k.startsWith('newketUser');
+                const isDebug = k === 'nk_debug';
+                if (!isAuth && !isDebug) keepKeys.push(k);
+            }
+            keepKeys.forEach(k => {
+                try { localStorage.removeItem(k); } catch (_) {}
+            });
+
+            // 2. Nettoyer sessionStorage
+            try { sessionStorage.clear(); } catch (_) {}
+
+            // 3. Nettoyer IndexedDB (CacheManager)
+            try {
+                if (window.CacheManager && typeof window.CacheManager.clearAllCache === 'function') {
+                    await window.CacheManager.clearAllCache();
+                }
+            } catch (e) {
+                console.warn('[Debug] IndexedDB clear error:', e?.message || e);
+            }
+
+            // 4. Désenregistrer SW + vider Cache Storage
+            await clearSwAndBrowserCaches();
+            console.log('[Debug] Cache vidé:', keepKeys.length, 'clés localStorage supprimées.');
+        } finally {
+            hardReloadWithCacheBust();
+        }
     });
 
     // ── Bouton OTA (Vérifier/MAJ + Historique) ────────────────────────────────
