@@ -1721,10 +1721,20 @@ html.admin-embedded-mode .stagger-5 {
     overscroll-behavior: contain !important;
 }
 
-/* Ensure fixed sidebars dont scroll background on iOS */
+/* Ensure fixed sidebars dont scroll background on iOS / mobile Web & PWA */
+@media (max-width: 1023px) {
+    #adminSidebar {
+        position: fixed !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior: contain !important;
+        top: calc(var(--dashboard-topbar-height, 4rem) + env(safe-area-inset-top, 0px)) !important;
+        height: calc(100dvh - var(--dashboard-topbar-height, 4rem) - env(safe-area-inset-top, 0px)) !important;
+    }
+}
+
 @media (max-width: 767px) {
     #vendorSidebar, 
-    #adminSidebar, 
     #customerSidebar,
     #clientSidebar {
         position: fixed !important;
@@ -1806,10 +1816,33 @@ html.admin-embedded-mode .stagger-5 {
     }
 }
 
-/* Augmente la zone tactile sous tous les tableaux pour faciliter le scroll mobile */
+/* Clean styling for collapsible section header buttons inside the admin sidebar */
+button.sidebar-section-title {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    text-align: left;
+}
+
+@media (min-width: 1024px) {
+    button.sidebar-section-title {
+        cursor: default;
+        pointer-events: none;
+    }
+}
+
+/* Augmente la zone tactile sous tous les tableaux uniquement sur desktop
+   (sur mobile/tablette, min-height: 250px créait une zone qui piégeait le scroll tactile) */
 .glass-panel .overflow-x-auto:not(.vendor-activity-grid):not(.vendor-orders-shell) {
-    min-height: 250px;
-    padding-bottom: 24px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+
+@media (min-width: 1024px) {
+    .glass-panel .overflow-x-auto:not(.vendor-activity-grid):not(.vendor-orders-shell) {
+        min-height: 250px;
+        padding-bottom: 24px;
+    }
 }
 
 /* Mobile card layout for Vendor Dashboard "Dernières Commandes" (no horizontal scroll on phones) */

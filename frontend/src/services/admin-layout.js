@@ -126,6 +126,40 @@ const AdminLayout = {
         }
     },
 
+    isMobileViewport() {
+        return typeof window !== 'undefined' && window.innerWidth < 1024;
+    },
+
+    getFileForView(view = 'overview') {
+        if (!view || view === 'overview') return 'index';
+        const entry = Object.entries(this.shellViewMap).find(([, v]) => v === view);
+        return entry ? entry[0] : 'index';
+    },
+
+    getDirectHrefForView(view = 'overview', options = {}) {
+        const file = this.getFileForView(view);
+        const base = file === 'index' ? this.shellIndexPath : this.getAdjustedPath(file);
+        try {
+            const url = new URL(base, window.location.origin);
+            const currentUrl = new URL(window.location.href);
+            const email = typeof options.email === 'string'
+                ? options.email.trim()
+                : (currentUrl.searchParams.get('email') || '').trim();
+            const id = typeof options.id === 'string'
+                ? options.id.trim()
+                : (currentUrl.searchParams.get('id') || '').trim();
+            if (view === 'user-details' && email) {
+                url.searchParams.set('email', email);
+            }
+            if (view === 'dispute-details' && id) {
+                url.searchParams.set('id', id);
+            }
+            return `${url.pathname}${url.search}`;
+        } catch (_) {
+            return base;
+        }
+    },
+
     getCurrentShellView() {
         try {
             const url = new URL(window.location.href);
@@ -139,22 +173,32 @@ const AdminLayout = {
     },
 
     getShellHref(view = 'overview') {
+        if (this.isMobileViewport()) {
+            return this.getDirectHrefForView(view);
+        }
         if (!view || view === 'overview') return this.shellIndexPath;
         return `${this.shellIndexPath}?view=${encodeURIComponent(view)}`;
     },
 
     getShellHrefForFile(file = 'index') {
         const view = this.shellViewMap[file] || 'overview';
-        if (view !== 'user-details') {
+        if (this.isMobileViewport()) {
+            return this.getDirectHrefForView(view);
+        }
+        if (view !== 'user-details' && view !== 'dispute-details') {
             return this.getShellHref(view);
         }
 
         try {
             const currentUrl = new URL(window.location.href);
             const email = currentUrl.searchParams.get('email');
+            const id = currentUrl.searchParams.get('id');
             const shellUrl = new URL(this.getShellHref(view), window.location.origin);
-            if (email) {
+            if (view === 'user-details' && email) {
                 shellUrl.searchParams.set('email', email);
+            }
+            if (view === 'dispute-details' && id) {
+                shellUrl.searchParams.set('id', id);
             }
             return `${shellUrl.pathname}${shellUrl.search}`;
         } catch (_) {
@@ -164,10 +208,35 @@ const AdminLayout = {
 
     shouldRedirectLegacyPage() {
         if (!this.isAdminPageContext() || this.isEmbeddedPage()) return false;
+        // On mobile (< 1024px), keep standalone pages native (no iframe shell) for smooth scrolling.
+        if (this.isMobileViewport()) return false;
         return this.getCurrentAdminFile() !== 'index';
     },
 
     redirectLegacyPageToShell() {
+        if (!this.isAdminPageContext()) return false;
+
+        // On mobile (< 1024px), if the user arrives on /admin/index?view=xxx or an embedded URL,
+        // redirect straight to the standalone page so scrolling is 100% native.
+        if (this.isMobileViewport()) {
+            try {
+                const currentUrl = new URL(window.location.href);
+                if (this.getCurrentAdminFile() === 'index') {
+                    const requestedView = currentUrl.searchParams.get('view');
+                    if (requestedView && requestedView !== 'overview' && Object.values(this.shellViewMap).includes(requestedView)) {
+                        window.location.replace(this.getDirectHrefForView(requestedView));
+                        return true;
+                    }
+                }
+                if (this.isEmbeddedPage()) {
+                    currentUrl.searchParams.delete('embedded');
+                    window.location.replace(`${currentUrl.pathname}${currentUrl.search}`);
+                    return true;
+                }
+            } catch (_) {}
+            return false;
+        }
+
         if (!this.shouldRedirectLegacyPage()) return false;
         window.location.replace(this.getShellHrefForFile(this.getCurrentAdminFile()));
         return true;
@@ -848,76 +917,109 @@ const AdminLayout = {
                         <nav class="space-y-1" aria-label="Navigation Admin">
         `;
 
-        let lastSection = null;
+        // Group links by section so mobile drawer can collapse/expand each group cleanly.
+        const sectionGroups = [];
+        const sectionMap = new Map();
         links.forEach(link => {
-            if (link.section && link.section !== lastSection) {
-                lastSection = link.section;
-                sidebarHTML += `
-                    <div class="sidebar-section-title mt-4 mb-2 px-4 text-[10px] font-black tracking-widest text-gray-400 uppercase">${link.section}</div>
-                `;
+            const sec = link.section || 'Général';
+            if (!sectionMap.has(sec)) {
+                const group = { name: sec, links: [] };
+                sectionMap.set(sec, group);
+                sectionGroups.push(group);
             }
-            if (link.sub) sidebarHTML += `<div class="py-4"><div class="h-px bg-gray-100 mb-4"></div>`;
+            sectionMap.get(sec).links.push(link);
+        });
 
-            // --- Dropdown / Accordion Link ---
-            if (link.dropdown && link.children) {
-                const isParentActive = link.matchPaths?.some(p => currentPath.includes(p)) || false;
-                const openClass = isParentActive ? 'sidebar-dropdown--open' : '';
+        const isMobileNav = this.isMobileViewport();
+        sectionGroups.forEach(group => {
+            const sectionId = group.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            const hasActiveLink = group.links.some(l => currentView === (l.view || 'overview'));
+            // On mobile, open the section containing the current page (plus Opérations on overview).
+            const isOpenByDefault = !isMobileNav || hasActiveLink || (currentView === 'overview' && group.name === 'Opérations');
+            const collapsedClass = isOpenByDefault ? '' : 'is-collapsed';
 
-                sidebarHTML += `
-                <div class="sidebar-dropdown ${openClass}" data-dropdown="${link.dropdown}">
-                    <button
-                        type="button"
-                        onclick="AdminLayout._toggleDropdown('${link.dropdown}')"
-                        class="sidebar-link ${isParentActive ? 'active' : ''} group/link relative flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 mb-1 hover:bg-gray-50 w-full text-left"
-                    >
-                        <div class="sidebar-icon-container flex items-center justify-center w-8 h-8 rounded-xl transition-all duration-300 ${isParentActive ? 'bg-white/20 text-white shadow-lg backdrop-blur-md' : 'bg-gray-100/50 text-gray-400 group-hover/link:bg-white group-hover/link:text-black group-hover/link:shadow-sm'}">
-                            <iconify-icon icon="${link.icon}" width="20"></iconify-icon>
-                        </div>
-                        <span class="flex-1 text-sm font-bold tracking-tight ${isParentActive ? 'text-white' : 'text-gray-500 group-hover/link:text-black'}">${link.label}</span>
-                        <iconify-icon
-                            icon="solar:alt-arrow-down-bold"
-                            width="16"
-                            class="sidebar-dropdown__chevron transition-transform duration-300 ${isParentActive ? 'text-white rotate-180' : 'text-gray-400 group-hover/link:text-black'}"
-                        ></iconify-icon>
+            sidebarHTML += `
+                <div class="sidebar-section-group ${collapsedClass}" data-section-group="${sectionId}">
+                    <button type="button"
+                        class="sidebar-section-title mt-4 mb-2 px-4 w-full flex items-center justify-between text-[10px] font-black tracking-widest text-gray-400 uppercase hover:text-gray-700 transition-colors"
+                        data-section-toggle="${sectionId}"
+                        aria-expanded="${isOpenByDefault ? 'true' : 'false'}"
+                        onclick="AdminLayout._toggleSection('${sectionId}')">
+                        <span>${group.name}</span>
+                        <iconify-icon icon="solar:alt-arrow-down-bold" width="14" class="sidebar-section-chevron lg:hidden transition-transform duration-200 ${isOpenByDefault ? 'rotate-180' : ''}"></iconify-icon>
                     </button>
-                    <div class="sidebar-dropdown__body overflow-hidden transition-all duration-300" style="${isParentActive ? '' : 'max-height:0;opacity:0;'} ">
-                        <div class="ml-4 pl-4 border-l-2 border-gray-100 space-y-0.5 py-1 mb-1">
-                `;
+                    <div class="sidebar-section-items ${isOpenByDefault ? '' : 'hidden lg:block'}">
+            `;
 
-                link.children.forEach(child => {
-                    const isChildActive = currentPath === child.href.split('?')[0] ||
-                        (currentPath.includes(child.href.split('?')[0]) && child.href.includes('?') && window.location.search === '?' + child.href.split('?')[1]);
+            group.links.forEach(link => {
+                if (link.sub) sidebarHTML += `<div class="py-4"><div class="h-px bg-gray-100 mb-4"></div>`;
+
+                // --- Dropdown / Accordion Link ---
+                if (link.dropdown && link.children) {
+                    const isParentActive = link.matchPaths?.some(p => currentPath.includes(p)) || false;
+                    const openClass = isParentActive ? 'sidebar-dropdown--open' : '';
+
                     sidebarHTML += `
-                        <a href="${child.href}" class="sidebar-link-child ${isChildActive ? 'active-child' : ''} group/child flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 hover:bg-gray-50">
-                            <div class="flex items-center justify-center w-6 h-6 rounded-lg transition-all duration-200 ${isChildActive ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-400 group-hover/child:bg-gray-200 group-hover/child:text-black'}">
-                                <iconify-icon icon="${child.icon}" width="14"></iconify-icon>
+                    <div class="sidebar-dropdown ${openClass}" data-dropdown="${link.dropdown}">
+                        <button
+                            type="button"
+                            onclick="AdminLayout._toggleDropdown('${link.dropdown}')"
+                            class="sidebar-link ${isParentActive ? 'active' : ''} group/link relative flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 mb-1 hover:bg-gray-50 w-full text-left"
+                        >
+                            <div class="sidebar-icon-container flex items-center justify-center w-8 h-8 rounded-xl transition-all duration-300 ${isParentActive ? 'bg-white/20 text-white shadow-lg backdrop-blur-md' : 'bg-gray-100/50 text-gray-400 group-hover/link:bg-white group-hover/link:text-black group-hover/link:shadow-sm'}">
+                                <iconify-icon icon="${link.icon}" width="20"></iconify-icon>
                             </div>
-                            <span class="text-xs font-bold tracking-tight ${getSidebarLabelClass(child.label)} ${isChildActive ? 'text-blue-600' : 'text-gray-400 group-hover/child:text-black'}">${child.label}</span>
-                        </a>
+                            <span class="flex-1 text-sm font-bold tracking-tight ${isParentActive ? 'text-white' : 'text-gray-500 group-hover/link:text-black'}">${link.label}</span>
+                            <iconify-icon
+                                icon="solar:alt-arrow-down-bold"
+                                width="16"
+                                class="sidebar-dropdown__chevron transition-transform duration-300 ${isParentActive ? 'text-white rotate-180' : 'text-gray-400 group-hover/link:text-black'}"
+                            ></iconify-icon>
+                        </button>
+                        <div class="sidebar-dropdown__body overflow-hidden transition-all duration-300" style="${isParentActive ? '' : 'max-height:0;opacity:0;'} ">
+                            <div class="ml-4 pl-4 border-l-2 border-gray-100 space-y-0.5 py-1 mb-1">
                     `;
-                });
 
-                sidebarHTML += `
+                    link.children.forEach(child => {
+                        const isChildActive = currentPath === child.href.split('?')[0] ||
+                            (currentPath.includes(child.href.split('?')[0]) && child.href.includes('?') && window.location.search === '?' + child.href.split('?')[1]);
+                        sidebarHTML += `
+                            <a href="${child.href}" class="sidebar-link-child ${isChildActive ? 'active-child' : ''} group/child flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 hover:bg-gray-50">
+                                <div class="flex items-center justify-center w-6 h-6 rounded-lg transition-all duration-200 ${isChildActive ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-400 group-hover/child:bg-gray-200 group-hover/child:text-black'}">
+                                    <iconify-icon icon="${child.icon}" width="14"></iconify-icon>
+                                </div>
+                                <span class="text-xs font-bold tracking-tight ${getSidebarLabelClass(child.label)} ${isChildActive ? 'text-blue-600' : 'text-gray-400 group-hover/child:text-black'}">${child.label}</span>
+                            </a>
+                        `;
+                    });
+
+                    sidebarHTML += `
+                            </div>
                         </div>
                     </div>
+                    `;
+
+                } else {
+                    // --- Regular Link ---
+                    const isActive = currentView === (link.view || 'overview') ? 'active' : '';
+                    sidebarHTML += `
+                        <a href="${link.href}" data-required-permission="${link.permission || ''}" style="display: none !important;" class="sidebar-link ${isActive} group/link relative flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 mb-1 hover:bg-gray-50">
+                            <div class="sidebar-icon-container flex items-center justify-center w-8 h-8 rounded-xl transition-all duration-300 ${isActive ? 'bg-slate-900 text-white shadow-lg' : 'bg-gray-100/50 text-gray-400 group-hover/link:bg-white group-hover/link:text-black group-hover/link:shadow-sm'}">
+                                <iconify-icon icon="${link.icon}" width="20"></iconify-icon>
+                            </div>
+                            <span class="text-sm font-bold tracking-tight ${getSidebarLabelClass(link.label)} ${isActive ? 'text-slate-900' : 'text-gray-500 group-hover/link:text-black'}">${link.label}</span>
+                            ${isActive ? '<div class="absolute right-3 w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]"></div>' : ''}
+                        </a>
+                    `;
+                }
+
+                if (link.sub) sidebarHTML += `</div>`;
+            });
+
+            sidebarHTML += `
+                    </div>
                 </div>
-                `;
-
-            } else {
-                // --- Regular Link ---
-                const isActive = currentView === (link.view || 'overview') ? 'active' : '';
-                sidebarHTML += `
-                    <a href="${link.href}" data-required-permission="${link.permission || ''}" style="display: none !important;" class="sidebar-link ${isActive} group/link relative flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 mb-1 hover:bg-gray-50">
-                        <div class="sidebar-icon-container flex items-center justify-center w-8 h-8 rounded-xl transition-all duration-300 ${isActive ? 'bg-slate-900 text-white shadow-lg' : 'bg-gray-100/50 text-gray-400 group-hover/link:bg-white group-hover/link:text-black group-hover/link:shadow-sm'}">
-                            <iconify-icon icon="${link.icon}" width="20"></iconify-icon>
-                        </div>
-                        <span class="text-sm font-bold tracking-tight ${getSidebarLabelClass(link.label)} ${isActive ? 'text-slate-900' : 'text-gray-500 group-hover/link:text-black'}">${link.label}</span>
-                        ${isActive ? '<div class="absolute right-3 w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]"></div>' : ''}
-                    </a>
-                `;
-            }
-
-            if (link.sub) sidebarHTML += `</div>`;
+            `;
         });
 
         sidebarHTML += `
@@ -947,6 +1049,22 @@ const AdminLayout = {
             const body = el.querySelector('.sidebar-dropdown__body');
             if (body) { body.style.maxHeight = body.scrollHeight + 'px'; body.style.opacity = '1'; }
         });
+    },
+
+    _toggleSection(sectionId) {
+        if (!this.isMobileViewport()) return;
+        const group = document.querySelector(`.sidebar-section-group[data-section-group="${sectionId}"]`);
+        if (!group) return;
+        const items = group.querySelector('.sidebar-section-items');
+        const btn = group.querySelector('[data-section-toggle]');
+        const chevron = group.querySelector('.sidebar-section-chevron');
+        const isCollapsed = group.classList.toggle('is-collapsed');
+        if (items) {
+            items.classList.toggle('hidden', isCollapsed);
+            items.classList.add('lg:block');
+        }
+        if (btn) btn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+        if (chevron) chevron.classList.toggle('rotate-180', !isCollapsed);
     },
 
     _toggleDropdown(id) {
@@ -1047,27 +1165,17 @@ const AdminLayout = {
                 roleLabelEl.title = `${roleName} (${visibleCount} ${pageWord} accessibles)`;
             }
 
-            // Masquer les titres de section vides (ex: SYSTÈME, CATALOGUE) si aucun lien n'est visible dessous
+            // Masquer les groupes de section vides (ex: SYSTÈME, CATALOGUE) si aucun lien n'est visible dessous
             const nav = document.querySelector('#adminSidebar nav');
             if (nav) {
-                const titles = Array.from(nav.querySelectorAll('.sidebar-section-title'));
-                titles.forEach((titleEl) => {
-                    let hasVisibleLink = false;
-                    let sib = titleEl.nextElementSibling;
-                    while (sib && !sib.classList.contains('sidebar-section-title')) {
-                        const links = sib.matches('a[data-required-permission]')
-                            ? [sib]
-                            : Array.from(sib.querySelectorAll('a[data-required-permission]'));
-                        if (links.some((a) => a.getAttribute('aria-hidden') !== 'true' && a.style.display !== 'none')) {
-                            hasVisibleLink = true;
-                            break;
-                        }
-                        sib = sib.nextElementSibling;
-                    }
+                const groups = Array.from(nav.querySelectorAll('.sidebar-section-group'));
+                groups.forEach((groupEl) => {
+                    const groupLinks = Array.from(groupEl.querySelectorAll('a[data-required-permission]'));
+                    const hasVisibleLink = groupLinks.some((a) => a.getAttribute('aria-hidden') !== 'true' && a.style.display !== 'none');
                     if (hasVisibleLink) {
-                        titleEl.style.removeProperty('display');
+                        groupEl.style.removeProperty('display');
                     } else {
-                        titleEl.style.setProperty('display', 'none', 'important');
+                        groupEl.style.setProperty('display', 'none', 'important');
                     }
                 });
             }
@@ -1110,6 +1218,21 @@ const AdminLayout = {
 
             if (isSameOrigin && isAdminTarget) {
                 const nextView = url.searchParams.get('view') || this.shellViewMap[this.getCurrentAdminFile(url.pathname)] || 'overview';
+                // On mobile (< 1024px), always navigate directly to the standalone page for native scrolling.
+                if (this.isMobileViewport()) {
+                    if (window.SidebarManager?.state?.isDrawerOpen) {
+                        window.SidebarManager.close();
+                    }
+                    document.body.style.overflow = '';
+                    document.documentElement.style.overflow = '';
+                    if (url.searchParams.has('view') && nextView !== 'overview') {
+                        event.preventDefault();
+                        window.location.href = this.getDirectHrefForView(nextView);
+                        return;
+                    }
+                    this.markNavigationLoading();
+                    return;
+                }
                 if (typeof window.AdminShell?.navigate === 'function') {
                     event.preventDefault();
                     window.AdminShell.navigate(nextView);
@@ -1313,6 +1436,18 @@ function _hasAdminLayoutPlaceholders() {
 
 if (AdminLayout.isAdminPageContext()) {
     AdminLayout.setupEmbeddedMode();
+
+    // Defensive: on mobile PWA/Web, never leave body scroll locked when restoring from bfcache or page load.
+    const resetMobileScrollLock = () => {
+        if (!AdminLayout.isEmbeddedPage() && !window.SidebarManager?.state?.isDrawerOpen) {
+            document.body?.style?.removeProperty('overflow');
+            document.documentElement?.style?.removeProperty('overflow');
+            document.body?.style?.removeProperty('overflow-y');
+            document.documentElement?.style?.removeProperty('overflow-y');
+        }
+    };
+    window.addEventListener('pageshow', resetMobileScrollLock);
+    resetMobileScrollLock();
 
     if (!AdminLayout.redirectLegacyPageToShell()) {
         // Passe 1 : rendu immediat
