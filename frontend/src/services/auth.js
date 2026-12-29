@@ -429,6 +429,13 @@ const AuthManager = {
         localStorage.removeItem('newket_cached_notifications');
         localStorage.removeItem('newket_notifications_sync_time');
 
+        // Reset favorites cache to prevent cross-account bleed on shared devices
+        localStorage.removeItem('newketFavorites');
+        localStorage.removeItem('newket_favorites_sync_time');
+        if (window.FavoritesManager && typeof window.FavoritesManager.updateUI === 'function') {
+            window.FavoritesManager.updateUI();
+        }
+
         // Wipe storage
         this.clearSession();
 

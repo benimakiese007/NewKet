@@ -66,6 +66,8 @@ export function initSentry() {
                 'Load failed',
                 'Failed to fetch',
                 /sw\.js load failed/i,
+                /Votre session a expir/i,
+                /code promo est introuvable/i,
             ],
             initialScope: {
                 tags: {
