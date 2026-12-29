@@ -174,7 +174,8 @@
                             Appareils éligibles aux push
                         </span>
                         <span id="pushCountTotal" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-gray-100 text-gray-700">—</span>
-                        <span id="pushCountFcm" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Mobile (FCM): —</span>
+                        <span id="pushCountAndroid" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Android App: —</span>
+                        <span id="pushCountIos" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">iOS App: —</span>
                         <span id="pushCountWeb" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">Web / PWA: —</span>
                     </div>
                     <iconify-icon id="pushSubscribersChevron" icon="solar:alt-arrow-down-bold" width="18"
@@ -641,7 +642,8 @@
             if (pushSubscribersLoaded && !force) return;
             const listEl = document.getElementById('pushSubscribersList');
             const totalEl = document.getElementById('pushCountTotal');
-            const fcmEl = document.getElementById('pushCountFcm');
+            const androidEl = document.getElementById('pushCountAndroid');
+            const iosEl = document.getElementById('pushCountIos');
             const webEl = document.getElementById('pushCountWeb');
             if (listEl) listEl.innerHTML = '<p class="text-sm text-gray-400">Chargement...</p>';
 
@@ -654,9 +656,10 @@
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
-                const counts = data.counts || { total: 0, fcm: 0, web: 0 };
+                const counts = data.counts || { total: 0, android: 0, ios: 0, web: 0 };
                 if (totalEl) totalEl.textContent = `${counts.total} utilisateur(s)`;
-                if (fcmEl) fcmEl.textContent = `Mobile (FCM): ${counts.fcm}`;
+                if (androidEl) androidEl.textContent = `Android App: ${counts.android ?? 0}`;
+                if (iosEl) iosEl.textContent = `iOS App: ${counts.ios ?? 0}`;
                 if (webEl) webEl.textContent = `Web / PWA: ${counts.web}`;
 
                 const subs = Array.isArray(data.subscribers) ? data.subscribers : [];
@@ -666,11 +669,15 @@
                     } else {
                         const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
                         listEl.innerHTML = subs.map((u) => {
-                            const badges = (u.platforms || []).map((p) =>
-                                p === 'fcm'
-                                    ? '<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Android / FCM</span>'
-                                    : '<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Web / PWA</span>'
-                            ).join(' ');
+                            const badges = (u.platforms || []).map((p) => {
+                                if (p === 'android' || p === 'fcm') {
+                                    return '<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Android App</span>';
+                                }
+                                if (p === 'ios') {
+                                    return '<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">iOS App</span>';
+                                }
+                                return '<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Web / PWA</span>';
+                            }).join(' ');
                             return `<div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 border border-gray-100">
                                 <div class="min-w-0">
                                     <div class="text-sm font-bold text-gray-900 truncate">${esc(u.name || 'Utilisateur')}</div>

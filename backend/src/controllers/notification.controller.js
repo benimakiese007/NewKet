@@ -295,8 +295,16 @@ export const getPushSubscribers = async (req, res, next) => {
 
         const getKey = (id, email) => id ? `id:${id}` : `email:${String(email || '').toLowerCase()}`;
 
+        let androidCount = 0;
+        let iosCount = 0;
+
         for (const u of (fcmUsers || [])) {
             if (!u.fcm_token) continue;
+            const isRawApns = /^[a-f0-9]{64}$/i.test(String(u.fcm_token).trim());
+            const platform = isRawApns ? 'ios' : 'android';
+            if (isRawApns) iosCount += 1;
+            else androidCount += 1;
+
             const key = getKey(u.id, u.email);
             const existing = map.get(key) || {
                 id: u.id || null,
@@ -305,7 +313,7 @@ export const getPushSubscribers = async (req, res, next) => {
                 role: u.role || 'customer',
                 platforms: []
             };
-            if (!existing.platforms.includes('fcm')) existing.platforms.push('fcm');
+            if (!existing.platforms.includes(platform)) existing.platforms.push(platform);
             map.set(key, existing);
         }
 
@@ -331,7 +339,9 @@ export const getPushSubscribers = async (req, res, next) => {
         res.json({
             counts: {
                 total: subscribers.length,
-                fcm: (fcmUsers || []).filter((u) => Boolean(u.fcm_token)).length,
+                android: androidCount,
+                ios: iosCount,
+                fcm: androidCount + iosCount,
                 web: uniqueWebEndpoints.size
             },
             subscribers
