@@ -809,9 +809,18 @@ const App = {
                 );
             };
 
+            const isCustomZoomModal = (node) => (
+                node && (
+                    node.id === 'zoomModal' ||
+                    node.id === 'imageZoomModal' ||
+                    node.hasAttribute?.('data-close-zoom')
+                )
+            );
+
             // Handle clicking outside modal to close it
             document.addEventListener('mousedown', (e) => {
                 const target = e.target;
+                if (isCustomZoomModal(target)) return;
                 if (isModalNode(target) && target.classList.contains('fixed')) {
                     const closeBtn = target.querySelector('[data-action*="close"], [onclick*="close"], .close-modal, #closeModalBtn, button:has(iconify-icon[icon*="close"])');
                     if (closeBtn) {
@@ -831,6 +840,12 @@ const App = {
                     if (modals.length > 0) {
                         modals.sort((a, b) => parseInt(window.getComputedStyle(b).zIndex || 0) - parseInt(window.getComputedStyle(a).zIndex || 0));
                         const topModal = modals[0];
+                        if (isCustomZoomModal(topModal)) {
+                            if (topModal.id === 'imageZoomModal' && typeof window.closeImageZoom === 'function') {
+                                window.closeImageZoom();
+                            }
+                            return;
+                        }
                         const closeBtn = topModal.querySelector('[data-action*="close"], [onclick*="close"], .close-modal, #closeModalBtn, button:has(iconify-icon[icon*="close"])');
                         if (closeBtn) {
                             closeBtn.click();

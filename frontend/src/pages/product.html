@@ -1083,11 +1083,17 @@
             inp.value = (Number.isFinite(stock) && stock > 0) ? String(Math.min(next, stock)) : String(next);
         };
         window.changeImageByIndex = (idx, el) => { updateImageUI(parseInt(idx) || 0); if (el) { document.querySelectorAll('#thumbnailGrid > button').forEach(d => d.classList.remove('border-gray-900')); el.classList.add('border-gray-900'); } };
+        let _nkZoomCloseTimer = null;
         window.openZoom = () => {
             const modal = document.getElementById('zoomModal');
             const img = document.getElementById('zoomModalImg');
             const spinner = document.getElementById('zoomSpinner');
             const mainImage = document.getElementById('mainImage');
+            if (!modal || !img || !mainImage) return;
+            if (_nkZoomCloseTimer) {
+                clearTimeout(_nkZoomCloseTimer);
+                _nkZoomCloseTimer = null;
+            }
             const originalUrl = currentProductImages[currentProductImageIndex] || '';
 
             // Afficher IMMÉDIATEMENT l'image déjà chargée en mémoire (pas de loader)
@@ -1113,7 +1119,9 @@
                 loader.src = originalUrl;
             }
 
-            modal.classList.remove('invisible', 'opacity-0');
+            modal.style.display = '';
+            modal.classList.remove('hidden', 'invisible', 'opacity-0');
+            modal.classList.add('flex');
             document.body.style.overflow = 'hidden';
 
             // Upgrade silencieux vers l'URL originale pleine qualité si différente
@@ -1128,10 +1136,19 @@
         window.closeZoom = () => {
             const modal = document.getElementById('zoomModal');
             const img = document.getElementById('zoomModalImg');
+            if (!modal) return;
             modal.classList.add('invisible', 'opacity-0');
             document.body.style.overflow = '';
             // Libérer la mémoire après fermeture
-            setTimeout(() => { if (img) { img.src = ''; img.classList.remove('opacity-100'); img.classList.add('opacity-0'); } }, 350);
+            if (_nkZoomCloseTimer) clearTimeout(_nkZoomCloseTimer);
+            _nkZoomCloseTimer = setTimeout(() => {
+                _nkZoomCloseTimer = null;
+                if (img && modal.classList.contains('invisible')) {
+                    img.src = '';
+                    img.classList.remove('opacity-100');
+                    img.classList.add('opacity-0');
+                }
+            }, 350);
         };
         window.shareProduct = async () => {
             const shareUrl = window.location.href;
