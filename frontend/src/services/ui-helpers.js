@@ -1792,7 +1792,7 @@ export function showCheckoutModal(productName, productPrice, quantity = 1, stock
         
         const modalHtml = `
             <div id="${modalId}" class="nk-modal-overlay fixed inset-0 flex items-center justify-center p-4 sm:p-6 opacity-0 transition-opacity duration-300" style="z-index:99999999 !important;">
-                <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" style="z-index:99999999 !important;" onclick="closeCheckoutModal('${modalId}', null)"></div>
+                <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" style="z-index:99999999 !important;" onclick="window.closeCheckoutModal?.('${modalId}', null)"></div>
                 
                 <div class="nk-modal-card nk-modal-wide relative transform scale-95 transition-transform duration-300" style="z-index:100000000 !important;">
                     <!-- Header -->
@@ -1801,7 +1801,7 @@ export function showCheckoutModal(productName, productPrice, quantity = 1, stock
                             <h3 class="text-base sm:text-lg font-bold text-gray-900 leading-tight">Finaliser la commande</h3>
                             <p class="text-[11px] sm:text-sm text-gray-500 mt-0.5 truncate max-w-[180px] sm:max-w-[250px] font-medium">${productName}</p>
                         </div>
-                        <button onclick="closeCheckoutModal('${modalId}', null)" class="w-8 h-8 flex items-center justify-center rounded-xl bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-500 transition-all flex-shrink-0 group">
+                        <button onclick="window.closeCheckoutModal?.('${modalId}', null)" class="w-8 h-8 flex items-center justify-center rounded-xl bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-500 transition-all flex-shrink-0 group">
                             <iconify-icon icon="solar:close-circle-bold" width="22" class="group-hover:rotate-90 transition-transform duration-300"></iconify-icon>
                         </button>
                     </div>
@@ -1914,7 +1914,7 @@ export function showCheckoutModal(productName, productPrice, quantity = 1, stock
                     <!-- Footer -->
                     <p id="${modalId}-feedback" class="hidden mx-5 sm:mx-6 mb-0 rounded-xl px-4 py-3 text-sm font-semibold" role="alert" aria-live="assertive"></p>
                     <div class="px-5 py-4 sm:px-6 sm:py-5 border-t border-gray-50 bg-gray-50 flex gap-3 flex-shrink-0">
-                        <button data-track-action="checkout:cancel_click" onclick="closeCheckoutModal('${modalId}', null)" class="flex-1 px-4 py-3 bg-white border border-gray-200 text-gray-700 font-bold rounded-xl text-sm hover:bg-gray-50 hover:text-gray-900 transition-colors shadow-sm">
+                        <button data-track-action="checkout:cancel_click" onclick="window.closeCheckoutModal?.('${modalId}', null)" class="flex-1 px-4 py-3 bg-white border border-gray-200 text-gray-700 font-bold rounded-xl text-sm hover:bg-gray-50 hover:text-gray-900 transition-colors shadow-sm">
                             Annuler
                         </button>
                         <button data-track-action="checkout:pay_click" onclick="submitCheckoutModal('${modalId}')" class="flex-1 px-4 py-3 bg-green-600 text-white font-bold rounded-xl text-sm hover:bg-green-700 transition-colors shadow-sm shadow-green-600/30 flex items-center justify-center gap-2">

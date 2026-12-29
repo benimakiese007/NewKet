@@ -916,18 +916,18 @@ if (document.readyState === 'loading') {
 
 // --- OFFLINE/ONLINE LISTENER ---
 window.addEventListener('offline', () => {
-    if (window.UI) {
+    if (typeof window.UI?.showToast === 'function') {
         window.UI.showToast("Vous êtes hors ligne. Mode lecture seule activé.", 'warning');
-        document.body.classList.add('is-offline');
     }
+    document.body?.classList.add('is-offline');
 });
 
 window.addEventListener('online', () => {
-    if (window.UI) {
+    if (typeof window.UI?.showToast === 'function') {
         window.UI.showToast("Connexion rétablie ! Les données sont à jour.", 'success');
-        document.body.classList.remove('is-offline');
-        // Refresh cache optionally
     }
+    document.body?.classList.remove('is-offline');
+    // Refresh cache optionally
 });
 // -------------------------------
 
