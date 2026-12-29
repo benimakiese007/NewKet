@@ -1771,18 +1771,16 @@ function toggleDebugPanel(force) {
                 htmlNav.setAttribute('style', (htmlNav.getAttribute('style') || '') + '; display: none !important; visibility: hidden !important; pointer-events: none !important;');
             }
 
-            // Sur iOS : masquer aussi la NativeTabBar native ET les boutons Liquid Glass (Burger / Recherche / Bouton Close natif)
-            try {
-                window.Capacitor?.Plugins?.NativeTabBar?.hide?.().catch(() => {});
-                window.Capacitor?.Plugins?.NativeHeaderButtons?.hide?.().catch(() => {});
-                window.Capacitor?.Plugins?.NativeHeaderButtons?.hideClose?.().catch(() => {});
-            } catch (_) {}
-
             panel.style.setProperty('display', 'flex', 'important');
             panel.style.setProperty('bottom', '0px', 'important');
             panel.style.setProperty('top', '0px', 'important');
             panel.style.setProperty('height', '100dvh', 'important');
             panel.style.setProperty('justify-content', 'flex-end', 'important');
+
+            // Sur iOS : notifier le gestionnaire central d'overlays (conserve le titre et les icônes de route en mémoire)
+            try {
+                window.dispatchEvent(new CustomEvent('nativeOverlayOpen'));
+            } catch (_) {}
 
             // Initialiser ou restaurer la hauteur du volet (plein écran par défaut)
             const card = panel.querySelector('#nk-debug-card');
@@ -1818,18 +1816,9 @@ function toggleDebugPanel(force) {
                 delete htmlNav.dataset.debugHidden;
             }
 
-            // Sur iOS : restaurer la NativeTabBar et les boutons Liquid Glass (Burger / Recherche)
+            // Sur iOS : notifier la fermeture pour restaurer NativeTabBar, les boutons et le titre/topEdgeEffect sans écraser currentConfig
             try {
-                if (window.ComponentsLoader && typeof window.ComponentsLoader.syncNativeTabBarVisibility === 'function') {
-                    window.ComponentsLoader.syncNativeTabBarVisibility();
-                } else {
-                    window.Capacitor?.Plugins?.NativeTabBar?.show?.().catch(() => {});
-                }
-                if (window.ComponentsLoader && typeof window.ComponentsLoader.syncNativeHeaderButtons === 'function') {
-                    window.ComponentsLoader.syncNativeHeaderButtons();
-                } else {
-                    window.Capacitor?.Plugins?.NativeHeaderButtons?.show?.().catch(() => {});
-                }
+                window.dispatchEvent(new CustomEvent('nativeOverlayClose'));
             } catch (_) {}
         }
         updatePanel();

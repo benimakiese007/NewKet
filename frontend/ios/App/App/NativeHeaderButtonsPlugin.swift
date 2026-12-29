@@ -473,27 +473,35 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
 
-        let showLeft  = call.getBool("showLeft")  ?? true
-        let showRight = call.getBool("showRight") ?? true
-        let showHome  = call.getBool("showHome")  ?? false
-        let leftIcon  = call.getString("leftIcon")  ?? "line.3.horizontal"
-        let leftText  = call.getString("leftText")
-        let rightIcon = call.getString("rightIcon") ?? "magnifyingglass"
-        let title     = call.getString("title")
-        let subtitle  = call.getString("subtitle")
-        let config = HeaderButtonConfig(
-            showLeft: showLeft,
-            showRight: showRight,
-            leftIcon: leftIcon,
-            rightIcon: rightIcon,
-            title: title,
-            subtitle: subtitle,
-            showHome: showHome,
-            leftText: leftText
-        )
+        let opts: [AnyHashable: Any] = call.options ?? [:]
+        let hasLeftTextKey = opts["leftText"] != nil
+        let hasTitleKey = opts["title"] != nil
+        let hasSubtitleKey = opts["subtitle"] != nil
+        let showLeftArg  = call.getBool("showLeft")
+        let showRightArg = call.getBool("showRight")
+        let showHomeArg  = call.getBool("showHome")
+        let leftIconArg  = call.getString("leftIcon")
+        let leftTextArg  = call.getString("leftText")
+        let rightIconArg = call.getString("rightIcon")
+        let titleArg     = call.getString("title")
+        let subtitleArg  = call.getString("subtitle")
 
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
+            let previous = self.pendingConfig ?? self.currentConfig
+            let routeTitle = self.bridge?.webView?.url.map { NativeHeaderButtonsPlugin.nativeTitle(for: $0.path.lowercased()) }
+            let resolvedLeftIcon = leftIconArg ?? ((previous?.leftIcon.isEmpty == false) ? previous!.leftIcon : "line.3.horizontal")
+            let resolvedRightIcon = rightIconArg ?? ((previous?.rightIcon.isEmpty == false) ? previous!.rightIcon : "magnifyingglass")
+            let config = HeaderButtonConfig(
+                showLeft: showLeftArg ?? true,
+                showRight: showRightArg ?? true,
+                leftIcon: resolvedLeftIcon,
+                rightIcon: resolvedRightIcon,
+                title: hasTitleKey ? titleArg : (previous?.title ?? routeTitle),
+                subtitle: hasSubtitleKey ? subtitleArg : previous?.subtitle,
+                showHome: showHomeArg ?? (previous?.showHome ?? false),
+                leftText: hasLeftTextKey ? leftTextArg : previous?.leftText
+            )
             if let staleClose = self.closeOverlayView {
                 self.closeOverlayView = nil
                 self.closeButton = nil
@@ -545,13 +553,16 @@ public class NativeHeaderButtonsPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["hidden": true, "ignoredDuringSwipe": true])
                 return
             }
+            let previous = self.pendingConfig ?? self.currentConfig
             let config = HeaderButtonConfig(
                 showLeft: false,
                 showRight: false,
-                leftIcon: "",
-                rightIcon: "",
-                title: nil,
-                subtitle: nil
+                leftIcon: previous?.leftIcon ?? "",
+                rightIcon: previous?.rightIcon ?? "",
+                title: previous?.title,
+                subtitle: previous?.subtitle,
+                showHome: previous?.showHome ?? false,
+                leftText: previous?.leftText
             )
             self.applyConfig(config, animated: true)
             call.resolve(["hidden": true])
