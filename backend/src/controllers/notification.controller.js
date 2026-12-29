@@ -24,11 +24,20 @@ export const getNotifications = async (req, res, next) => {
         const userId = req.user?.id;
         const userEmail = req.user?.email;
 
-        // Retrieve user role from public.users to map to target (customers/suppliers/admin)
+        // Retrieve user role & signup date from public.users to map to target (customers/suppliers/admin)
         let userRole = 'customer';
+        let userJoinedAtMs = null;
         if (userId) {
-            const { data: userData } = await supabaseAdmin.from('users').select('role').eq('id', userId).single();
-            if (userData && userData.role) userRole = userData.role;
+            const { data: userData } = await supabaseAdmin
+                .from('users')
+                .select('role, date_joined')
+                .eq('id', userId)
+                .single();
+            if (userData?.role) userRole = userData.role;
+            if (userData?.date_joined) {
+                const parsed = Date.parse(userData.date_joined);
+                if (Number.isFinite(parsed)) userJoinedAtMs = parsed;
+            }
         }
 
         let query = supabaseAdmin
@@ -39,22 +48,34 @@ export const getNotifications = async (req, res, next) => {
 
         // Si l'utilisateur est Admin, il voit l'ensemble des notifications de la plateforme
         if (userRole !== 'admin') {
-            const mappedTargets = userRole === 'supplier'
-                ? 'target_role.eq.supplier,target_role.eq.suppliers'
-                : 'target_role.eq.customer,target_role.eq.customers';
+            const roleTargets = (userRole === 'supplier' || userRole === 'seller' || userRole === 'vendor')
+                ? 'all,supplier,suppliers'
+                : 'all,customer,customers';
 
-            let condition = `target_role.eq.all,${mappedTargets}`;
-            if (userId) condition += `,user_id.eq.${userId}`;
-            if (userEmail) condition += `,user_email.eq.${userEmail}`;
+            // SÉCURITÉ : Les annonces par rôle (broadcast) ne doivent matcher QUE les lignes sans destinataire précis.
+            const conditions = [`and(user_id.is.null,user_email.is.null,target_role.in.(${roleTargets}))`];
+            if (userId) conditions.push(`user_id.eq.${userId}`);
+            if (userEmail) conditions.push(`user_email.eq.${userEmail}`);
 
-            query = query.or(condition);
+            query = query.or(conditions.join(','));
         }
 
         // ✅ OPTIMISATION: Colonnes précises seulement
         const { data, error } = await query;
 
         if (error) throw error;
-        res.json(data);
+
+        // Ne pas montrer aux nouveaux inscrits d'anciennes annonces globales antérieures à leur inscription
+        const filtered = (userRole === 'admin' || !userJoinedAtMs)
+            ? (data || [])
+            : (data || []).filter((n) => {
+                const isPersonal = Boolean(n.user_id || n.user_email);
+                if (isPersonal) return true;
+                const notifMs = n.date ? Date.parse(n.date) : NaN;
+                return !Number.isFinite(notifMs) || notifMs >= userJoinedAtMs;
+            });
+
+        res.json(filtered);
     } catch (err) {
         console.error('Erreur getNotifications:', err);
         next(err);

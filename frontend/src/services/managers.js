@@ -277,13 +277,12 @@ const NotificationManager = {
             if (userRole === 'admin') {
                 // Admin voit toutes les notifications
             } else {
-                let conditions = ['target_role.eq.all'];
+                const roleTargets = (userRole === 'supplier' || userRole === 'seller' || userRole === 'vendor')
+                    ? 'all,supplier,suppliers'
+                    : 'all,customer,customers';
+                const conditions = [`and(user_id.is.null,user_email.is.null,target_role.in.(${roleTargets}))`];
                 if (userId) conditions.push(`user_id.eq.${userId}`);
                 if (userEmail) conditions.push(`user_email.eq.${userEmail}`);
-
-                if (userRole === 'supplier' || userRole === 'seller' || userRole === 'vendor') {
-                    conditions.push('target_role.eq.supplier,target_role.eq.suppliers');
-                }
 
                 query = query.or(conditions.join(','));
             }

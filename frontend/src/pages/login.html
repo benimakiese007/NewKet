@@ -939,14 +939,30 @@
             return { ok: true, type: 'username', identifier: usernameValidation.username };
         }
 
+        function getAuthApiBase() {
+            if (typeof window.getApiBaseUrl === 'function') {
+                return window.getApiBaseUrl();
+            }
+            const isNative = Boolean(
+                window.location?.protocol === 'capacitor:' ||
+                (window.Capacitor && (
+                    (typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ||
+                    window.Capacitor.isNative ||
+                    ['ios', 'android'].includes(window.Capacitor.getPlatform?.())
+                ))
+            );
+            return isNative ? 'https://newket.vercel.app/api' : '/api';
+        }
+
         async function isUsernameAvailable(username) {
             try {
-                const resp = await fetch(`/api/profile/username/check?username=${encodeURIComponent(username)}`, { cache: 'no-store' });
-                const data = await resp.json().catch(() => ({}));
-                if (!resp.ok) {
+                const apiBase = getAuthApiBase();
+                const resp = await fetch(`${apiBase}/profile/username/check?username=${encodeURIComponent(username)}`, { cache: 'no-store' });
+                const data = await resp.json().catch(() => null);
+                if (!resp.ok || !data || typeof data.available !== 'boolean') {
                     return { available: false, error: data?.error || 'Impossible de verifier la disponibilite.' };
                 }
-                return { available: !!data.available, error: data?.error || null };
+                return { available: data.available, error: data.error || null };
             } catch (err) {
                 console.error('[NewKet Login] Username availability error:', err);
                 return { available: false, error: 'Impossible de verifier la disponibilite.' };
@@ -957,7 +973,8 @@
             const normalized = String(identifier || '').trim();
             if (!normalized) throw new Error('Veuillez renseigner votre identifiant.');
 
-            const resp = await fetch(`/api/profile/username/resolve?username=${encodeURIComponent(normalized)}`, { cache: 'no-store' });
+            const apiBase = getAuthApiBase();
+            const resp = await fetch(`${apiBase}/profile/username/resolve?username=${encodeURIComponent(normalized)}`, { cache: 'no-store' });
             const data = await resp.json().catch(() => ({}));
             if (!resp.ok || !data?.email) {
                 throw new Error(data?.error || 'Identifiant introuvable.');
