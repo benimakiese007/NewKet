@@ -29,8 +29,32 @@ import {
 } from '../services/order-workflow.js';
 import { awardReferralNkToken } from '../services/referral-rewards.js';
 import EmailService from '../services/emailService.js';
+import FcmService from '../services/fcmService.js';
+import WebPushService from '../services/webPushService.js';
 
 const client = supabaseAdmin || supabase;
+
+/**
+ * Envoi non bloquant d'un push FCM (Android) + Web Push (web/PWA) pour un événement commande.
+ */
+async function sendOrderPush({ targetUserId, targetRole = 'customer', title, body, url, type }) {
+    if (!targetUserId || (!FcmService.isConfigured() && !WebPushService.isConfigured())) return;
+    const jobs = [];
+    if (FcmService.isConfigured()) {
+        jobs.push(FcmService.sendGeneral({ targetUserId, title, body, url, type }));
+    }
+    if (WebPushService.isConfigured()) {
+        jobs.push(WebPushService.sendForNotification({
+            user_id: targetUserId,
+            target_role: targetRole,
+            title,
+            message: body,
+            url,
+            type: `push-only:${type}`
+        }));
+    }
+    await Promise.allSettled(jobs).catch(() => {});
+}
 
 function isAdminActor(user) {
     return user?.app_metadata?.role === 'admin';
@@ -701,6 +725,14 @@ export const respondToDeliveryQuote = async (req, res, next) => {
                 changedBy: req.user.id,
                 notes: `Client requested bargain: ${bargainAmount}`
             });
+            await sendOrderPush({
+                targetUserId: getOrderVendorId(order),
+                targetRole: 'supplier',
+                title: 'Nouvelle proposition de prix',
+                body: `Le client propose ${Math.round(bargainAmount).toLocaleString('fr-FR')} CDF pour la commande #${String(id).substring(0, 8)}.`,
+                url: `/vendor-dashboard#orders?order_id=${encodeURIComponent(id)}`,
+                type: 'order-bargain-requested'
+            });
             return res.status(200).json({ success: true, order: updatedOrder, bargain_status: 'PENDING' });
         }
 
@@ -777,6 +809,17 @@ export const respondToDeliveryQuote = async (req, res, next) => {
             newStatus: nextStatus,
             changedBy: req.user.id,
             notes: action === 'ACCEPT' ? 'Delivery quote accepted' : 'Delivery quote rejected'
+        });
+
+        await sendOrderPush({
+            targetUserId: getOrderVendorId(order),
+            targetRole: 'supplier',
+            title: action === 'ACCEPT' ? 'Devis accepté' : 'Devis refusé',
+            body: action === 'ACCEPT'
+                ? `Le client a accepté votre devis pour la commande #${String(id).substring(0, 8)}.`
+                : `Le client a refusé votre devis pour la commande #${String(id).substring(0, 8)}.`,
+            url: `/vendor-dashboard#orders?order_id=${encodeURIComponent(id)}`,
+            type: action === 'ACCEPT' ? 'quote-accepted' : 'quote-rejected'
         });
 
         return res.status(200).json({ success: true, order: updatedOrder, quote_status: quoteStatus });
@@ -886,6 +929,15 @@ export const respondToOrderBargain = async (req, res, next) => {
             newStatus: ORDER_STATUSES.READY_FOR_PAYMENT,
             changedBy: req.user.id,
             notes: `Vendor accepted bargain: ${agreedTotal}`
+        });
+
+        await sendOrderPush({
+            targetUserId: getOrderCustomerId(order),
+            targetRole: 'customer',
+            title: 'Marchandage accepté',
+            body: `Le vendeur a accepté votre proposition pour la commande #${String(id).substring(0, 8)}. Vous pouvez payer.`,
+            url: `/customer-dashboard#purchases?order_id=${encodeURIComponent(id)}`,
+            type: 'order-bargain-accepted'
         });
 
         return res.status(200).json({ success: true, order: updatedOrder });
@@ -1033,6 +1085,18 @@ export const updateOrderStatus = async (req, res, next) => {
             }).catch(e => console.warn('[LiveActivity] Edge Function push notice:', e.message));
         }
 
+        const customerRecipient = getOrderCustomerId(updatedOrder || order);
+        if (customerRecipient && nextStatus !== previousStatus) {
+            await sendOrderPush({
+                targetUserId: customerRecipient,
+                targetRole: 'customer',
+                title: 'Mise à jour de commande',
+                body: `Commande #${String(updatedOrder.id).substring(0, 8)} : statut → ${nextStatus}.`,
+                url: `/customer-dashboard#purchases?order_id=${encodeURIComponent(updatedOrder.id)}`,
+                type: 'order-status-updated'
+            });
+        }
+
         return res.status(200).json({ success: true, order: updatedOrder });
     } catch (error) {
         console.error('❌ Erreur updateOrderStatus:', error.message);
@@ -1098,6 +1162,15 @@ export const markOrderInDelivery = async (req, res, next) => {
             newStatus: ORDER_STATUSES.IN_DELIVERY,
             changedBy: req.user.id,
             notes: 'Delivery started'
+        });
+
+        await sendOrderPush({
+            targetUserId: getOrderCustomerId(order),
+            targetRole: 'customer',
+            title: 'Livraison en cours',
+            body: `Votre commande #${String(id).substring(0, 8)} est en route !`,
+            url: `/customer-dashboard#purchases?order_id=${encodeURIComponent(id)}`,
+            type: 'order-in-delivery'
         });
 
         return res.status(200).json({ success: true, order: updatedOrder });
@@ -1171,6 +1244,15 @@ export const reportClientNoShow = async (req, res, next) => {
             newStatus: ORDER_STATUSES.CANCELLED,
             changedBy: req.user.id,
             notes: 'Order cancelled due to client no-show after 48h'
+        });
+
+        await sendOrderPush({
+            targetUserId: getOrderCustomerId(order),
+            targetRole: 'customer',
+            title: 'Commande annulée (absence)',
+            body: `La commande #${String(id).substring(0, 8)} a été annulée suite à une absence lors de la livraison.`,
+            url: `/customer-dashboard#purchases?order_id=${encodeURIComponent(id)}`,
+            type: 'order-client-noshow'
         });
 
         return res.status(200).json({ success: true, message: 'Commande annulée pour absence du client. Pénalité appliquée.', order: updatedOrder });
@@ -1343,6 +1425,15 @@ export const confirmOrderCompletion = async (req, res, next) => {
             force: true
         });
 
+        await sendOrderPush({
+            targetUserId: getOrderVendorId(order),
+            targetRole: 'supplier',
+            title: 'Commande confirmée — fonds libérés',
+            body: `Le client a confirmé la commande #${String(order.id).substring(0, 8)}. Vos fonds sont libérés.`,
+            url: `/vendor-dashboard#orders?order_id=${encodeURIComponent(order.id)}`,
+            type: 'order-completed'
+        });
+
         return res.status(200).json({
             success: true,
             message: 'Commande confirmée et fonds libérés.',
@@ -1368,6 +1459,15 @@ export const releaseEscrow = async (req, res, next) => {
             initiatedBy: req.user?.id || 'admin',
             autoRelease: false,
             force: !!req.body.force_release
+        });
+
+        await sendOrderPush({
+            targetUserId: getOrderVendorId(order),
+            targetRole: 'supplier',
+            title: 'Fonds libérés',
+            body: `Les fonds de la commande #${String(order.id).substring(0, 8)} ont été libérés.`,
+            url: `/vendor-dashboard#orders?order_id=${encodeURIComponent(order.id)}`,
+            type: 'escrow-released'
         });
 
         return res.status(200).json({
