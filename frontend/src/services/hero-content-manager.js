@@ -158,6 +158,7 @@ const HeroContentManager = {
 
     _config: null,
     _fetchPromise: null,
+    _hasFetchedRemote: false,
 
     _normalize(raw) {
         const base = this.defaults;
@@ -229,24 +230,23 @@ const HeroContentManager = {
     async init(options = {}) {
         const { force = false } = options;
 
-        if (this._config && !force) return this._config;
+        if (this._config && this._hasFetchedRemote && !force) return this._config;
         if (this._fetchPromise) return this._fetchPromise;
 
         const cached = this._loadLocal();
-        if (cached && !force) this._config = cached;
+        if (cached && !this._config && !force) this._config = cached;
 
-        const CACHE_DURATION = 1000 * 60 * 30; // 30 min
-        const lastFetch = parseInt(localStorage.getItem(HERO_LOCAL_TIME_KEY) || '0', 10);
-        const cacheExpired = !lastFetch || (Date.now() - lastFetch > CACHE_DURATION);
-
-        if (!window.SupabaseAdapter || (!cacheExpired && cached && !force)) {
+        if (!window.SupabaseAdapter) {
             this._config = this.getConfig();
             return this._config;
         }
 
+        // Stale-while-revalidate: display local cache immediately (0ms) and refresh
+        // from Supabase in the background on every session load so admin changes
+        // propagate right away across Web, PWA, iOS, and Android.
         this._fetchPromise = (async () => {
             try {
-                const fetchOptions = { eq: [['id', HERO_ROW_ID]], limit: 1, timeout: 3000, suppressToast: true };
+                const fetchOptions = { eq: [['id', HERO_ROW_ID]], limit: 1, timeout: 8000, suppressToast: true };
                 const rows = await window.SupabaseAdapter.fetchWithFilters
                     ? await window.SupabaseAdapter.fetchWithFilters('hero_content', fetchOptions)
                     : await window.SupabaseAdapter.fetch('hero_content', fetchOptions);
@@ -258,6 +258,7 @@ const HeroContentManager = {
                 if (row) {
                     const normalized = this._normalize(row);
                     this._config = normalized;
+                    this._hasFetchedRemote = true;
                     this._saveLocal(normalized);
                     window.dispatchEvent(new CustomEvent('heroContentUpdated', { detail: normalized }));
                     return normalized;
