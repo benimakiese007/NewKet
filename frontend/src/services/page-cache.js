@@ -75,16 +75,28 @@ export function saveScrollPosition(key) {
 }
 
 /**
- * Restore saved vertical scroll position after cached content is rendered.
+ * Restore saved vertical scroll position after async content renders.
+ * Retries until document height can accommodate the saved position (or timeout).
  * @param {string} key
  */
 export function restoreScrollPosition(key) {
     try {
         const raw = sessionStorage.getItem(SCROLL_PREFIX + key);
         const y = raw ? parseInt(raw, 10) : 0;
-        if (y > 0) {
-            requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
-        }
+        if (!(y > 0)) return;
+
+        let attempts = 0;
+        const maxAttempts = 20; // ~3 seconds
+        const tryRestore = () => {
+            attempts += 1;
+            const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            if (maxScroll >= y * 0.85 || attempts >= maxAttempts) {
+                window.scrollTo({ top: Math.min(y, maxScroll), behavior: 'instant' });
+                return;
+            }
+            setTimeout(tryRestore, 150);
+        };
+        requestAnimationFrame(tryRestore);
     } catch (_) {}
 }
 
@@ -126,19 +138,29 @@ export function initScrollPersistence() {
     window.__nkScrollPersistenceInit = true;
 
     const key = getCurrentPageCacheKey();
+    let scrollTimer = null;
     const save = () => saveScrollPosition(key);
+    const saveDebounced = () => {
+        if (scrollTimer) return;
+        scrollTimer = setTimeout(() => {
+            scrollTimer = null;
+            save();
+        }, 120);
+    };
 
+    window.addEventListener('scroll', saveDebounced, { passive: true });
     window.addEventListener('pagehide', save, { passive: true });
     window.addEventListener('beforeunload', save, { passive: true });
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') save();
     });
 
-    // Restore after DOM/layout settles
+    // Restore after DOM/layout settles (retries while async grids render)
     if (document.readyState === 'complete') {
         restoreScrollPosition(key);
     } else {
-        window.addEventListener('load', () => setTimeout(() => restoreScrollPosition(key), 120), { once: true });
+        window.addEventListener('DOMContentLoaded', () => restoreScrollPosition(key), { once: true });
+        window.addEventListener('load', () => restoreScrollPosition(key), { once: true });
     }
 }
 
