@@ -74,8 +74,13 @@ runIdle(async () => {
         if (window.BehaviorTracking?.init) {
             window.BehaviorTracking.init();
         }
+
+        // Lazy-load visual search (lens) only when its trigger is visible
+        const lensBtn = document.getElementById('lens-btn');
+        if (lensBtn && lensBtn.offsetParent !== null) {
+            await import('./lens.js');
+        }
     } catch (err) {
         console.warn('[NewKet Home] Deferred home modules failed:', err?.message || err);
     }
 });
-import './lens.js';

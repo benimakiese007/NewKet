@@ -34,9 +34,9 @@
       "overlaysWebView": true
     },
     "SplashScreen": {
-      "launchShowDuration": 1500,
+      "launchShowDuration": 800,
       "launchAutoHide": true,
-      "launchFadeOutDuration": 500,
+      "launchFadeOutDuration": 300,
       "backgroundColor": "#ffffff",
       "showSpinner": false,
       "splashFullScreen": true,

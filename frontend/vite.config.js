@@ -63,12 +63,24 @@ export default defineConfig(({ mode }) => {
         navigateFallback: null,
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globPatterns: ['**/*.{js,css,html,ico,svg}', 'icons/*.png', 'favicon-*.png'],
         maximumFileSizeToCacheInBytes: 5000000,
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
             handler: 'NetworkOnly'
+          },
+          {
+            urlPattern: ({ request, url }) =>
+              request.destination === 'image' && url.origin === self.location.origin,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'newket-local-images',
+              expiration: {
+                maxEntries: 80,
+                maxAgeSeconds: 30 * 24 * 60 * 60
+              }
+            }
           }
         ]
       },

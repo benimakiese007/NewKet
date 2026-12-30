@@ -165,6 +165,34 @@ const zipName = `bundle-v${targetVersion}.zip`;
 const zipPath = resolve(frontendDir, zipName);
 
 console.log('\n[2/3] Creation de l archive standard ' + zipName + '...');
+// Fichiers exclus du bundle OTA (scripts non-web, sourcemaps, images cloud-only ou inutilisées)
+const OTA_IGNORE_PATTERNS = [
+    '**/*.map',
+    '**/*.ps1',
+    '**/*.py',
+    // Images servies uniquement depuis Cloudinary CDN
+    'Images/hero-bf-definition.webp',
+    'Images/marketplace-hero.jpg',
+    'Images/hero-black-friday.png',
+    // Assets lourds non référencés dans le code (conservés dans le dépôt)
+    'Images/iPhone-14-PRO-MAX-newket.vercel.app.png',
+    'Images/flacon.png',
+    'Images/Logo_Header_Officiel_non_PNG.png',
+    'Images/Logo NewKet Txt Typographie de Header non format  PNG.png',
+    'Images/banniere-shopping2.png',
+    'Images/nk_bag_logo_2_1784504914289.jpg',
+    'Images/mobile-iPhone_17_Pro_Max.png',
+    'Images/LogoOffIGuess.jpg',
+    'Images/nk_bag_logo_1_1784504897769.jpg',
+    'Images/Apple-WWDC25-Liquid-Glass-Apple-Music-dynamic-tab-bars-250609.jpg.large_2x.jpg',
+    'Images/LogoNKpngVertRose.png',
+    'Images/LogoNKPNGVert.png',
+    'Images/LogoOfficiel_Favicon_Icone.png',
+    'Images/nouveau-logo.png',
+    'Images/READY2FLY SERVICES LOGO PNG.png',
+    'Images/besedo-top-online-marketplaces-2022-jpg-webp.webp',
+];
+
 async function createZip() {
     return new Promise((res, rej) => {
         if (existsSync(zipPath)) unlinkSync(zipPath);
@@ -179,7 +207,11 @@ async function createZip() {
         output.on('error', (err) => rej(err));
         archive.on('error', (err) => rej(err));
         archive.pipe(output);
-        archive.directory(resolve(frontendDir, 'dist'), false);
+        archive.glob('**/*', {
+            cwd: resolve(frontendDir, 'dist'),
+            dot: false,
+            ignore: OTA_IGNORE_PATTERNS,
+        });
         archive.finalize();
     });
 }
