@@ -149,12 +149,12 @@ const ProductManager = {
             && (Date.now() - cacheTs) < CACHE_TTL_MS;
 
         if (cacheFresh) {
-            console.info(`[NK-Cache] ProductManager HIT (age=${Math.round((Date.now() - cacheTs) / 1000)}s) — skipping fetchFreshData`);
+            console.log(`[NK-Cache] ProductManager HIT (age=${Math.round((Date.now() - cacheTs) / 1000)}s) — skipping fetchFreshData`);
             this.loading = false;
             this._initialFetchDone = true;
             window.dispatchEvent(new CustomEvent('productsUpdated'));
         } else {
-            console.info('[NK-Cache] ProductManager MISS/EXPIRED — calling fetchFreshData');
+            console.log('[NK-Cache] ProductManager MISS/EXPIRED — calling fetchFreshData');
             this.fetchFreshData().finally(() => {
                 this.loading = false;
                 this._initialFetchDone = true;
@@ -421,7 +421,7 @@ const ProductManager = {
                 const cacheSubset = [...pinnedForCache, ...regularForCache].slice(0, 30);
                 localStorage.setItem('newket_products_cache_v2', JSON.stringify(cacheSubset));
                 localStorage.setItem('newket_products_cache_v2_ts', String(Date.now()));
-                console.info(`[NK-Cache] ProductManager SET (${cacheSubset.length} items)`);
+                console.log(`[NK-Cache] ProductManager SET (${cacheSubset.length} items)`);
             }
 
             // Always dispatch to clear loading state

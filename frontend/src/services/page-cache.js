@@ -20,7 +20,7 @@ export const DEFAULT_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 const logCache = (...args) => {
     try {
-        console.info('[NK-Cache]', ...args);
+        console.log('[NK-Cache]', ...args);
     } catch (_) {}
 };
 
