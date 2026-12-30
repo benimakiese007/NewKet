@@ -298,7 +298,7 @@ export const createOrder = async (req, res, next) => {
                 name: product.name,
                 quantity,
                 category: product.category || null,
-                image: String(product.image || '').split(',')[0] || null,
+                image: String(product.image || '').split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]?.trim() || null,
                 supplier_email: product.supplier_email || null,
                 custom_exchange_rate: product.custom_exchange_rate || null
             }],

@@ -11,7 +11,9 @@ const RecentlyViewedManager = {
         if (!product || !product.id) return;
         let items = this.getItems();
         items = items.filter(item => item.id !== product.id);
-        const firstImage = (product.image || '').split(',')[0];
+        const firstImage = (window.splitImageCandidates
+            ? window.splitImageCandidates(product.image || '')[0]
+            : (product.image || '').split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || '';
         items.unshift({
             id: product.id,
             name: product.name,

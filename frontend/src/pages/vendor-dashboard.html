@@ -3571,7 +3571,7 @@
                         topProductsContainer.innerHTML = topProducts.length ? topProducts.map((p, index) => `
                             <div class="flex items-center gap-4 group cursor-pointer p-2 hover:bg-gray-50 rounded-2xl transition-all" onclick="window.location.href=(window.NewKetLinks?.buildProductPagePath ? window.NewKetLinks.buildProductPagePath({ productName: p.name, productId: p.id }) : 'product?id=${p.id}')">
                                 <div class="w-10 h-10 rounded-xl bg-white overflow-hidden border border-gray-100 shrink-0 shadow-sm">
-                                    <img src="${window.resolveProductImageSource ? window.resolveProductImageSource(p) : window.getOptimizedImageUrl(p.image ? p.image.split(',')[0] : '')}"${window.buildResponsiveImageSrcSet ? ` srcset="${window.buildResponsiveImageSrcSet(window.resolveProductImageSource ? window.resolveProductImageSource(p) : (p.image ? p.image.split(',')[0] : ''), [120, 180, 240], { quality: 75 })}" sizes="56px"` : ''} class="w-full h-full object-contain p-1" onerror="this.src='https://res.cloudinary.com/dzhnphyp3/image/upload/f_auto,q_auto/v1782572380/newket_assets/frontend/src/assets/Images/default.jpg'">
+                                    <img src="${window.resolveProductImageSource ? window.resolveProductImageSource(p) : window.getOptimizedImageUrl(p.image || '')}"${window.buildResponsiveImageSrcSet ? ` srcset="${window.buildResponsiveImageSrcSet(window.resolveProductImageSource ? window.resolveProductImageSource(p) : (p.image || ''), [120, 180, 240], { quality: 75 })}" sizes="56px"` : ''} class="w-full h-full object-contain p-1" onerror="this.src='https://res.cloudinary.com/dzhnphyp3/image/upload/f_auto,q_auto/v1782572380/newket_assets/frontend/src/assets/Images/default.jpg'">
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <h4 class="font-bold text-xs text-gray-900 truncate group-hover:text-black transition-colors">${p.name}</h4>
@@ -3817,7 +3817,7 @@
                                 </div>
                             </div>
                             <div class="aspect-square bg-gray-50 rounded-xl mb-3 overflow-hidden relative">
-                                 <img src="${window.resolveProductImageSource ? window.resolveProductImageSource(p) : (window.getOptimizedImageUrl ? window.getOptimizedImageUrl(p.image ? p.image.split(',')[0] : '') : (p.image ? p.image.split(',')[0] : ''))}"${window.buildResponsiveImageSrcSet ? ` srcset="${window.buildResponsiveImageSrcSet(window.resolveProductImageSource ? window.resolveProductImageSource(p) : (p.image ? p.image.split(',')[0] : ''), [120, 180, 240], { quality: 75 })}" sizes="120px"` : ''} alt="${p.name}" loading="lazy" class="w-full h-full object-contain p-4 opacity-80 group-hover:scale-110 transition-transform" onerror="this.onerror=null; this.src='/Images/Logo_Header_Officiel_PNG.png'">
+                                 <img src="${window.resolveProductImageSource ? window.resolveProductImageSource(p) : (window.getOptimizedImageUrl ? window.getOptimizedImageUrl(p.image || '') : (p.image || ''))}"${window.buildResponsiveImageSrcSet ? ` srcset="${window.buildResponsiveImageSrcSet(window.resolveProductImageSource ? window.resolveProductImageSource(p) : (p.image || ''), [120, 180, 240], { quality: 75 })}" sizes="120px"` : ''} alt="${p.name}" loading="lazy" class="w-full h-full object-contain p-4 opacity-80 group-hover:scale-110 transition-transform" onerror="this.onerror=null; this.src='/Images/Logo_Header_Officiel_PNG.png'">
                                  <div class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-white backdrop-blur">
                                      <iconify-icon icon="solar:archive-bold" width="11"></iconify-icon>
                                      Archivé
@@ -3872,7 +3872,9 @@
                             if (vendorBrokenImageIds.has(p.id) || isVendorFallbackImage(p)) return resolve();
                             // Skip broken-image check for a product just updated from publish.html
                             if (justUpdatedId && p.id === justUpdatedId) return resolve();
-                            let rawUrl = typeof p.image === 'string' ? p.image.split(',')[0] : (Array.isArray(p.image) ? p.image[0] : null);
+                            let rawUrl = typeof p.image === 'string'
+                                ? ((window.splitImageCandidates ? window.splitImageCandidates(p.image)[0] : p.image.split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || null)
+                                : (Array.isArray(p.image) ? p.image[0] : null);
                             if (!rawUrl) return resolve();
                             
                             // Split by || in case of thumbnail format
@@ -3978,7 +3980,7 @@
                                 <div class="absolute inset-0 flex items-center justify-center">
                                     <iconify-icon icon="solar:danger-triangle-bold" width="40" class="text-yellow-300"></iconify-icon>
                                 </div>
-                                <img src="${window.resolveProductImageSource ? window.resolveProductImageSource(p) : (p.image ? p.image.split(',')[0] : '')}" alt="${p.name}" loading="lazy" class="w-full h-full object-contain p-4 relative z-10" onerror="this.style.opacity='0'">
+                                <img src="${window.resolveProductImageSource ? window.resolveProductImageSource(p) : ((window.splitImageCandidates ? window.splitImageCandidates(p.image || '')[0] : String(p.image || '').split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || '')}" alt="${p.name}" loading="lazy" class="w-full h-full object-contain p-4 relative z-10" onerror="this.style.opacity='0'">
                                 <div class="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-yellow-500 px-2 py-0.5 text-[9px] font-black uppercase text-white">
                                     <iconify-icon icon="solar:danger-triangle-bold" width="10"></iconify-icon>
                                     Garde-fou
@@ -4180,7 +4182,7 @@
                                 </div>
                             </div>
                             <div class="aspect-square bg-gray-50 rounded-xl mb-3 overflow-hidden relative">
-                                 <img src="${window.resolveProductImageSource ? window.resolveProductImageSource(p) : (window.getOptimizedImageUrl ? window.getOptimizedImageUrl(p.image ? p.image.split(',')[0] : '') : (p.image ? p.image.split(',')[0] : ''))}"${window.buildResponsiveImageSrcSet ? ` srcset="${window.buildResponsiveImageSrcSet(window.resolveProductImageSource ? window.resolveProductImageSource(p) : (p.image ? p.image.split(',')[0] : ''), [120, 180, 240], { quality: 75 })}" sizes="120px"` : ''} alt="${p.name}" loading="lazy" class="w-full h-full object-contain p-4 group-hover:scale-110 transition-transform" onerror="this.onerror=null; this.src='/Images/Logo_Header_Officiel_PNG.png'">
+                                 <img src="${window.resolveProductImageSource ? window.resolveProductImageSource(p) : (window.getOptimizedImageUrl ? window.getOptimizedImageUrl(p.image || '') : (p.image || ''))}"${window.buildResponsiveImageSrcSet ? ` srcset="${window.buildResponsiveImageSrcSet(window.resolveProductImageSource ? window.resolveProductImageSource(p) : (p.image || ''), [120, 180, 240], { quality: 75 })}" sizes="120px"` : ''} alt="${p.name}" loading="lazy" class="w-full h-full object-contain p-4 group-hover:scale-110 transition-transform" onerror="this.onerror=null; this.src='/Images/Logo_Header_Officiel_PNG.png'">
                             </div>
                             <h3 class="font-bold text-sm mb-1 truncate">${p.name}</h3>
                             <div class="flex items-center gap-2 text-xs mb-2">
@@ -4412,7 +4414,7 @@
                 const statusLabel = window.OrderManager ? OrderManager.getStatusLabel(order.status) : safeText(order?.status);
                 const total = formatAmount(order?.total ?? order?.final_total_amount ?? 0);
                 const firstImg = order?.items?.[0]?.image || order?.product_image || '';
-                const img = safeText(firstImg).split(',')[0];
+                const img = (window.splitImageCandidates ? window.splitImageCandidates(safeText(firstImg))[0] : safeText(firstImg).split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || '';
                 const productName = order?.items?.[0]?.name || order?.product_name || 'Produit';
 
                 return `
@@ -4471,7 +4473,7 @@
             function buildAchatDetail(order) {
                 const orderId = safeText(order?.id);
                 const firstImg = order?.items?.[0]?.image || order?.product_image || '';
-                const img = safeText(firstImg).split(',')[0];
+                const img = (window.splitImageCandidates ? window.splitImageCandidates(safeText(firstImg))[0] : safeText(firstImg).split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || '';
                 const productName = order?.items?.[0]?.name || order?.product_name || 'Produit';
                 const qty = order?.items?.[0]?.quantity || 1;
 

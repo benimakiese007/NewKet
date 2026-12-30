@@ -3191,7 +3191,7 @@
                 const statusLabel = window.OrderManager ? OrderManager.getStatusLabel(order.status) : safeText(order?.status);
                 const total = formatAmount(order?.total ?? order?.final_total_amount ?? 0);
                 const firstImg = order?.items?.[0]?.image || order?.product_image || '';
-                const img = safeText(firstImg).split(',')[0];
+                const img = (window.splitImageCandidates ? window.splitImageCandidates(safeText(firstImg))[0] : safeText(firstImg).split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || '';
                 const productName = order?.items?.[0]?.name || order?.product_name || 'Produit';
 
                 return `
@@ -3250,7 +3250,7 @@
             function buildAchatDetail(order) {
                 const orderId = safeText(order?.id);
                 const firstImg = order?.items?.[0]?.image || order?.product_image || '';
-                const img = safeText(firstImg).split(',')[0];
+                const img = (window.splitImageCandidates ? window.splitImageCandidates(safeText(firstImg))[0] : safeText(firstImg).split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || '';
                 const productName = order?.items?.[0]?.name || order?.product_name || 'Produit';
                 const qty = order?.items?.[0]?.quantity || 1;
 

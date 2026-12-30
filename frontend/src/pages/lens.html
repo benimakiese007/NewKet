@@ -903,7 +903,7 @@
                 return;
             }
             resultsGrid.innerHTML = products.slice(0, 12).map(p => {
-                const img   = (p.image || '').split('||')[0].split(',')[0] || '/Images/placeholder.jpg';
+                const img   = (p.image || '').split('||')[0].split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0] || '/Images/placeholder.jpg';
                 const price = new Intl.NumberFormat('fr-CD').format(p.price || 0);
                 const url   = `/product?id=${p.id}`;
                 return `

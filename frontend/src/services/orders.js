@@ -308,7 +308,7 @@ const OrderManager = {
             id: order.id,
             product_id: productId,
             product_name: product?.name || order.product_name || firstItem?.name || firstItem?.product_name || 'Produit',
-            product_image: (product?.image || order.product_image || order.image || order.image_url || firstItem?.image || firstItem?.product_image || firstItem?.image_url || '').split(',')[0],
+            product_image: ((window.splitImageCandidates ? window.splitImageCandidates(product?.image || order.product_image || order.image || order.image_url || firstItem?.image || firstItem?.product_image || firstItem?.image_url || '') : String(product?.image || order.product_image || order.image || order.image_url || firstItem?.image || firstItem?.product_image || firstItem?.image_url || '').split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i))[0] || ''),
             customer_name: (Array.isArray(order.customer) ? order.customer[0] : order.customer)?.name || order.user_name || order.customer_name || 'Visiteur',
             customer_email: order.user_email || order.customer_email || (Array.isArray(order.customer) ? order.customer[0] : order.customer)?.email || '',
             customer: Array.isArray(order.customer) ? order.customer[0] : (order.customer || null),
@@ -363,14 +363,14 @@ const OrderManager = {
             items: allItems.map(item => ({
                 id: item.product_id || item.id,
                 name: item.product_name || item.name || 'Produit',
-                image: (item.product_image || item.image || item.image_url || item.thumbnail || '').split(',')[0],
+                image: ((window.splitImageCandidates ? window.splitImageCandidates(item.product_image || item.image || item.image_url || item.thumbnail || '') : String(item.product_image || item.image || item.image_url || item.thumbnail || '').split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i))[0] || ''),
                 price: item.price || 0,
                 quantity: item.quantity || 1,
                 category: item.category || ''
             })).concat((allItems.length === 0 && productId) ? [{
                 id: productId,
                 name: product?.name || 'Produit',
-                image: (product?.image || '').split(',')[0],
+                image: ((window.splitImageCandidates ? window.splitImageCandidates(product?.image || '') : String(product?.image || '').split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i))[0] || ''),
                 price: product?.price || 0,
                 quantity: 1,
                 category: product?.category || ''

@@ -1290,7 +1290,7 @@ function isValidResponsiveImageBaseUrl(value) {
     return true;
 }
 
-function splitImageCandidates(value) {
+export function splitImageCandidates(value) {
     if (Array.isArray(value)) {
         return value.map((item) => String(item || '').trim()).filter(Boolean);
     }
@@ -2938,6 +2938,7 @@ export function buildPartialStarsIconify(rating, size = 14) {
     return h;
 }
 window.buildPartialStarsIconify = buildPartialStarsIconify;
+window.splitImageCandidates = splitImageCandidates;
 window.getOptimizedImageUrl = getOptimizedImageUrl;
 window.buildResponsiveImageSrcSet = buildResponsiveImageSrcSet;
 window.initLazyImages = initLazyImages;

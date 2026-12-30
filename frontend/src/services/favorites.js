@@ -101,7 +101,9 @@ const FavoritesManager = {
         const exists = favorites.find(item => item.id === product.id);
 
         if (!exists) {
-            const firstImage = (product.image || '').split(',')[0];
+            const firstImage = (window.splitImageCandidates
+                ? window.splitImageCandidates(product.image || '')[0]
+                : (product.image || '').split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || '';
             favorites.push({
                 ...product,
                 image: firstImage,

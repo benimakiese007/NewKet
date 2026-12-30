@@ -220,7 +220,9 @@ class DrawersManager {
                         ? window.CurrencyManager.formatPrice(item.price)
                         : (item.price ? `${item.price} FC` : '0 FC');
 
-                    const rawImg = (item.image || item.image_url || '').split(',')[0];
+                    const rawImg = (window.splitImageCandidates
+                        ? window.splitImageCandidates(item.image || item.image_url || '')[0]
+                        : (item.image || item.image_url || '').split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || '';
                     const imgUrl = window.getOptimizedImageUrl ? window.getOptimizedImageUrl(rawImg) : (rawImg || fallbackImg);
                     const safeName = (item.name || item.title || 'Produit').replace(/"/g, '&quot;');
                     const safeVendor = (item.users?.company_name || item.users?.name || item.vendor || 'NewKet').replace(/"/g, '&quot;');
@@ -264,7 +266,9 @@ class DrawersManager {
             id: item.id,
             title: item.name || item.title || 'Article',
             price: item.price,
-            image: (item.image || '').split(',')[0],
+            image: (window.splitImageCandidates
+                ? window.splitImageCandidates(item.image || '')[0]
+                : (item.image || '').split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || '',
             vendor_id: item.user_id || item.users?.id || '',
             vendor: item.users?.company_name || item.users?.name || item.vendor || 'NewKet'
         };

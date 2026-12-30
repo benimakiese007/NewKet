@@ -717,7 +717,9 @@
                             return resolve();
                         }
                         
-                        let rawUrl = typeof p.image === 'string' ? p.image.split(',')[0] : (Array.isArray(p.image) ? p.image[0] : null);
+                        let rawUrl = typeof p.image === 'string'
+                            ? ((window.splitImageCandidates ? window.splitImageCandidates(p.image)[0] : p.image.split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || null)
+                            : (Array.isArray(p.image) ? p.image[0] : null);
                         if (!rawUrl) return resolve();
                         
                         let imgUrl = rawUrl.includes('||') ? rawUrl.split('||')[0].trim() : rawUrl.trim();

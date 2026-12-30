@@ -356,10 +356,14 @@
                         const parsed = JSON.parse(trimmed);
                         images = Array.isArray(parsed) ? parsed : [trimmed];
                     } catch {
-                        images = trimmed.split(',');
+                        images = window.splitImageCandidates
+                            ? window.splitImageCandidates(trimmed)
+                            : trimmed.split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i);
                     }
                 } else {
-                    images = trimmed.split(',');
+                    images = window.splitImageCandidates
+                        ? window.splitImageCandidates(trimmed)
+                        : trimmed.split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i);
                 }
             } else if (raw) {
                 images = [raw];

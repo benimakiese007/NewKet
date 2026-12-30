@@ -273,7 +273,7 @@ export const createProduct = async (req, res, next) => {
                 if (!data.image) return;
                 const { default: embeddingService } = await import('../services/embedding.service.js');
                 // Extraire la première image valide (gère les galeries)
-                const imageUrl = data.image.split(',')[0].split('||').pop().trim();
+                const imageUrl = data.image.split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0].split('||').pop().trim();
                 const embedding = await embeddingService.generateImageEmbedding(imageUrl);
                 if (embedding) {
                     const { error: vectorError } = await supabaseAdmin
@@ -343,7 +343,7 @@ export const updateProduct = async (req, res, next) => {
             void (async () => {
                 try {
                     const { default: embeddingService } = await import('../services/embedding.service.js');
-                    const imageUrl = data.image.split(',')[0].split('||').pop().trim();
+                    const imageUrl = data.image.split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0].split('||').pop().trim();
                     const embedding = await embeddingService.generateImageEmbedding(imageUrl);
                     if (embedding) {
                         const { error: vectorError } = await supabaseAdmin

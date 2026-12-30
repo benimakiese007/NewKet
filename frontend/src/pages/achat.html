@@ -415,7 +415,8 @@ html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn {
         }
 
         function buildOrderCard(order, { showButton = true } = {}) {
-            const img = (order?.items?.[0]?.image || order?.product_image || '').split(',')[0];
+            const rawImg = order?.items?.[0]?.image || order?.product_image || '';
+            const img = (window.splitImageCandidates ? window.splitImageCandidates(rawImg)[0] : String(rawImg).split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || '';
             const productName = order?.items?.[0]?.name || order?.product_name || 'Produit';
             const dateLabel = order?.date ? new Date(order.date).toLocaleDateString() : '';
             const statusLabel = window.OrderManager ? OrderManager.getStatusLabel(order.status) : (order.status || '');
@@ -519,7 +520,8 @@ html.is-ios-capacitor.has-native-glass-header #achatWebBackBtn {
         }
 
         function buildDetailView(order) {
-            const img = (order?.items?.[0]?.image || order?.product_image || '').split(',')[0];
+            const rawImg = order?.items?.[0]?.image || order?.product_image || '';
+            const img = (window.splitImageCandidates ? window.splitImageCandidates(rawImg)[0] : String(rawImg).split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i)[0]) || '';
             const productName = order?.items?.[0]?.name || order?.product_name || 'Produit';
             const qty = order?.items?.[0]?.quantity || 1;
             const itemsSubtotal = Array.isArray(order?.items)

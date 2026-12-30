@@ -785,7 +785,10 @@
                     if (Array.isArray(product.images) && product.images.length > 0) {
                         loadedImages = product.images;
                     } else if (product.image) {
-                        loadedImages = product.image.split(',').map(img => img.trim()).filter(img => img);
+                        const splitFn = window.splitImageCandidates
+                            ? window.splitImageCandidates
+                            : (val) => String(val).split(/,(?=\s*(?:https?:\/\/|\/?(?:product-images|vendor-covers|user-assets|vendor-docs|site-assets)\/|Images\/))/i);
+                        loadedImages = splitFn(product.image).map(img => img.trim()).filter(img => img);
                     }
                     
                     // Filter out fallback/broken/external images so the user sees an empty upload zone
