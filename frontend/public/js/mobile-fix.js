@@ -73,16 +73,38 @@
   setTimeout(fixScroll, 300);
   setTimeout(fixScroll, 1000);
 
-  // Observe only structural changes (new pages/sections added)
+  // Observe only structural changes (new pages/sections added) and newly added links
   const observer = new MutationObserver((mutations) => {
-    const significantChange = mutations.some(m =>
-      m.type === 'childList' &&
-      Array.from(m.addedNodes).some(n => n.nodeType === 1 && (n.tagName === 'MAIN' || n.tagName === 'SECTION' || (n.id && ['main-content', 'app', 'app-body', 'page-content'].includes(n.id))))
-    );
+    let significantChange = false;
+
+    for (let i = 0; i < mutations.length; i++) {
+      const m = mutations[i];
+      if (m.type !== 'childList' || !m.addedNodes.length) continue;
+
+      for (let j = 0; j < m.addedNodes.length; j++) {
+        const n = m.addedNodes[j];
+        if (n.nodeType !== 1) continue;
+
+        if (
+          !significantChange &&
+          (n.tagName === 'MAIN' ||
+            n.tagName === 'SECTION' ||
+            (n.id && ['main-content', 'app', 'app-body', 'page-content'].includes(n.id)))
+        ) {
+          significantChange = true;
+        }
+
+        if (n.tagName === 'A') {
+          fixSingleLink(n);
+        } else if (n.firstElementChild) {
+          fixLinks(n);
+        }
+      }
+    }
+
     if (significantChange) {
       fixScroll();
     }
-    fixLinks();
   });
 
   if (document.body) {
@@ -140,29 +162,37 @@
   };
 
   // 3. Fix Links Interceptor
-  function fixLinks(element = document) {
-    const links = element.querySelectorAll('a[href]');
-    links.forEach(a => {
-      let href = a.getAttribute('href');
+  function fixSingleLink(a) {
+    let href = a.getAttribute('href');
 
-      // Ignore anchors, external, special schemes, already fixed paths
-      if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('javascript:') || href.startsWith('/src/pages/')) {
-        return;
+    // Ignore anchors, external, special schemes, already fixed paths
+    if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('javascript:') || href.startsWith('/src/pages/')) {
+      return;
+    }
+
+    try {
+      let newHref = href;
+      if (href.startsWith('/')) {
+          newHref = resolveUrl(href);
+      } else {
+          const urlObj = new URL(href, window.location.origin);
+          newHref = resolveUrl(urlObj.pathname + urlObj.search + urlObj.hash);
       }
+      if (newHref !== href) {
+          a.setAttribute('href', newHref);
+      }
+    } catch (e) {}
+  }
 
-      try {
-        let newHref = href;
-        if (href.startsWith('/')) {
-            newHref = resolveUrl(href);
-        } else {
-            const urlObj = new URL(href, window.location.origin);
-            newHref = resolveUrl(urlObj.pathname + urlObj.search + urlObj.hash);
-        }
-        if (newHref !== href) {
-            a.setAttribute('href', newHref);
-        }
-      } catch (e) {}
-    });
+  function fixLinks(element = document) {
+    if (!element || typeof element.querySelectorAll !== 'function') return;
+    if (element.tagName === 'A') {
+      fixSingleLink(element);
+    }
+    const links = element.querySelectorAll('a[href]');
+    for (let i = 0; i < links.length; i++) {
+      fixSingleLink(links[i]);
+    }
   };
 
   // Intercept JS-based navigation (window.location.assign / replace)
