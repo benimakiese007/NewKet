@@ -411,6 +411,7 @@ window.NewKetPageRefresh = async function () {
 
     if (!hasHomeGrids) return;
 
+    try { localStorage.removeItem('newket_products_cache_v2_ts'); } catch (_) {}
     if (window.NewKetPageCache?.clearPageCache && window.NewKetPageCache?.getCurrentPageCacheKey) {
         await window.NewKetPageCache.clearPageCache(window.NewKetPageCache.getCurrentPageCacheKey());
     }

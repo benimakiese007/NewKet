@@ -136,14 +136,30 @@ const ProductManager = {
             }
         }
 
-        // Reset pagination and load first page from network
+        // Reset pagination and check if browse feed cache is still fresh (< 30 min)
         this._currentPage = 1;
         this._totalCountKnown = false;
         this._hasMore = true;
-        this.fetchFreshData().finally(() => {
+
+        const CACHE_TTL_MS = 30 * 60 * 1000;
+        const cacheTs = parseInt(localStorage.getItem('newket_products_cache_v2_ts') || '0', 10);
+        const cacheFresh = isProductFeedPage()
+            && this.products.length > 0
+            && cacheTs > 0
+            && (Date.now() - cacheTs) < CACHE_TTL_MS;
+
+        if (cacheFresh) {
+            console.info(`[NK-Cache] ProductManager HIT (age=${Math.round((Date.now() - cacheTs) / 1000)}s) — skipping fetchFreshData`);
             this.loading = false;
             this._initialFetchDone = true;
-        });
+            window.dispatchEvent(new CustomEvent('productsUpdated'));
+        } else {
+            console.info('[NK-Cache] ProductManager MISS/EXPIRED — calling fetchFreshData');
+            this.fetchFreshData().finally(() => {
+                this.loading = false;
+                this._initialFetchDone = true;
+            });
+        }
 
         // Keep the browse feed stable. It refreshes through the normal page
         // lifecycle/pull-to-refresh instead of reacting to every DB mutation.
@@ -404,6 +420,8 @@ const ProductManager = {
                 const regularForCache = this.products.filter(p => !p.pinned);
                 const cacheSubset = [...pinnedForCache, ...regularForCache].slice(0, 30);
                 localStorage.setItem('newket_products_cache_v2', JSON.stringify(cacheSubset));
+                localStorage.setItem('newket_products_cache_v2_ts', String(Date.now()));
+                console.info(`[NK-Cache] ProductManager SET (${cacheSubset.length} items)`);
             }
 
             // Always dispatch to clear loading state

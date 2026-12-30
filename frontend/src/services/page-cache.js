@@ -18,6 +18,12 @@ const CACHE_PREFIX = 'nk_page_cache_v1_';
 const SCROLL_PREFIX = 'nk_scroll_v1_';
 export const DEFAULT_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
+const logCache = (...args) => {
+    try {
+        console.info('[NK-Cache]', ...args);
+    } catch (_) {}
+};
+
 /**
  * Retrieve cached page data if present and not expired.
  * @param {string} key
@@ -27,13 +33,20 @@ export const DEFAULT_TTL_MS = 30 * 60 * 1000; // 30 minutes
 export async function getPageCache(key, ttlMs = DEFAULT_TTL_MS) {
     try {
         const entry = await get(CACHE_PREFIX + key);
-        if (!entry || typeof entry !== 'object') return null;
-        if (Date.now() - (entry.updatedAt || 0) > ttlMs) {
+        if (!entry || typeof entry !== 'object') {
+            logCache('MISS', key);
+            return null;
+        }
+        const ageMs = Date.now() - (entry.updatedAt || 0);
+        if (ageMs > ttlMs) {
+            logCache('EXPIRED', key, `age=${Math.round(ageMs / 1000)}s`);
             await del(CACHE_PREFIX + key);
             return null;
         }
+        logCache('HIT', key, `age=${Math.round(ageMs / 1000)}s`);
         return entry.data ?? null;
-    } catch (_) {
+    } catch (err) {
+        logCache('GET_ERROR', key, err?.message || err);
         return null;
     }
 }
@@ -49,8 +62,9 @@ export async function setPageCache(key, data) {
             data,
             updatedAt: Date.now()
         });
-    } catch (_) {
-        // Ignore quota / private-mode storage errors
+        logCache('SET', key);
+    } catch (err) {
+        logCache('SET_ERROR', key, err?.message || err);
     }
 }
 
@@ -61,7 +75,10 @@ export async function setPageCache(key, data) {
 export async function clearPageCache(key) {
     try {
         await del(CACHE_PREFIX + key);
-    } catch (_) {}
+        logCache('CLEAR', key);
+    } catch (err) {
+        logCache('CLEAR_ERROR', key, err?.message || err);
+    }
 }
 
 /**
@@ -70,8 +87,12 @@ export async function clearPageCache(key) {
  */
 export function saveScrollPosition(key) {
     try {
-        sessionStorage.setItem(SCROLL_PREFIX + key, String(window.scrollY || 0));
-    } catch (_) {}
+        const y = Math.round(window.scrollY || 0);
+        sessionStorage.setItem(SCROLL_PREFIX + key, String(y));
+        logCache('SCROLL_SAVE', key, `y=${y}`);
+    } catch (err) {
+        logCache('SCROLL_SAVE_ERROR', key, err?.message || err);
+    }
 }
 
 /**
@@ -83,6 +104,7 @@ export function restoreScrollPosition(key) {
     try {
         const raw = sessionStorage.getItem(SCROLL_PREFIX + key);
         const y = raw ? parseInt(raw, 10) : 0;
+        logCache('SCROLL_RESTORE_START', key, `saved=${y}`);
         if (!(y > 0)) return;
 
         let attempts = 0;
@@ -91,13 +113,17 @@ export function restoreScrollPosition(key) {
             attempts += 1;
             const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
             if (maxScroll >= y * 0.85 || attempts >= maxAttempts) {
-                window.scrollTo({ top: Math.min(y, maxScroll), behavior: 'instant' });
+                const target = Math.min(y, maxScroll);
+                window.scrollTo({ top: target, behavior: 'instant' });
+                logCache('SCROLL_RESTORE_DONE', key, `target=${target}`, `saved=${y}`, `maxScroll=${maxScroll}`, `attempts=${attempts}`);
                 return;
             }
             setTimeout(tryRestore, 150);
         };
         requestAnimationFrame(tryRestore);
-    } catch (_) {}
+    } catch (err) {
+        logCache('SCROLL_RESTORE_ERROR', key, err?.message || err);
+    }
 }
 
 /**
@@ -138,6 +164,7 @@ export function initScrollPersistence() {
     window.__nkScrollPersistenceInit = true;
 
     const key = getCurrentPageCacheKey();
+    logCache('INIT_SCROLL', key, `readyState=${document.readyState}`);
     let scrollTimer = null;
     const save = () => saveScrollPosition(key);
     const saveDebounced = () => {
