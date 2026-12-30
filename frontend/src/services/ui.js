@@ -401,6 +401,8 @@ const UI = {
     }
 };
 
+import './page-cache.js';
+
 window.NewKetPageRefresh = async function () {
     const hasHomeGrids =
         document.getElementById('pinnedProductGrid') ||
@@ -408,6 +410,10 @@ window.NewKetPageRefresh = async function () {
         document.getElementById('allProductGrid');
 
     if (!hasHomeGrids) return;
+
+    if (window.NewKetPageCache?.clearPageCache && window.NewKetPageCache?.getCurrentPageCacheKey) {
+        await window.NewKetPageCache.clearPageCache(window.NewKetPageCache.getCurrentPageCacheKey());
+    }
 
     if (window.ProductManager?.fetchFreshData) {
         await window.ProductManager.fetchFreshData();
