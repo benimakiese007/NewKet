@@ -81,13 +81,39 @@ export async function clearPageCache(key) {
     }
 }
 
+function getCurrentScrollY() {
+    return Math.round(Math.max(
+        window.scrollY || 0,
+        document.documentElement?.scrollTop || 0,
+        document.body?.scrollTop || 0
+    ));
+}
+
+function applyScrollY(y) {
+    try {
+        window.scrollTo({ top: y, behavior: 'instant' });
+    } catch (_) {
+        window.scrollTo(0, y);
+    }
+    if (document.documentElement && document.documentElement.scrollTop !== y) {
+        document.documentElement.scrollTop = y;
+    }
+    if (document.body && document.body.scrollTop !== y) {
+        document.body.scrollTop = y;
+    }
+}
+
 /**
  * Save current vertical scroll position for the active page session.
  * @param {string} key
  */
 export function saveScrollPosition(key) {
     try {
-        const y = Math.round(window.scrollY || 0);
+        const y = getCurrentScrollY();
+        if (y === 0) {
+            const existing = parseInt(sessionStorage.getItem(SCROLL_PREFIX + key) || '0', 10);
+            if (existing > 0 && document.visibilityState === 'hidden') return;
+        }
         sessionStorage.setItem(SCROLL_PREFIX + key, String(y));
         logCache('SCROLL_SAVE', key, `y=${y}`);
     } catch (err) {
@@ -111,10 +137,14 @@ export function restoreScrollPosition(key) {
         const maxAttempts = 20; // ~3 seconds
         const tryRestore = () => {
             attempts += 1;
-            const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            const docHeight = Math.max(
+                document.documentElement?.scrollHeight || 0,
+                document.body?.scrollHeight || 0
+            );
+            const maxScroll = Math.max(0, docHeight - window.innerHeight);
             if (maxScroll >= y * 0.85 || attempts >= maxAttempts) {
                 const target = Math.min(y, maxScroll);
-                window.scrollTo({ top: target, behavior: 'instant' });
+                applyScrollY(target);
                 logCache('SCROLL_RESTORE_DONE', key, `target=${target}`, `saved=${y}`, `maxScroll=${maxScroll}`, `attempts=${attempts}`);
                 return;
             }
@@ -175,6 +205,7 @@ export function initScrollPersistence() {
         }, 120);
     };
 
+    document.addEventListener('scroll', saveDebounced, { passive: true, capture: true });
     window.addEventListener('scroll', saveDebounced, { passive: true });
     window.addEventListener('pagehide', save, { passive: true });
     window.addEventListener('beforeunload', save, { passive: true });
