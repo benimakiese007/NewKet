@@ -2,6 +2,7 @@ package cd.newket.app;
 
 import android.app.NotificationManager;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -10,6 +11,9 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import org.json.JSONObject;
 import org.json.JSONException;
@@ -24,10 +28,37 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LiveActivityPlugin.class);
         registerPlugin(AppUpdatePlugin.class);
         super.onCreate(savedInstanceState);
+        configureAndroidWebViewAndStatusBar();
         if (getIntent() == null || !"incoming-call".equals(getIntent().getStringExtra("type"))) {
             requestFullScreenIntentPermissionIfNeeded();
         }
         handleCallIntent(getIntent());
+    }
+
+    /**
+     * Évite le zoom automatique Android (taille de police système) et le flash blanc
+     * dans la barre de statut au démarrage, pour un rendu cohérent avec iOS.
+     */
+    private void configureAndroidWebViewAndStatusBar() {
+        try {
+            if (getWindow() != null) {
+                getWindow().setStatusBarColor(Color.parseColor("#1f2937"));
+                WindowInsetsControllerCompat controller =
+                    new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+                controller.setAppearanceLightStatusBars(false);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Impossible de configurer la barre de statut Android", e);
+        }
+        try {
+            if (bridge != null && bridge.getWebView() != null) {
+                WebView webView = bridge.getWebView();
+                WebSettings settings = webView.getSettings();
+                settings.setTextZoom(100);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Impossible de fixer textZoom à 100 sur la WebView", e);
+        }
     }
 
     @Override
