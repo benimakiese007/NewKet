@@ -1534,6 +1534,7 @@ const ComponentLoader = {
                 const p = window.Capacitor?.Plugins?.NativeHeaderButtons;
                 const rebind = () => {
                     this._nativeHeaderButtonsInitialized = false;
+                    this._nativeBarsRevealed = false;
                     this.initNativeHeaderButtons();
                 };
                 if (p && typeof p.removeAllListeners === 'function') {
