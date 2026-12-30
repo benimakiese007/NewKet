@@ -1087,6 +1087,15 @@
         };
         window.changeImageByIndex = (idx, el) => { updateImageUI(parseInt(idx) || 0); if (el) { document.querySelectorAll('#thumbnailGrid > button').forEach(d => d.classList.remove('border-gray-900')); el.classList.add('border-gray-900'); } };
         let _nkZoomCloseTimer = null;
+        function resolveZoomImageUrl(rawUrl) {
+            const value = String(rawUrl || '').trim();
+            if (!value) return '';
+            if (value.includes('||')) {
+                const parts = value.split('||').map(part => part.trim()).filter(Boolean);
+                return parts[1] || parts[0] || '';
+            }
+            return value;
+        }
         window.openZoom = () => {
             const modal = document.getElementById('zoomModal');
             const img = document.getElementById('zoomModalImg');
@@ -1097,7 +1106,7 @@
                 clearTimeout(_nkZoomCloseTimer);
                 _nkZoomCloseTimer = null;
             }
-            const originalUrl = currentProductImages[currentProductImageIndex] || '';
+            const originalUrl = resolveZoomImageUrl(currentProductImages[currentProductImageIndex]);
 
             // Afficher IMMÉDIATEMENT l'image déjà chargée en mémoire (pas de loader)
             const cachedSrc = mainImage.currentSrc || mainImage.src || '';
@@ -1179,7 +1188,7 @@
         // Précharger l'image zoom au survol pour affichage instantané au clic
         let _nkZoomPreloadCache = null;
         window._nkPreloadZoom = () => {
-            const url = currentProductImages[currentProductImageIndex];
+            const url = resolveZoomImageUrl(currentProductImages[currentProductImageIndex]);
             if (!url || _nkZoomPreloadCache === url) return;
             _nkZoomPreloadCache = url;
             const preloader = new Image();
